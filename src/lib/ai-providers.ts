@@ -42,7 +42,7 @@ async function generateGemini(featureInstruction: string, prompt: string, file?:
           ...(file ? [{ inline_data: { mime_type: file.mimeType, data: file.base64 } }] : []),
           { text: `${featureInstruction}\n${file ? `File attached: ${file.name}.\n` : ""}Student request: ${prompt || "Use the uploaded material."}` },
         ] }],
-        generationConfig: { maxOutputTokens: 4096, temperature: 0.55 },
+        generationConfig: { maxOutputTokens: 65536, temperature: 0.55 },
       }),
     });
   } finally { clearTimeout(timeout); }
