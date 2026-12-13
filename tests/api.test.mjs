@@ -81,7 +81,7 @@ describe("Public Student OS API", () => {
         OPENROUTER_API_URL: aiUrl,
         GEMINI_API_KEY: "",
         AI_DISABLED: "false",
-        MAX_DAILY_AI_REQUESTS: "10",
+        MAX_DAILY_AI_REQUESTS: "100",
         MAX_MONTHLY_AI_REQUESTS: "100",
         MAX_DAILY_OPENROUTER_REQUESTS: "50",
         MAX_GLOBAL_DAILY_AI_REQUESTS: "100",
@@ -107,7 +107,7 @@ describe("Public Student OS API", () => {
     const data = await response.json();
     assert.equal(response.status, 200);
     assert.deepEqual(data.providers.map((provider) => provider.id), ["openrouter"]);
-    assert.equal(data.quota.dailyLimit, 10);
+    assert.equal(data.quota.dailyLimit, 100);
     assert.equal(data.quota.monthlyLimit, 100);
     assert.equal(response.headers.get("set-cookie"), null);
   });
@@ -121,7 +121,7 @@ describe("Public Student OS API", () => {
     const data = await response.json();
     assert.equal(response.status, 200, data.error);
     assert.equal(data.answer, "Test provider contract response.");
-    assert.equal(data.remaining, 9);
+    assert.equal(data.remaining, 99);
     assert.equal(aiRequests.length, 1);
     assert.equal(aiRequests[0].input[0].content[0].text.includes("Explain gravity."), true);
   });

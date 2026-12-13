@@ -21,7 +21,7 @@ export async function quotaSnapshot(userId: string) {
   const database = db(userId);
   const overrides = await database.query<{ daily_limit: number | null; monthly_limit: number | null }>(
     "SELECT daily_limit,monthly_limit FROM user_ai_limits WHERE user_id=?", [userId]);
-  const dailyLimit = overrides.rows[0]?.daily_limit ?? envLimit("MAX_DAILY_AI_REQUESTS", 20, 1000);
+  const dailyLimit = overrides.rows[0]?.daily_limit ?? envLimit("MAX_DAILY_AI_REQUESTS", 100, 1000);
   const monthlyLimit = overrides.rows[0]?.monthly_limit ?? envLimit("MAX_MONTHLY_AI_REQUESTS", 400, 100000);
   const counts = await database.query<{ daily: number | null; monthly: number | null }>(`SELECT
     sum(CASE WHEN created_at >= date('now') THEN 1 ELSE 0 END) AS daily,
@@ -40,7 +40,7 @@ export async function reserveAIRequest({ userId, feature, provider, model }: {
   userId: string; feature: string; provider: ProviderId; model: string;
 }) {
   const requestId = randomUUID();
-  const dailyLimitDefault = envLimit("MAX_DAILY_AI_REQUESTS", 20, 1000);
+  const dailyLimitDefault = envLimit("MAX_DAILY_AI_REQUESTS", 100, 1000);
   const monthlyLimitDefault = envLimit("MAX_MONTHLY_AI_REQUESTS", 400, 100000);
   const globalLimit = envLimit("MAX_GLOBAL_DAILY_AI_REQUESTS", 500, 1000000);
   const providerLimit = provider === "gemini"

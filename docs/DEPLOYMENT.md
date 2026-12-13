@@ -17,7 +17,7 @@ Configure at least one server-side provider key in Vercel:
 
 Visitors can use the configured provider and share these server-side allowances:
 
-- `MAX_DAILY_AI_REQUESTS` (default 20)
+- `MAX_DAILY_AI_REQUESTS` (default 100)
 - `MAX_MONTHLY_AI_REQUESTS` (default 400)
 - `MAX_DAILY_GEMINI_REQUESTS` (default 100)
 - `MAX_DAILY_OPENROUTER_REQUESTS` (default 45)
