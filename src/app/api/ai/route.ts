@@ -14,12 +14,22 @@ const tasks: Record<string, string> = {
   doubt: "Solve the student's doubt with a clear step-by-step explanation. Check calculations and include a quick way to verify the result.",
 };
 
+function hasAIUsageDatabase() {
+  return Boolean(process.env.DATABASE_URL || process.env.POSTGRES_URL || process.env.NODE_ENV !== "production");
+}
+
 export async function GET() {
+  if (!hasAIUsageDatabase()) {
+    return NextResponse.json({ error: "Public AI needs a persistent usage database. Configure DATABASE_URL to enable it." }, { status: 503 });
+  }
   const userId = await ensurePublicQuotaUser();
   return NextResponse.json({ providers: configuredProviders(), quota: await quotaSnapshot(userId) });
 }
 
 export async function POST(request: NextRequest) {
+  if (!hasAIUsageDatabase()) {
+    return NextResponse.json({ error: "Public AI needs a persistent usage database. Configure DATABASE_URL to enable it." }, { status: 503 });
+  }
   const userId = await ensurePublicQuotaUser();
   if (process.env.AI_DISABLED === "true") return NextResponse.json({ error: "AI is temporarily paused. Your tasks, notes and planner are still available." }, { status: 503 });
   let reservationId = "";

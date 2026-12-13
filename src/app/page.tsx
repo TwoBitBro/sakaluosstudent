@@ -123,7 +123,14 @@ export default function Home() {
   }, []);
 
   useEffect(() => {
-    fetch("/api/ai").then((res) => res.ok ? res.json() : null).then((data) => {
+    fetch("/api/ai").then(async (res) => {
+      const data = await res.json();
+      if (!res.ok) {
+        setStatus(data.error || "Public AI is not configured on this server.");
+        return null;
+      }
+      return data;
+    }).then((data) => {
       if (!data) return;
       const available = data.providers as Provider[];
       setProviders(available);
