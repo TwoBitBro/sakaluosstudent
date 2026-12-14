@@ -360,7 +360,7 @@ export default function Home() {
   const aiDesc: Record<string, string> = { tutor: "Ask anything. We’ll take it one step at a time.", explain: "Upload a page, diagram or worksheet to unpack it together.", summarize: "Turn a dense chapter into focused revision notes.", questions: "Build a practice set from your class material.", notes: "Ask a question and get a grounded answer from the document you share.", doubt: "Show us where you got stuck. We’ll work through it together." };
   const isAiView = ["AI Study Companion", "AI Personal Tutor", "AI Question Generator", "AI Summarizer", "Ask My Notes", "AI Doubt Solver", "Exam Mode", "Revision Centre"].includes(view);
 
-  return <div className={`app-shell ${theme}${distractionFree && view === "Focus Mode" ? " distraction-free" : ""}`}>
+  return <div className={`app-shell ${theme}${activeTheme.category === "neutral" ? " light" : ""}${distractionFree && view === "Focus Mode" ? " distraction-free" : ""}`}>
     <aside className={`sidebar ${menuOpen ? "sidebar-open" : ""}`}>
       <div className="side-brand"><span className="brand-mark"><Icon name="spark" size={19}/></span><span>student<span>OS</span></span><button className="mobile-close icon-btn" onClick={() => setMenuOpen(false)} aria-label="Close menu"><Icon name="close"/></button></div>
       <div className="workspace-label">YOUR WORKSPACE <span className="workspace-dot"/></div>

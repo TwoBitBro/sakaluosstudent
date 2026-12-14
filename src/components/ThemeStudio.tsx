@@ -5,6 +5,7 @@ import type { ThemeCategory, ThemeOption } from "@/lib/themes";
 const categories: { id: ThemeCategory; label: string }[] = [
   { id: "dark", label: "Dark Themes" },
   { id: "light", label: "Light Themes" },
+  { id: "neutral", label: "Greyish & Neutral" },
   { id: "special", label: "Special Editions" },
 ];
 

@@ -1,4 +1,4 @@
-export type ThemeCategory = "dark" | "light" | "special";
+export type ThemeCategory = "dark" | "light" | "neutral" | "special";
 export type ThemeOption = {
   id: string;
   name: string;
@@ -25,4 +25,9 @@ export const themes: ThemeOption[] = [
   { id: "army-map-soul", name: "Map of the Soul", category: "special", colors: { background: "#0c1027", surface: "#171d3a", accent: "#9dbaff", secondary: "#c7a8ff", text: "#f3f5ff", border: "#33456e" } },
   { id: "army-spring-day", name: "Spring Day", category: "special", colors: { background: "#111a2b", surface: "#1d2b42", accent: "#b7a9ef", secondary: "#91c5da", text: "#f2f6ff", border: "#3d526d" } },
   { id: "army-dynamite", name: "Dynamite", category: "special", colors: { background: "#211a31", surface: "#342544", accent: "#ffc37b", secondary: "#f29cca", text: "#fff8f1", border: "#69506c" } },
+  { id: "warm-greige", name: "Warm Greige", category: "neutral", colors: { background: "#aaa196", surface: "#c0b9af", accent: "#40332a", secondary: "#3f352d", text: "#27221e", border: "#796f64" } },
+  { id: "steel-grey", name: "Steel Grey", category: "neutral", colors: { background: "#a3aeb5", surface: "#c1c9ce", accent: "#2d414e", secondary: "#2e4352", text: "#1e272d", border: "#707d85" } },
+  { id: "sage-grey", name: "Sage Grey", category: "neutral", colors: { background: "#a4afa6", surface: "#c0c9c1", accent: "#2d4533", secondary: "#2b4333", text: "#202922", border: "#727d73" } },
+  { id: "mauve-grey", name: "Mauve Grey", category: "neutral", colors: { background: "#aa9eaa", surface: "#c2b9c1", accent: "#423141", secondary: "#3e2e3f", text: "#2a232a", border: "#7d727d" } },
+  { id: "concrete-grey", name: "Concrete Grey", category: "neutral", colors: { background: "#a5adaf", surface: "#c0c6c7", accent: "#303b3e", secondary: "#314044", text: "#252b2d", border: "#747e80" } },
 ];
