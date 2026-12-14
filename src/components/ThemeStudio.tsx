@@ -1,0 +1,81 @@
+"use client";
+
+import type { ThemeCategory, ThemeOption } from "@/lib/themes";
+
+const categories: { id: ThemeCategory; label: string }[] = [
+  { id: "dark", label: "Dark Themes" },
+  { id: "light", label: "Light Themes" },
+  { id: "special", label: "Special Editions" },
+];
+
+export default function ThemeStudio({
+  themes,
+  selectedId,
+  category,
+  onCategoryChange,
+  onSelect,
+}: {
+  themes: ThemeOption[];
+  selectedId: string;
+  category: ThemeCategory;
+  onCategoryChange: (category: ThemeCategory) => void;
+  onSelect: (id: string) => void;
+}) {
+  const visibleThemes = themes.filter((theme) => theme.category === category);
+
+  return (
+    <section className="theme-setting" aria-labelledby="theme-studio-title">
+      <div className="theme-studio-heading">
+        <div>
+          <b id="theme-studio-title">Theme Studio</b>
+          <small>Preview the full look before applying a theme.</small>
+        </div>
+      </div>
+      <div className="theme-category-tabs" role="tablist" aria-label="Theme categories">
+        {categories.map((item) => (
+          <button
+            type="button"
+            role="tab"
+            aria-selected={category === item.id}
+            className={category === item.id ? "selected" : ""}
+            key={item.id}
+            onClick={() => onCategoryChange(item.id)}
+          >
+            {item.label}
+          </button>
+        ))}
+      </div>
+      <div className="theme-grid">
+        {visibleThemes.map((item) => (
+          <button
+            type="button"
+            key={item.id}
+            className={`theme-card ${selectedId === item.id ? "active" : ""}`}
+            onClick={() => onSelect(item.id)}
+            aria-pressed={selectedId === item.id}
+          >
+            <div className={`theme-dashboard-preview ${item.id}`} style={{ backgroundColor: item.colors.background, color: item.colors.text, borderColor: item.colors.border }}>
+              <span className="theme-preview-sidebar" style={{ backgroundColor: item.colors.surface, borderColor: item.colors.border }}>
+                <i style={{ backgroundColor: item.colors.accent }} />
+                <i /><i /><i />
+              </span>
+              <span className="theme-preview-main">
+                <i className="theme-preview-top" style={{ borderColor: item.colors.border }} />
+                <i className="theme-preview-banner" style={{ background: item.id === "army" ? "linear-gradient(110deg, #43236e, #24183d 65%, #342052)" : item.colors.accent }} />
+                <i className="theme-preview-title" style={{ backgroundColor: item.colors.text }} />
+                <span className="theme-preview-stats">
+                  <i style={{ backgroundColor: item.colors.surface, borderColor: item.colors.border }}><b style={{ backgroundColor: item.colors.accent }} /></i>
+                  <i style={{ backgroundColor: item.colors.surface, borderColor: item.colors.border }}><b style={{ backgroundColor: item.colors.secondary }} /></i>
+                  <i style={{ backgroundColor: item.colors.surface, borderColor: item.colors.border }}><b style={{ backgroundColor: item.colors.accent }} /></i>
+                </span>
+              </span>
+              {item.id === "army" && <span className="army-preview-mark" aria-hidden="true">♡ ✦ 7 ✦ ♡</span>}
+            </div>
+            <span className="theme-card-label">{item.name}</span>
+            {selectedId === item.id && <small className="theme-active-label">Active</small>}
+          </button>
+        ))}
+      </div>
+    </section>
+  );
+}

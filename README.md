@@ -2,6 +2,8 @@
 
 A responsive Next.js study workspace with no login or account setup. Tasks, saved AI notes, flashcards and focus history stay in the current browser on the current device. In supported browsers, Settings can also create a `StudentOS` folder in a folder the visitor selects and keep a JSON backup there. Browser folder access varies, especially on phones; the app's local browser copy and Download backup do not require it.
 
+Settings' Theme Studio includes five dark themes, eight light themes, and a special BTS / ARMY-inspired edition. Theme choices are applied immediately and saved in the current browser.
+
 ## Run locally
 
 Requirements: Node.js 22.13+ and pnpm 11.
