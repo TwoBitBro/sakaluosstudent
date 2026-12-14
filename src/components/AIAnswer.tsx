@@ -2,26 +2,25 @@
 
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+import remarkMath from "remark-math";
 import rehypeKatex from "rehype-katex";
+import rehypeSanitize from "rehype-sanitize";
+import { aiMathInputSanitizeSchema, aiMathSanitizeSchema, normalizeAIText } from "@/lib/ai-markdown";
 import "katex/dist/katex.min.css";
-
-export function normalizeAIText(text: string) {
-  return text
-    .replace(/\\\[([\s\S]*?)\\\]/g, (_match, equation) => `\n$$\n${equation.trim()}\n$$\n`)
-    .replace(/\\\((.*?)\\\)/g, (_match, equation) => `$${equation.trim()}$`)
-    .replace(/^\s*```(?:json)?\s*([\s\S]*?)\s*```\s*$/i, "$1")
-    .trim();
-}
 
 export default function AIAnswer({ content }: { content: string }) {
   return (
     <div className="ai-markdown">
       <ReactMarkdown
-        remarkPlugins={[remarkGfm]}
-        rehypePlugins={[rehypeKatex]}
+        remarkPlugins={[remarkGfm, remarkMath]}
+        rehypePlugins={[
+          [rehypeSanitize, aiMathInputSanitizeSchema],
+          rehypeKatex,
+          [rehypeSanitize, aiMathSanitizeSchema],
+        ]}
         skipHtml
       >
-        {normalizeAIText(content)}
+        {normalizeAIText(content).trim()}
       </ReactMarkdown>
     </div>
   );
