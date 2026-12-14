@@ -20,5 +20,9 @@ export const themes: ThemeOption[] = [
   { id: "peach", name: "Peach Blossom", category: "light", colors: { background: "#fff6f1", surface: "#fffaf7", accent: "#b74b3a", secondary: "#9b5b32", text: "#38271f", border: "#f1ddd2" } },
   { id: "rosegold", name: "Rose Gold", category: "light", colors: { background: "#faf6f2", surface: "#fffdf9", accent: "#92574d", secondary: "#806147", text: "#302825", border: "#e9ded4" } },
   { id: "light", name: "Pure White", category: "light", colors: { background: "#ffffff", surface: "#ffffff", accent: "#6952be", secondary: "#5c6680", text: "#20202a", border: "#e4e5ee" } },
-  { id: "army", name: "BTS · ARMY Edition", category: "special", colors: { background: "#120c22", surface: "#241638", accent: "#c5a5ff", secondary: "#e1caff", text: "#faf6ff", border: "#50366c" } },
+  { id: "army", name: "Borahae Purple · ARMY", category: "special", colors: { background: "#120c22", surface: "#241638", accent: "#c5a5ff", secondary: "#e1caff", text: "#faf6ff", border: "#50366c" } },
+  { id: "army-love-yourself", name: "Love Yourself", category: "special", colors: { background: "#1d1025", surface: "#321b34", accent: "#f09acc", secondary: "#c2a3ff", text: "#fff5fd", border: "#66405f" } },
+  { id: "army-map-soul", name: "Map of the Soul", category: "special", colors: { background: "#0c1027", surface: "#171d3a", accent: "#9dbaff", secondary: "#c7a8ff", text: "#f3f5ff", border: "#33456e" } },
+  { id: "army-spring-day", name: "Spring Day", category: "special", colors: { background: "#111a2b", surface: "#1d2b42", accent: "#b7a9ef", secondary: "#91c5da", text: "#f2f6ff", border: "#3d526d" } },
+  { id: "army-dynamite", name: "Dynamite", category: "special", colors: { background: "#211a31", surface: "#342544", accent: "#ffc37b", secondary: "#f29cca", text: "#fff8f1", border: "#69506c" } },
 ];

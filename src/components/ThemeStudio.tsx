@@ -24,7 +24,7 @@ export default function ThemeStudio({
   const visibleThemes = themes.filter((theme) => theme.category === category);
 
   return (
-    <section className="theme-setting" aria-labelledby="theme-studio-title">
+    <section id="theme-studio" className="theme-setting" aria-labelledby="theme-studio-title">
       <div className="theme-studio-heading">
         <div>
           <b id="theme-studio-title">Theme Studio</b>
@@ -61,7 +61,7 @@ export default function ThemeStudio({
               </span>
               <span className="theme-preview-main">
                 <i className="theme-preview-top" style={{ borderColor: item.colors.border }} />
-                <i className="theme-preview-banner" style={{ background: item.id === "army" ? "linear-gradient(110deg, #43236e, #24183d 65%, #342052)" : item.colors.accent }} />
+                <i className="theme-preview-banner" style={{ background: item.category === "special" ? `linear-gradient(110deg, ${item.colors.accent}, ${item.colors.surface})` : item.colors.accent }} />
                 <i className="theme-preview-title" style={{ backgroundColor: item.colors.text }} />
                 <span className="theme-preview-stats">
                   <i style={{ backgroundColor: item.colors.surface, borderColor: item.colors.border }}><b style={{ backgroundColor: item.colors.accent }} /></i>
@@ -69,7 +69,7 @@ export default function ThemeStudio({
                   <i style={{ backgroundColor: item.colors.surface, borderColor: item.colors.border }}><b style={{ backgroundColor: item.colors.accent }} /></i>
                 </span>
               </span>
-              {item.id === "army" && <span className="army-preview-mark" aria-hidden="true">♡ ✦ 7 ✦ ♡</span>}
+              {item.category === "special" && <span className="army-preview-mark" aria-hidden="true">♡ ✦ 7 ✦ ♡</span>}
             </div>
             <span className="theme-card-label">{item.name}</span>
             {selectedId === item.id && <small className="theme-active-label">Active</small>}
