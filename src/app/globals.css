@@ -72,6 +72,15 @@ body{font-size:16px}.page-heading h1{font-size:clamp(28px,3vw,34px)}.page-headin
 .army-welcome-mark{position:absolute;right:20px;top:16px;z-index:2;display:flex;align-items:center;gap:8px;color:#edddff;font-size:14px;letter-spacing:.08em;text-shadow:0 0 16px #cfadff88}
 .army-member-dots{display:flex;gap:4px}
 .army-member-dots i{width:5px;height:5px;border-radius:50%;background:#dfc7ff;box-shadow:0 0 7px #c79dff}
+.welcome-panel.has-bts-stickers .welcome-cube,.welcome-panel.has-bts-stickers .army-welcome-mark{display:none}
+.welcome-panel.has-bts-stickers .welcome-copy{max-width:min(62%,460px)}
+.bts-sticker-layer{position:absolute;z-index:1;top:50%;right:36px;display:grid;width:156px;height:176px;place-items:center;transform:translateY(-50%);pointer-events:none}
+.bts-sticker-layer--orbit{right:28px;width:172px;height:172px}
+.bts-sticker-layer--portrait{width:118px}
+.bts-sticker-layer--group{width:135px}
+.bts-sticker-image{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 5px 12px color-mix(in srgb,var(--purple) 18%,transparent))}
+@media(max-width:780px){.welcome-panel.has-bts-stickers .welcome-copy{max-width:calc(100% - 145px)}.bts-sticker-layer{right:12px;width:120px;height:150px}.bts-sticker-layer--orbit{right:8px;width:120px;height:120px}.bts-sticker-layer--portrait{width:102px}.bts-sticker-layer--group{width:108px}}
+@media(max-width:540px){.welcome-panel.has-bts-stickers{height:auto;min-height:220px;padding:20px 15px}.welcome-panel.has-bts-stickers .welcome-copy{max-width:calc(100% - 82px)}.bts-sticker-layer{right:2px;width:78px;height:124px}.bts-sticker-layer--orbit{right:0;width:94px;height:94px}.bts-sticker-layer--portrait{width:76px}.bts-sticker-layer--group{width:78px;height:124px}}
 .theme-setting{margin-top:16px;padding:20px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
 .theme-studio-heading{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
 .theme-studio-heading>div{display:flex;flex-direction:column;gap:5px}

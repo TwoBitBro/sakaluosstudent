@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import { readFile } from "node:fs/promises";
 import { themes } from "../src/lib/themes.ts";
+import { btsThemeStickerIds, getBtsThemeSticker } from "../src/lib/bts-theme-stickers.ts";
 
 const luminance = (hex) => {
   const [red, green, blue] = [1, 3, 5].map((index) => parseInt(hex.slice(index, index + 2), 16) / 255);
@@ -46,5 +48,36 @@ describe("Greyish & Neutral themes", () => {
     }
 
     assert.equal(new Set(neutralThemes.map((theme) => theme.colors.background)).size, 5);
+  });
+});
+
+describe("BTS theme stickers", () => {
+  it("uses the supplied sticker assets only for the five BTS themes", async () => {
+    const expectedIds = [
+      "army",
+      "army-love-yourself",
+      "army-map-soul",
+      "army-spring-day",
+      "army-dynamite",
+    ].sort();
+
+    assert.deepEqual([...btsThemeStickerIds].sort(), expectedIds);
+    assert.deepEqual(
+      themes.filter(({ category }) => category === "special").map(({ id }) => id).sort(),
+      expectedIds,
+    );
+    assert.equal(new Set(btsThemeStickerIds.map((id) => getBtsThemeSticker(id)?.src)).size, 4);
+
+    for (const theme of themes.filter(({ category }) => category !== "special")) {
+      assert.equal(getBtsThemeSticker(theme.id), undefined);
+    }
+
+    assert.equal(getBtsThemeSticker("army-custom"), undefined);
+
+    for (const src of new Set(btsThemeStickerIds.map((id) => getBtsThemeSticker(id)?.src))) {
+      const image = await readFile(new URL(`../public${src}`, import.meta.url));
+      assert.equal(image.toString("hex", 0, 8), "89504e470d0a1a0a");
+      assert.equal(image[25], 6);
+    }
   });
 });
