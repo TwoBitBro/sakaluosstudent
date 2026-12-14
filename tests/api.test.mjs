@@ -99,7 +99,7 @@ describe("Public Student OS API", () => {
       await Promise.race([exited, new Promise((resolve) => setTimeout(resolve, 5000))]);
     }
     if (aiServer) await new Promise((resolve) => aiServer.close(resolve));
-    await rm(temporaryRoot, { recursive: true, force: true });
+    await rm(temporaryRoot, { recursive: true, force: true, maxRetries: 8, retryDelay: 250 });
   });
 
   it("offers AI configuration and shared quota without an account", async () => {

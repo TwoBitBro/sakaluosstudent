@@ -15,7 +15,7 @@ Requirements: Node.js 22.13+ and pnpm 11.
 
 AI is public and all visitors share the server-side request allowances. Defaults are 20 requests per day and 400 per month, with additional provider and global daily caps. Configure a real spend limit with the AI provider too: request counts do not guarantee a maximum dollar cost, and free tiers can change. Set `AI_DISABLED=true` to pause requests. Keep provider keys and `DATABASE_URL` in server environment settings; never put them in browser code or commit them.
 
-AI prompts and attached files are sent to the provider the visitor selects. The app does not save uploads. Do not send sensitive personal, school or student data unless you have reviewed the selected provider's current data terms.
+AI prompts and attached files are sent to the provider selected internally by the server. The app does not save uploads. Do not send sensitive personal, school or student data unless you have reviewed the provider's current data terms.
 
 ## Deploy to Vercel
 

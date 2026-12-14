@@ -38,11 +38,11 @@ export async function POST(request: NextRequest) {
     const feature = String(form.get("feature") ?? "");
     const basePrompt = tasks[feature];
     if (!basePrompt) return NextResponse.json({ error: "Choose an AI study action." }, { status: 400 });
-    const provider = String(form.get("provider") || "") as ProviderId;
-    if (provider !== "gemini" && provider !== "openrouter") return NextResponse.json({ error: "Choose a configured AI provider." }, { status: 400 });
+    const requestedProvider = String(form.get("provider") || "") as ProviderId;
     const providers = configuredProviders();
-    const selectedProvider = providers.find((item) => item.id === provider);
-    if (!selectedProvider) return NextResponse.json({ error: "That provider is not configured on this server." }, { status: 503 });
+    const selectedProvider = providers.find((item) => item.id === requestedProvider) || providers[0];
+    if (!selectedProvider) return NextResponse.json({ error: "AI is not configured on this server." }, { status: 503 });
+    const provider = selectedProvider.id;
     const prompt = String(form.get("prompt") ?? "").trim().slice(0, 12000);
     const incoming = form.get("file");
     let file: StudyFile | undefined;
