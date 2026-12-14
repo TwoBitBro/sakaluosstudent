@@ -4,6 +4,8 @@ A responsive Next.js study workspace with no login or account setup. Tasks, save
 
 Settings' Theme Studio includes five dark themes, eight light themes, and five original BTS / ARMY-inspired visual styles: Borahae Purple, Love Yourself, Map of the Soul, Spring Day, and Dynamite. Theme choices are applied immediately and saved in the current browser. The header palette button and the dashboard's “Explore Themes” shortcut both open the same Theme Studio.
 
+Scholarship Finder screens the official West Bengal OASIS and National Scholarship Portal listings reviewed on December 14, 2026. Matching runs in the current page only; profile details are neither saved nor sent to Student OS or scholarship portals. Scheme amounts or closing dates omitted by an official notice are identified as not stated rather than estimated. Results are screening suggestions, not approval.
+
 ## Run locally
 
 Requirements: Node.js 22.13+ and pnpm 11.
