@@ -367,3 +367,17 @@ body{font-size:16px}.page-heading h1{font-size:clamp(28px,3vw,34px)}.page-headin
 @media(max-width:940px){.scholarship-form-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:700px){.scholarship-form-card{padding:14px}.scholarship-form-grid{grid-template-columns:1fr}.scholarship-results-list{grid-template-columns:1fr}.scholarship-results-heading{align-items:flex-start;flex-direction:column}.scholarship-card-footer{align-items:flex-start}.scholarship-card-top{flex-direction:column}}
 @media(max-width:420px){.scholarship-card-facts{grid-template-columns:1fr}.scholarship-submit{width:100%;justify-content:center}}
+.document-library-panel,.saved-notes-panel,.document-preview{padding:16px;margin-bottom:14px}
+.document-toolbar,.folder-form{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.document-toolbar input,.document-toolbar select,.folder-form input,.document-card input,.document-card textarea,.document-card select{min-height:34px;border:1px solid var(--line);border-radius:7px;background:var(--panel-2);color:var(--text);padding:7px 9px}
+.document-toolbar input{flex:1;min-width:180px}.document-toolbar select{min-width:150px}
+.folder-form input{flex:1;min-width:180px}
+.document-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}
+.document-card{display:flex;flex-direction:column;gap:8px;padding:13px;border:1px solid var(--line);border-radius:9px;background:var(--panel-2)}
+.document-card-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.document-card-head b{font-size:13px}.document-card small{color:var(--muted);font-size:10px}
+.document-card label{display:flex;flex-direction:column;gap:5px;color:var(--muted);font-size:10px}
+.document-actions{display:flex;flex-wrap:wrap;gap:6px}.document-actions .subtle-button{font-size:9px}
+.document-preview iframe{width:100%;height:min(70vh,720px);border:1px solid var(--line);border-radius:8px;background:white}
+.document-preview pre{max-height:70vh;overflow:auto;white-space:pre-wrap;padding:12px;border-radius:8px;background:var(--panel-2);color:var(--text)}
+@media(max-width:700px){.document-grid{grid-template-columns:1fr}.document-toolbar{align-items:stretch}.document-toolbar input,.document-toolbar select{width:100%}}

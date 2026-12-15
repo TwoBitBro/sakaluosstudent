@@ -1,7 +1,7 @@
 "use client";
 
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
-import { chooseDeviceFolder, readDeviceFolderData, writeDeviceFolderData } from "@/lib/device-storage";
+import { chooseDeviceFolder } from "@/lib/device-storage";
 import AIAnswer from "@/components/AIAnswer";
 import ScholarshipFinder from "@/components/ScholarshipFinder";
 import VoiceInput from "@/components/VoiceInput";
@@ -9,12 +9,16 @@ import ThemeStudio from "@/components/ThemeStudio";
 import BtsThemeStickers from "@/components/BtsThemeStickers";
 import DemonSlayerThemeStickers from "@/components/DemonSlayerThemeStickers";
 import AotThemeStickers from "@/components/AotThemeStickers";
+import DocumentLibrary, { type LibraryItem } from "@/components/DocumentLibrary";
 import { readAPIResponse } from "@/lib/api-client";
 import { hasBtsThemeStickers } from "@/lib/bts-theme-stickers";
 import { themes, type ThemeCategory } from "@/lib/themes";
+import { exportBackup, inspectBackup, restoreBackup } from "@/lib/storage/backupService";
+import { clearAllLocalData, initializeLocalStorage } from "@/lib/storage/storageManager";
+import { listRecords, putRecord, replaceRecords, type StoredRecord } from "@/lib/storage/storageService";
 
-type Task = { id: string; title: string; subject: string; dueDate: string | null; priority: string; completed: boolean };
-type LibraryItem = { id: string; title: string; kind: string; content: string; createdAt?: string };
+type Task = { id: string; title: string; subject: string; dueDate: string | null; priority: string; completed: boolean; [key: string]: unknown };
+type Flashcard = { id: string; q: string; a: string; dueAt: number; interval: number; [key: string]: unknown };
 type Provider = { id: "gemini" | "openrouter"; name: string; model: string; supportsFiles: boolean; note: string };
 type View = "Dashboard" | "AI Study Companion" | "AI Personal Tutor" | "Study Planner" | "To-do List" | "Focus Mode" | "AI Question Generator" | "AI Summarizer" | "Ask My Notes" | "Smart Flashcards" | "Exam Mode" | "Syllabus Tracker" | "Performance Analytics" | "AI Doubt Solver" | "Revision Centre" | "Scholarship Finder" | "Student Community" | "Document Library" | "Notifications" | "Profile and Settings";
 
@@ -118,7 +122,7 @@ export default function Home() {
   const [focusTotal, setFocusTotal] = useState(0);
   const [focusHistory, setFocusHistory] = useState<Record<string, number>>({});
   const [distractionFree, setDistractionFree] = useState(false);
-  const [flashcards, setFlashcards] = useState<{ id: string; q: string; a: string; dueAt: number; interval: number }[]>([]);
+  const [flashcards, setFlashcards] = useState<Flashcard[]>([]);
   const [flashQ, setFlashQ] = useState("");
   const [flashA, setFlashA] = useState("");
   const [cardIndex, setCardIndex] = useState(0);
@@ -127,6 +131,7 @@ export default function Home() {
   const [ttsActive, setTtsActive] = useState(false);
   const [ttsPaused, setTtsPaused] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
+  const backupRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     const themeTimer = window.setTimeout(() => {
@@ -164,16 +169,20 @@ export default function Home() {
   useEffect(() => {
     const timer = window.setTimeout(() => { void (async () => {
       try {
-        const folderData = await readDeviceFolderData();
-        const saved = (folderData || JSON.parse(localStorage.getItem("student-os-device-data") || "{}")) as Partial<{
-          tasks: Task[]; items: LibraryItem[];
-          flashcards: { id: string; q: string; a: string; dueAt: number; interval: number }[];
-          focusTotal: number; focusHistory: Record<string, number>;
-        }>;
-        setTasks(saved.tasks || []); setItems(saved.items || []);
-        setFlashcards(saved.flashcards || []); setFocusTotal(saved.focusTotal || 0); setFocusHistory(saved.focusHistory || {});
+        await initializeLocalStorage();
+        const [savedTasks, savedItems, savedFlashcards, performance] = await Promise.all([
+          listRecords<Task>("tasks"),
+          listRecords<LibraryItem>("aiStudyMaterials"),
+          listRecords<Flashcard>("flashcards"),
+          listRecords<StoredRecord>("performanceRecords"),
+        ]);
+        const focus = performance.find((record) => record.id === "legacy-focus");
+        setTasks(savedTasks); setItems(savedItems);
+        setFlashcards(savedFlashcards);
+        setFocusTotal(Number(focus?.focusTotal) || 0);
+        setFocusHistory((focus?.focusHistory as Record<string, number>) || {});
       } catch (error) {
-        setStatus(error instanceof Error ? `Could not read device data: ${error.message}` : "Could not read device data.");
+        setStatus(error instanceof Error ? `Could not initialize local data: ${error.message}` : "Could not initialize local data.");
       } finally {
         setLocalStateLoaded(true);
       }
@@ -183,10 +192,19 @@ export default function Home() {
 
   useEffect(() => {
     if (!localStateLoaded) return;
-    const data = JSON.stringify({ tasks, items, flashcards, focusTotal, focusHistory });
-    localStorage.setItem("student-os-device-data", data);
-    void writeDeviceFolderData(data).catch((error: unknown) => {
-      setStatus(error instanceof Error ? error.message : "Could not save your device folder.");
+    void Promise.all([
+      replaceRecords("tasks", tasks),
+      replaceRecords("aiStudyMaterials", items),
+      replaceRecords("flashcards", flashcards),
+      putRecord("performanceRecords", {
+        id: "legacy-focus",
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+        focusTotal,
+        focusHistory,
+      }),
+    ]).catch((error: unknown) => {
+      setStatus(error instanceof Error ? `Could not save local data: ${error.message}` : "Could not save local data.");
     });
   }, [localStateLoaded, tasks, items, flashcards, focusTotal, focusHistory]);
 
@@ -277,13 +295,31 @@ export default function Home() {
     setStatus("Saved to this device’s private library.");
   }
 
-  function exportLocalData() {
-    const blob = new Blob([JSON.stringify({ tasks, items, flashcards, focusTotal, focusHistory }, null, 2)], { type: "application/json" });
-    const link = document.createElement("a");
-    link.href = URL.createObjectURL(blob);
-    link.download = "student-os-device-data.json";
-    link.click();
-    URL.revokeObjectURL(link.href);
+  async function exportLocalData() {
+    try {
+      const backup = await exportBackup();
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(backup.blob);
+      link.download = backup.filename;
+      link.click();
+      URL.revokeObjectURL(link.href);
+      setStatus("Personal data backup downloaded.");
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : "Could not export the backup.");
+    }
+  }
+
+  async function importLocalBackup(file: File) {
+    try {
+      const summary = await inspectBackup(file);
+      const count = Object.values(summary.counts).reduce((total, value) => total + (value || 0), 0);
+      if (!window.confirm(`Restore this Student OS backup with ${count} records? Existing local data will be replaced.`)) return;
+      await restoreBackup(file);
+      setStatus("Backup restored. Reloading Student OS.");
+      window.setTimeout(() => window.location.reload(), 300);
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : "Could not restore the backup.");
+    }
   }
 
   async function connectDeviceFolder() {
@@ -306,11 +342,15 @@ export default function Home() {
     }
   }
 
-  function clearLocalData() {
+  async function clearLocalData() {
     if (!window.confirm("Permanently remove this device’s tasks, notes, flashcards and focus history? This cannot be undone.")) return;
-    setTasks([]); setItems([]); setFlashcards([]); setFocusTotal(0); setFocusHistory({});
-    localStorage.removeItem("student-os-device-data");
-    setStatus("Study data removed from this browser.");
+    try {
+      await clearAllLocalData();
+      setTasks([]); setItems([]); setFlashcards([]); setFocusTotal(0); setFocusHistory({});
+      setStatus("Study data removed from this browser.");
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : "Could not clear local data.");
+    }
   }
 
   function listenToAnswer() {
@@ -364,6 +404,7 @@ export default function Home() {
   const aiTitle: Record<string, string> = { tutor: "Your personal tutor", explain: "Explain this material", summarize: "A clearer set of notes", questions: "Practice that sticks", notes: "Answers from your notes", doubt: "Let’s solve this together" };
   const aiDesc: Record<string, string> = { tutor: "Ask anything. We’ll take it one step at a time.", explain: "Upload a page, diagram or worksheet to unpack it together.", summarize: "Turn a dense chapter into focused revision notes.", questions: "Build a practice set from your class material.", notes: "Ask a question and get a grounded answer from the document you share.", doubt: "Show us where you got stuck. We’ll work through it together." };
   const isAiView = ["AI Study Companion", "AI Personal Tutor", "AI Question Generator", "AI Summarizer", "Ask My Notes", "AI Doubt Solver", "Exam Mode", "Revision Centre"].includes(view);
+  const backupImport = (file: File) => importLocalBackup(file);
 
   return <div className={`app-shell ${theme}${activeTheme.category === "neutral" ? " light" : ""}${distractionFree && view === "Focus Mode" ? " distraction-free" : ""}`}>
     <aside className={`sidebar ${menuOpen ? "sidebar-open" : ""}`}>
@@ -445,11 +486,25 @@ export default function Home() {
 
         {view === "Scholarship Finder" && <ScholarshipFinder/>}
 
-        {view === "Document Library" && <div className="page-content tool-page"><div className="page-heading tool-heading"><div><div className="eyebrow"><span className="live-dot"/> YOUR PRIVATE SPACE</div><h1>Document library</h1><p>Keep the summaries and explanations you want to revisit.</p></div><span className="count-pill large-count">{items.length} saved</span></div><section className="surface library-panel"><AotThemeStickers themeId={theme} placement="library-group"/><div className="section-head"><div><div className="section-kicker">SAVED BY YOU</div><h3>Your study materials</h3></div></div>{items.length?<div className="library-list">{items.map((item)=><article className="library-item" key={item.id}><div className="recent-file"><Icon name="file"/></div><div className="library-copy"><b>{item.title}</b><small>{item.kind} · {item.createdAt?new Date(item.createdAt).toLocaleDateString():"Saved just now"}</small><p>{item.content.slice(0,170)}{item.content.length>170?"…":""}</p></div><div className="library-actions"><button className="subtle-button" onClick={()=>{setAiAnswer(item.content);setStatus("");}}>Read notes</button><button className="icon-btn" aria-label="Delete saved material" onClick={()=>setItems(current=>current.filter((i)=>i.id!==item.id))}><Icon name="trash" size={15}/></button></div></article>)}</div>:<div className="empty-state large-empty"><span className="empty-icon"><Icon name="folder"/></span><b>A place for the things that help</b><span>Generate a summary or explanation, then choose “Save to library” to keep it here.</span><button className="primary-btn" onClick={()=>openAI("summarize","AI Summarizer")}>Make a summary <Icon name="arrow" size={15}/></button><DemonSlayerThemeStickers themeId={theme} placement="huh"/></div>}</section><DemonSlayerThemeStickers themeId={theme} placement="squad"/>{aiAnswer&&<section className="surface answer-panel library-reader"><div className="section-head"><h3>Saved study notes</h3><button className="icon-btn" onClick={()=>setAiAnswer("")} aria-label="Close notes"><Icon name="close"/></button></div><div className="answer-content"><AIAnswer content={aiAnswer}/></div></section>}</div>}
+        {view === "Document Library" && <DocumentLibrary
+          items={items}
+          onReadSavedNote={(item) => { setAiAnswer(item.content); setStatus(""); }}
+          onDeleteSavedNote={(id) => setItems((current) => current.filter((item) => item.id !== id))}
+          onUseForAI={(file) => {
+            setAiFile(file);
+            setAiFeature("notes");
+            setAiPrompt("");
+            setAiAnswer("");
+            setAiError("");
+            setView("Ask My Notes");
+          }}
+          savedNoteContent={aiAnswer}
+          onCloseSavedNote={() => setAiAnswer("")}
+        />}
 
         {view === "Performance Analytics" && <div className="page-content tool-page"><div className="page-heading tool-heading"><div><div className="eyebrow"><span className="live-dot"/> YOUR ACTUAL PROGRESS</div><h1>A clearer picture</h1><p>These numbers come from the work you’ve logged in Student OS.</p></div></div><div className="stats-grid analytics-stats"><div className="stat-card"><div className="stat-label">TASKS FINISHED <span className="stat-icon violet"><Icon name="check"/></span></div><div className="stat-number">{completeCount}<small>/{tasks.length}</small></div><div className="stat-foot"><span>{tasks.length?`${progress}% completion so far`:"No tasks logged yet"}</span></div></div><div className="stat-card"><div className="stat-label">FOCUS TIME <span className="stat-icon blue"><Icon name="timer"/></span></div><div className="stat-number">{Math.floor(focusTotal/60)}<small>h</small> {focusTotal%60}<small>m</small></div><div className="stat-foot"><span>Saved on this device</span></div></div><div className="stat-card"><div className="stat-label">SAVED NOTES <span className="stat-icon teal"><Icon name="folder"/></span></div><div className="stat-number">{items.length}</div><div className="stat-foot"><span>In your private library</span></div></div></div><section className="surface analytics-note"><span className="quick-icon qi-purple"><Icon name="chart"/></span><h3>Your story is still unfolding.</h3><p>As you check off tasks and focus, your real progress will take shape here. We don’t fill in scores or study hours you haven’t logged.</p><button className="subtle-button" onClick={()=>setView("Focus Mode")}>Start a focus session <Icon name="arrow" size={14}/></button></section></div>}
 
-        {view === "Profile and Settings" && <div className="page-content tool-page"><div className="page-heading tool-heading"><div><div className="eyebrow"><span className="live-dot"/> PRIVATE ON THIS DEVICE</div><h1>Settings &amp; privacy</h1><p>Your study data stays in this browser unless you choose to save a backup.</p></div></div><div className="settings-layout"><section className="surface settings-card"><div className="section-head"><div><div className="section-kicker">DEVICE STORAGE</div><h3>Your private workspace</h3></div></div><div className="settings-profile"><span className="avatar large-avatar">S</span><div><b>This device</b><small>No account or sign-in required</small></div></div><AotThemeStickers themeId={theme} placement="profile-eren"/><div className="settings-row"><span><b>AI assistance</b><small>Everyone shares the server’s daily and monthly AI allowance. Provider keys stay on the server.</small></span><span className="pill-tag">{aiRemaining} of {aiLimit} today · {aiMonthlyRemaining} of {aiMonthlyLimit} this month</span></div><div className="settings-row"><span><b>Saved notes</b><small>Private to this browser and included in your device backup.</small></span><span className="pill-tag">{items.length} items</span></div><div className="settings-row"><span><b>Phone folder backup</b><small>Choose a folder to create a StudentOS directory and keep a JSON copy there. Browser support varies.</small></span><button className="subtle-button" onClick={connectDeviceFolder}>Choose folder <Icon name="folder" size={14}/></button></div><div className="settings-row"><span><b>Download backup</b><small>Save a portable copy of your tasks, notes, flashcards and focus history.</small></span><button className="subtle-button" onClick={exportLocalData}>Download backup <Icon name="upload" size={14}/></button></div><ThemeStudio themes={themes} selectedId={theme} category={themeCategory} onCategoryChange={setThemeCategory} onSelect={applyTheme}/><AotThemeStickers themeId={theme} placement="theme-eren"/><div className="settings-row danger-row"><span><b>Clear this device</b><small>Permanently remove local study data from this browser.</small></span><div className="demon-slayer-alert-actions"><DemonSlayerThemeStickers themeId={theme} placement="nezuko"/><button className="danger-button" onClick={clearLocalData}>Clear data</button></div></div></section></div></div>}{!["Dashboard","To-do List","Study Planner","Focus Mode","Smart Flashcards","Document Library","Performance Analytics","Profile and Settings",...Object.keys(featureFor),"Exam Mode","Revision Centre"].includes(view) && <div className="page-content tool-page"><div className="page-heading tool-heading"><div><div className="eyebrow"><span className="live-dot"/> YOUR STUDENT SPACE</div><h1>{view}</h1><p>A thoughtful place to keep your academic life moving.</p></div></div><section className="surface module-placeholder"><span className="quick-icon qi-purple"><Icon name={view==="Notifications"?"bell":view==="Syllabus Tracker"?"list":"users"} size={20}/></span><div className="section-kicker">IN YOUR STUDENT OS</div><h2>{view==="Syllabus Tracker"?"Keep the bigger picture in view":view==="Notifications"?"A little quiet helps you focus":"Better learning happens together"}</h2><p>{view==="Syllabus Tracker"?"Your study tasks and saved materials are ready to organise. Dedicated chapter-by-chapter progress tracking is not enabled in this first release.":view==="Notifications"?"You’ll see account and AI status messages here. Scheduled reminders and push notifications are not enabled yet.":"Student OS is designed to work well solo. Shared study groups and community features are not enabled in this release."}</p><div className="placeholder-actions"><button className="primary-btn" onClick={()=>setView("Study Planner")}>Open your planner <Icon name="arrow" size={15}/></button><button className="subtle-button" onClick={()=>setView("Dashboard")}>Back to dashboard</button></div></section></div>}
+        {view === "Profile and Settings" && <div className="page-content tool-page"><div className="page-heading tool-heading"><div><div className="eyebrow"><span className="live-dot"/> PRIVATE ON THIS DEVICE</div><h1>Settings &amp; privacy</h1><p>Your study data stays in this browser unless you choose to save a backup.</p></div></div><div className="settings-layout"><section className="surface settings-card"><div className="section-head"><div><div className="section-kicker">DEVICE STORAGE</div><h3>Your private workspace</h3></div></div><div className="settings-profile"><span className="avatar large-avatar">S</span><div><b>This device</b><small>No account or sign-in required</small></div></div><AotThemeStickers themeId={theme} placement="profile-eren"/><div className="settings-row"><span><b>AI assistance</b><small>Everyone shares the server’s daily and monthly AI allowance. Provider keys stay on the server.</small></span><span className="pill-tag">{aiRemaining} of {aiLimit} today · {aiMonthlyRemaining} of {aiMonthlyLimit} this month</span></div><div className="settings-row"><span><b>Saved notes</b><small>Private to this browser and included in your device backup.</small></span><span className="pill-tag">{items.length} items</span></div><div className="settings-row"><span><b>Phone folder backup</b><small>Choose a folder to create a StudentOS directory and keep a JSON copy there. Browser support varies.</small></span><button className="subtle-button" onClick={connectDeviceFolder}>Choose folder <Icon name="folder" size={14}/></button></div><div className="settings-row"><span><b>Download backup</b><small>Save a portable ZIP copy of all Student OS data and imported files.</small></span><button className="subtle-button" onClick={exportLocalData}>Download backup <Icon name="upload" size={14}/></button></div><div className="settings-row"><span><b>Restore backup</b><small>Validate and replace local data with a Student OS ZIP backup.</small></span><button className="subtle-button" onClick={() => backupRef.current?.click()}>Choose backup <Icon name="folder" size={14}/></button><input ref={backupRef} type="file" accept=".zip,application/zip" hidden onChange={(event) => { const file=event.target.files?.[0]; if(file) void backupImport(file); event.target.value=""; }}/></div><ThemeStudio themes={themes} selectedId={theme} category={themeCategory} onCategoryChange={setThemeCategory} onSelect={applyTheme}/><AotThemeStickers themeId={theme} placement="theme-eren"/><div className="settings-row danger-row"><span><b>Clear this device</b><small>Permanently remove local study data from this browser.</small></span><div className="demon-slayer-alert-actions"><DemonSlayerThemeStickers themeId={theme} placement="nezuko"/><button className="danger-button" onClick={clearLocalData}>Clear data</button></div></div></section></div></div>}{!["Dashboard","To-do List","Study Planner","Focus Mode","Smart Flashcards","Document Library","Performance Analytics","Profile and Settings",...Object.keys(featureFor),"Exam Mode","Revision Centre"].includes(view) && <div className="page-content tool-page"><div className="page-heading tool-heading"><div><div className="eyebrow"><span className="live-dot"/> YOUR STUDENT SPACE</div><h1>{view}</h1><p>A thoughtful place to keep your academic life moving.</p></div></div><section className="surface module-placeholder"><span className="quick-icon qi-purple"><Icon name={view==="Notifications"?"bell":view==="Syllabus Tracker"?"list":"users"} size={20}/></span><div className="section-kicker">IN YOUR STUDENT OS</div><h2>{view==="Syllabus Tracker"?"Keep the bigger picture in view":view==="Notifications"?"A little quiet helps you focus":"Better learning happens together"}</h2><p>{view==="Syllabus Tracker"?"Your study tasks and saved materials are ready to organise. Dedicated chapter-by-chapter progress tracking is not enabled in this first release.":view==="Notifications"?"You’ll see account and AI status messages here. Scheduled reminders and push notifications are not enabled yet.":"Student OS is designed to work well solo. Shared study groups and community features are not enabled in this release."}</p><div className="placeholder-actions"><button className="primary-btn" onClick={()=>setView("Study Planner")}>Open your planner <Icon name="arrow" size={15}/></button><button className="subtle-button" onClick={()=>setView("Dashboard")}>Back to dashboard</button></div></section></div>}
         <div className="mobile-bottom-nav">{[["Dashboard","grid"],["To-do List","check"],["Focus Mode","timer"],["AI Study Companion","spark"]].map(([v,icon])=><button className={view===v?"on":""} key={v} onClick={()=>{setView(v as View);setDistractionFree(false);if(v==="AI Study Companion")openAI("tutor","AI Study Companion");}}><Icon name={icon} size={19}/><span>{v==="AI Study Companion"?"Tutor":v==="To-do List"?"Tasks":v}</span></button>)}<button onClick={()=>setMenuOpen(true)}><Icon name="menu" size={19}/><span>More</span></button></div>
       </div>
     </main>

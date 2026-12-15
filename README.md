@@ -1,6 +1,6 @@
 # Student OS
 
-A responsive Next.js study workspace with no login or account setup. Tasks, saved AI notes, flashcards and focus history stay in the current browser on the current device. In supported browsers, Settings can also create a `StudentOS` folder in a folder the visitor selects and keep a JSON backup there. Browser folder access varies, especially on phones; the app's local browser copy and Download backup do not require it.
+A responsive Next.js study workspace with no login or account setup. Tasks, saved AI notes, flashcards, focus history and imported documents use a versioned IndexedDB database in the current browser and origin. Existing browser copies are migrated once when the app opens. Settings can download a ZIP backup containing structured records and imported file blobs, or restore a validated Student OS backup. In supported browsers, Settings can also create a `StudentOS` folder in a folder the visitor selects and keep a JSON copy there. Browser folder access varies, especially on phones; IndexedDB and ZIP backup do not require it.
 
 Settings' Theme Studio includes five dark themes, eight light themes, five original BTS / ARMY-inspired visual styles, the DemonSlayer Tanjiro special edition, and AOT. Theme choices are applied immediately and saved in the current browser. The header palette button and the dashboard's “Explore Themes” shortcut both open the same Theme Studio.
 

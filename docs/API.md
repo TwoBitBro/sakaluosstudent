@@ -25,4 +25,4 @@ Daily shared, monthly shared, per-provider daily and global daily request allowa
 
 ## Device data
 
-There are no server routes for tasks or saved notes. App data is stored in this browser's local storage. In supported browsers, Settings can also write a `StudentOS/student-os-device-data.json` backup to a user-selected folder. Folder access is optional and may not be available in every mobile browser; Download backup works without it.
+There are no server routes for tasks, saved notes or imported documents. Personal data is stored in the browser's versioned IndexedDB database. Existing localStorage copies are migrated once without replacing them. Settings can export a ZIP backup containing structured data and imported file blobs, validate and restore a Student OS backup, or use a supported browser folder for an optional JSON copy. Folder access is optional and may not be available in every mobile browser.
