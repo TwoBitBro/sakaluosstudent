@@ -161,6 +161,80 @@ body{font-size:16px}.page-heading h1{font-size:clamp(28px,3vw,34px)}.page-headin
 @media(max-width:780px){.dashboard-theme-shortcut{flex-wrap:wrap;gap:11px;padding:14px}.dashboard-theme-copy{flex-basis:calc(100% - 58px)}.dashboard-theme-swatches{margin-left:53px}.dashboard-theme-shortcut .primary-btn{margin-left:auto}}
 @media(max-width:540px){.dashboard-theme-shortcut{align-items:flex-start}.dashboard-theme-copy{flex-basis:calc(100% - 57px)}.dashboard-theme-copy small{font-size:11px}.dashboard-theme-swatches{margin-left:0}.dashboard-theme-shortcut .primary-btn{margin-left:auto}.dashboard-theme-icon{width:38px;height:38px}}
 @media(max-width:780px){.theme-btn{display:inline-flex}}
+.app-shell.demon-slayer-tanjiro{
+  --bg:#111315;
+  --sidebar:#141414;
+  --panel:#1A1D20;
+  --panel-2:#202428;
+  --surface:#24282b;
+  --surface-hover:#2a3033;
+  --line:#303738;
+  --line-soft:#25292b;
+  --text:#F8F9FA;
+  --muted:#CED4DA;
+  --quiet:#9FA7AD;
+  --purple:#1B8A75;
+  --purple-hi:#27b095;
+  --blue:#C92A2A;
+  --pink:#C92A2A;
+  --danger:#C92A2A;
+  --demon-slayer-checker:repeating-conic-gradient(#1B8A75 0 25%,#141414 0 50%) 0 / 24px 24px;
+}
+.app-shell.demon-slayer-tanjiro .topbar{position:relative;border-bottom-color:transparent}
+.app-shell.demon-slayer-tanjiro .topbar::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:4px;background:var(--demon-slayer-checker)}
+.app-shell.demon-slayer-tanjiro .sidebar::after{content:"";position:absolute;right:0;top:0;bottom:0;width:5px;background:var(--demon-slayer-checker)}
+.app-shell.demon-slayer-tanjiro .nav-link.active{background:linear-gradient(100deg,color-mix(in srgb,#C92A2A 28%,transparent),color-mix(in srgb,#C92A2A 10%,transparent));color:#fff;box-shadow:inset 3px 0 #C92A2A}
+.app-shell.demon-slayer-tanjiro .nav-link.active i{background:#C92A2A}
+.app-shell.demon-slayer-tanjiro .nav-link.active svg,.app-shell.demon-slayer-tanjiro .nav-link:hover svg{color:#F8F9FA}
+.app-shell.demon-slayer-tanjiro .brand-mark{background:linear-gradient(145deg,#1B8A75,#0F5548);box-shadow:0 5px 18px #1B8A7560}
+.app-shell.demon-slayer-tanjiro .side-brand>span:last-of-type b,.app-shell.demon-slayer-tanjiro .side-brand>span>span{color:#27b095}
+.app-shell.demon-slayer-tanjiro .primary-btn{border-color:#C92A2A;background:linear-gradient(135deg,#C92A2A,#941E1E);color:#fff;box-shadow:0 5px 16px #C92A2A35}
+.app-shell.demon-slayer-tanjiro .primary-btn:hover{border-color:#27b095;filter:brightness(1.08)}
+.app-shell.demon-slayer-tanjiro .welcome-panel{border-color:#1B8A75;background:radial-gradient(ellipse at 82% 50%,#1B8A7530,transparent 40%),linear-gradient(110deg,#141414,#1A1D20)}
+.app-shell.demon-slayer-tanjiro .welcome-tag,.app-shell.demon-slayer-tanjiro .welcome-action{color:#F8F9FA}
+.app-shell.demon-slayer-tanjiro .welcome-copy p{color:#CED4DA}
+.app-shell.demon-slayer-tanjiro .welcome-panel.has-demon-slayer-stickers .welcome-copy{max-width:min(65%,470px)}
+.app-shell.demon-slayer-tanjiro .welcome-panel.has-demon-slayer-stickers .welcome-cube{display:none}
+.app-shell.demon-slayer-tanjiro .section-head h3{position:relative}
+.app-shell.demon-slayer-tanjiro .section-head h3::after{content:"";display:inline-block;width:30px;height:7px;margin-left:9px;vertical-align:2px;background:var(--demon-slayer-checker)}
+.app-shell.demon-slayer-tanjiro .surface,.app-shell.demon-slayer-tanjiro .stat-card,.app-shell.demon-slayer-tanjiro .quick-card{border-color:#303738}
+.app-shell.demon-slayer-tanjiro .quick-card:hover,.app-shell.demon-slayer-tanjiro .theme-card:hover{border-color:#1B8A75;box-shadow:0 8px 24px #1B8A7522}
+.app-shell.demon-slayer-tanjiro .count-pill,.app-shell.demon-slayer-tanjiro .pill-tag{border-color:#C92A2A;background:#C92A2A20;color:#fff}
+.app-shell.demon-slayer-tanjiro .dashboard-theme-shortcut{overflow:visible;padding-right:128px;border-color:#1B8A75;background:radial-gradient(ellipse at 100% 0%,#1B8A7525,transparent 46%),linear-gradient(110deg,#1A1D20,#141414)}
+.app-shell.demon-slayer-tanjiro .dashboard-theme-shortcut::before{content:"";position:absolute;left:0;right:0;top:-1px;height:5px;background:var(--demon-slayer-checker)}
+.app-shell.demon-slayer-tanjiro .theme-setting{border-color:#1B8A75;background:linear-gradient(145deg,#1A1D20,#141414)}
+.app-shell.demon-slayer-tanjiro .theme-card.active{border-color:#1B8A75;box-shadow:0 0 0 2px #1B8A7540}
+.app-shell.demon-slayer-tanjiro input:focus,.app-shell.demon-slayer-tanjiro textarea:focus,.app-shell.demon-slayer-tanjiro select:focus{border-color:#1B8A75;box-shadow:0 0 0 3px #1B8A7535;outline:0}
+.app-shell.demon-slayer-tanjiro .page-footer{position:relative;overflow:visible}
+.app-shell.demon-slayer-tanjiro .demon-slayer-sticker{position:absolute;pointer-events:none;user-select:none;z-index:5}
+.app-shell.demon-slayer-tanjiro .demon-slayer-sticker-image{display:block;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 5px 12px #0009)}
+.app-shell.demon-slayer-tanjiro .demon-slayer-sticker--logo{right:28px;top:50%;width:112px;height:112px;transform:translateY(-50%)}
+.app-shell.demon-slayer-tanjiro .demon-slayer-sticker--peeking{position:fixed;left:0;top:50%;width:110px;height:216px;transform:translateY(-50%);z-index:29}
+.app-shell.demon-slayer-tanjiro .demon-slayer-sticker--squad{position:fixed;right:14px;bottom:68px;width:112px;height:120px;z-index:29}
+.app-shell.demon-slayer-tanjiro .large-empty{position:relative}
+.app-shell.demon-slayer-tanjiro .demon-slayer-sticker--huh{right:14px;bottom:10px;width:94px;height:100px}
+.app-shell.demon-slayer-tanjiro .demon-slayer-alert-actions{display:flex;align-items:center;gap:8px}
+.app-shell.demon-slayer-tanjiro .demon-slayer-sticker--nezuko{position:relative;width:84px;height:84px}
+.app-shell.demon-slayer-tanjiro .demon-slayer-sticker--muichiro{right:16px;top:-50px;width:100px;height:100px}
+.app-shell.demon-slayer-tanjiro .demon-slayer-sticker--giyu{right:18px;top:-46px;width:110px;height:110px}
+@keyframes demon-slayer-wiggle{0%,90%,100%{transform:rotate(0)}94%{transform:rotate(-2deg)}97%{transform:rotate(2deg)}}
+.app-shell.demon-slayer-tanjiro .demon-slayer-sticker-image{animation:demon-slayer-wiggle 7s ease-in-out infinite}
+@media(max-width:780px){
+  .app-shell.demon-slayer-tanjiro .dashboard-theme-shortcut{padding-right:105px}
+  .app-shell.demon-slayer-tanjiro .demon-slayer-sticker--logo{right:8px;width:84px;height:84px}
+  .app-shell.demon-slayer-tanjiro .demon-slayer-sticker--peeking{width:84px;height:165px}
+  .app-shell.demon-slayer-tanjiro .demon-slayer-sticker--squad{right:8px;bottom:76px;width:84px;height:90px}
+  .app-shell.demon-slayer-tanjiro .demon-slayer-sticker--huh{right:8px;width:84px;height:90px}
+  .app-shell.demon-slayer-tanjiro .demon-slayer-sticker--muichiro{right:8px;top:-42px;width:84px;height:84px}
+  .app-shell.demon-slayer-tanjiro .demon-slayer-sticker--giyu{right:10px;top:-38px;width:84px;height:84px}
+}
+@media(max-width:540px){
+  .app-shell.demon-slayer-tanjiro .welcome-panel.has-demon-slayer-stickers .welcome-copy{max-width:calc(100% - 92px)}
+  .app-shell.demon-slayer-tanjiro .demon-slayer-sticker--logo{right:2px;width:80px;height:80px}
+  .app-shell.demon-slayer-tanjiro .dashboard-theme-shortcut{padding-right:92px}
+  .app-shell.demon-slayer-tanjiro .demon-slayer-sticker--nezuko{width:76px;height:76px}
+  .app-shell.demon-slayer-tanjiro .demon-slayer-sticker--peeking{width:80px;height:157px}
+}
 .scholarship-page{padding-top:28px}
 .scholarship-page .page-heading{margin-bottom:16px}
 .scholarship-page .page-heading h1{font-size:clamp(25px,3vw,32px)}

@@ -70,7 +70,13 @@ export default function ThemeStudio({
                   <i style={{ backgroundColor: item.colors.surface, borderColor: item.colors.border }}><b style={{ backgroundColor: item.colors.accent }} /></i>
                 </span>
               </span>
-              {item.category === "special" && <span className="army-preview-mark" aria-hidden="true">♡ ✦ 7 ✦ ♡</span>}
+              {item.category === "special" && (
+                <span className="army-preview-mark" aria-hidden="true">
+                  {item.id === "demon-slayer-tanjiro"
+                    ? "DEMON · SLAYER"
+                    : "♡ ✦ 7 ✦ ♡"}
+                </span>
+              )}
             </div>
             <span className="theme-card-label">{item.name}</span>
             {selectedId === item.id && <small className="theme-active-label">Active</small>}

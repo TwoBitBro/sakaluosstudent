@@ -3,6 +3,10 @@ import { describe, it } from "node:test";
 import { readFile } from "node:fs/promises";
 import { themes } from "../src/lib/themes.ts";
 import { btsThemeStickerIds, getBtsThemeSticker } from "../src/lib/bts-theme-stickers.ts";
+import {
+  demonSlayerStickerPlacements,
+  getDemonSlayerThemeSticker,
+} from "../src/lib/demon-slayer-theme-stickers.ts";
 
 const luminance = (hex) => {
   const [red, green, blue] = [1, 3, 5].map((index) => parseInt(hex.slice(index, index + 2), 16) / 255);
@@ -64,7 +68,7 @@ describe("BTS theme stickers", () => {
     assert.deepEqual([...btsThemeStickerIds].sort(), expectedIds);
     assert.deepEqual(
       themes.filter(({ category }) => category === "special").map(({ id }) => id).sort(),
-      expectedIds,
+      [...expectedIds, "demon-slayer-tanjiro"].sort(),
     );
     assert.equal(new Set(btsThemeStickerIds.map((id) => getBtsThemeSticker(id)?.src)).size, 4);
 
@@ -75,6 +79,46 @@ describe("BTS theme stickers", () => {
     assert.equal(getBtsThemeSticker("army-custom"), undefined);
 
     for (const src of new Set(btsThemeStickerIds.map((id) => getBtsThemeSticker(id)?.src))) {
+      const image = await readFile(new URL(`../public${src}`, import.meta.url));
+      assert.equal(image.toString("hex", 0, 8), "89504e470d0a1a0a");
+      assert.equal(image[25], 6);
+    }
+  });
+});
+
+describe("DemonSlayer Tanjiro theme stickers", () => {
+  it("uses all seven supplied assets only for the exact Tanjiro theme", async () => {
+    assert.deepEqual([...demonSlayerStickerPlacements].sort(), [
+      "giyu",
+      "huh",
+      "logo",
+      "muichiro",
+      "nezuko",
+      "peeking",
+      "squad",
+    ]);
+
+    for (const theme of themes) {
+      for (const placement of demonSlayerStickerPlacements) {
+        const sticker = getDemonSlayerThemeSticker(theme.id, placement);
+        assert.equal(
+          sticker !== undefined,
+          theme.id === "demon-slayer-tanjiro",
+        );
+      }
+    }
+
+    assert.equal(
+      getDemonSlayerThemeSticker("demon-slayer-tanjiro-custom", "logo"),
+      undefined,
+    );
+
+    for (const placement of demonSlayerStickerPlacements) {
+      const src = getDemonSlayerThemeSticker(
+        "demon-slayer-tanjiro",
+        placement,
+      )?.src;
+      assert.ok(src);
       const image = await readFile(new URL(`../public${src}`, import.meta.url));
       assert.equal(image.toString("hex", 0, 8), "89504e470d0a1a0a");
       assert.equal(image[25], 6);
