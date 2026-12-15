@@ -74,7 +74,9 @@ export default function ThemeStudio({
                 <span className="army-preview-mark" aria-hidden="true">
                   {item.id === "demon-slayer-tanjiro"
                     ? "DEMON · SLAYER"
-                    : "♡ ✦ 7 ✦ ♡"}
+                    : item.id === "aot"
+                      ? "SURVEY CORPS"
+                      : "♡ ✦ 7 ✦ ♡"}
                 </span>
               )}
             </div>

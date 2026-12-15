@@ -2,7 +2,7 @@
 
 A responsive Next.js study workspace with no login or account setup. Tasks, saved AI notes, flashcards and focus history stay in the current browser on the current device. In supported browsers, Settings can also create a `StudentOS` folder in a folder the visitor selects and keep a JSON backup there. Browser folder access varies, especially on phones; the app's local browser copy and Download backup do not require it.
 
-Settings' Theme Studio includes five dark themes, eight light themes, five original BTS / ARMY-inspired visual styles, and the DemonSlayer Tanjiro special edition. Theme choices are applied immediately and saved in the current browser. The header palette button and the dashboard's “Explore Themes” shortcut both open the same Theme Studio.
+Settings' Theme Studio includes five dark themes, eight light themes, five original BTS / ARMY-inspired visual styles, the DemonSlayer Tanjiro special edition, and AOT. Theme choices are applied immediately and saved in the current browser. The header palette button and the dashboard's “Explore Themes” shortcut both open the same Theme Studio.
 
 Scholarship Finder screens the official West Bengal OASIS and National Scholarship Portal listings reviewed on December 14, 2026. Matching runs in the current page only; profile details are neither saved nor sent to Student OS or scholarship portals. Scheme amounts or closing dates omitted by an official notice are identified as not stated rather than estimated. Results are screening suggestions, not approval.
 

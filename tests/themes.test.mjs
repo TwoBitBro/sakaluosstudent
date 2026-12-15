@@ -7,6 +7,10 @@ import {
   demonSlayerStickerPlacements,
   getDemonSlayerThemeSticker,
 } from "../src/lib/demon-slayer-theme-stickers.ts";
+import {
+  aotStickerPlacements,
+  getAotThemeSticker,
+} from "../src/lib/aot-theme-stickers.ts";
 
 const luminance = (hex) => {
   const [red, green, blue] = [1, 3, 5].map((index) => parseInt(hex.slice(index, index + 2), 16) / 255);
@@ -68,7 +72,7 @@ describe("BTS theme stickers", () => {
     assert.deepEqual([...btsThemeStickerIds].sort(), expectedIds);
     assert.deepEqual(
       themes.filter(({ category }) => category === "special").map(({ id }) => id).sort(),
-      [...expectedIds, "demon-slayer-tanjiro"].sort(),
+      [...expectedIds, "demon-slayer-tanjiro", "aot"].sort(),
     );
     assert.equal(new Set(btsThemeStickerIds.map((id) => getBtsThemeSticker(id)?.src)).size, 4);
 
@@ -123,5 +127,64 @@ describe("DemonSlayer Tanjiro theme stickers", () => {
       assert.equal(image.toString("hex", 0, 8), "89504e470d0a1a0a");
       assert.equal(image[25], 6);
     }
+  });
+});
+
+describe("AOT theme stickers", () => {
+  it("uses the ten requested assets only for the exact AOT theme", async () => {
+    assert.deepEqual([...aotStickerPlacements].sort(), [
+      "exam-eren",
+      "flashcards-eren",
+      "flashcards-sasha",
+      "focus-colossal",
+      "footer",
+      "library-group",
+      "profile-eren",
+      "theme-eren",
+      "tutor-eren",
+      "tutor-levi",
+    ]);
+
+    const aotTheme = themes.find(({ id }) => id === "aot");
+    assert.deepEqual(aotTheme?.colors, {
+      background: "#14110F",
+      surface: "#1E1916",
+      accent: "#8C583A",
+      secondary: "#3B596A",
+      text: "#EDE6DC",
+      border: "#6E432A",
+    });
+
+    for (const theme of themes) {
+      for (const placement of aotStickerPlacements) {
+        const sticker = getAotThemeSticker(theme.id, placement);
+        assert.equal(sticker !== undefined, theme.id === "aot");
+      }
+    }
+
+    assert.equal(getAotThemeSticker("aot-custom", "footer"), undefined);
+
+    for (const placement of aotStickerPlacements) {
+      const src = getAotThemeSticker("aot", placement)?.src;
+      assert.ok(src);
+      const image = await readFile(new URL(`../public${src}`, import.meta.url));
+      if (src.endsWith(".jpg")) {
+        assert.deepEqual([...image.subarray(0, 3)], [0xff, 0xd8, 0xff]);
+      } else {
+        assert.equal(image.toString("hex", 0, 8), "89504e470d0a1a0a");
+        assert.equal(image[25], 6);
+      }
+    }
+
+    const page = await readFile(
+      new URL("../src/app/page.tsx", import.meta.url),
+      "utf8",
+    );
+    const dashboardStart = page.indexOf('{view === "Dashboard"');
+    const dashboardEnd = page.indexOf("{isAiView", dashboardStart);
+    assert.equal(
+      page.slice(dashboardStart, dashboardEnd).includes("AotThemeStickers"),
+      false,
+    );
   });
 });

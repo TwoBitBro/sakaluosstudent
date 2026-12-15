@@ -235,6 +235,76 @@ body{font-size:16px}.page-heading h1{font-size:clamp(28px,3vw,34px)}.page-headin
   .app-shell.demon-slayer-tanjiro .demon-slayer-sticker--nezuko{width:76px;height:76px}
   .app-shell.demon-slayer-tanjiro .demon-slayer-sticker--peeking{width:80px;height:157px}
 }
+.app-shell.aot{
+  --bg:#14110F;
+  --sidebar:#191411;
+  --panel:#1E1916;
+  --panel-2:#241E1A;
+  --surface:#29221D;
+  --surface-hover:#30271F;
+  --line:#6E432A;
+  --line-soft:#3D3027;
+  --text:#EDE6DC;
+  --muted:#C8BEAF;
+  --quiet:#978D80;
+  --purple:#8C583A;
+  --purple-hi:#A66F4D;
+  --blue:#3B596A;
+  --teal:#3B596A;
+  --pink:#B8292F;
+  --danger:#B8292F;
+  --amber:#B8292F;
+  --shadow:0 15px 38px rgba(0,0,0,.28);
+}
+.app-shell.aot .sidebar{background:linear-gradient(180deg,#191411,#14110F);border-right-color:#6E432A}
+.app-shell.aot .topbar{background:color-mix(in srgb,#14110F 92%,transparent);border-bottom-color:#6E432A}
+.app-shell.aot .brand-mark{background:linear-gradient(145deg,#8C583A,#6E432A);box-shadow:0 5px 18px #8C583A55}
+.app-shell.aot .side-brand>span:last-of-type b,.app-shell.aot .side-brand>span>span{color:#A66F4D}
+.app-shell.aot .nav-link.active{background:linear-gradient(100deg,#8C583A55,#6E432A55);color:#EDE6DC;box-shadow:inset 3px 0 #8C583A}
+.app-shell.aot .nav-link.active i{background:#8C583A}
+.app-shell.aot .nav-link.active svg,.app-shell.aot .nav-link:hover svg{color:#A66F4D}
+.app-shell.aot .primary-btn{border-color:#8C583A;background:linear-gradient(135deg,#8C583A,#6E432A);color:#EDE6DC;box-shadow:0 5px 16px #8C583A35}
+.app-shell.aot .primary-btn:hover{border-color:#A66F4D;filter:brightness(1.08)}
+.app-shell.aot .subtle-button{border-color:#3B596A;color:#EDE6DC}
+.app-shell.aot .subtle-button:hover{border-color:#3B596A;background:#3B596A33;color:#fff}
+.app-shell.aot .surface,.app-shell.aot .stat-card,.app-shell.aot .quick-card,.app-shell.aot .theme-card{border-color:#6E432A}
+.app-shell.aot .quick-card:hover,.app-shell.aot .theme-card:hover{border-color:#8C583A;box-shadow:0 8px 24px #8C583A25}
+.app-shell.aot .welcome-panel{border-color:#8C583A;background:radial-gradient(ellipse at 82% 50%,#8C583A30,transparent 42%),linear-gradient(110deg,#14110F,#1E1916)}
+.app-shell.aot .count-pill,.app-shell.aot .pill-tag{border-color:#3B596A;background:#3B596A33;color:#EDE6DC}
+.app-shell.aot .priority-label.pr-high,.app-shell.aot .danger-button{border-color:#B8292F;background:#B8292F33;color:#EDE6DC}
+.app-shell.aot .credit-track i,.app-shell.aot .mini-track i,.app-shell.aot .bar-pair i{background:linear-gradient(90deg,#6E432A,#8C583A)}
+.app-shell.aot .theme-card.active{border-color:#8C583A;box-shadow:0 0 0 2px #8C583A55}
+.app-shell.aot .theme-setting{border-color:#6E432A;background:linear-gradient(145deg,#1E1916,#14110F)}
+.app-shell.aot input:focus,.app-shell.aot textarea:focus,.app-shell.aot select:focus{border-color:#8C583A;box-shadow:0 0 0 3px #8C583A35;outline:0}
+.app-shell.aot .focus-dnd-reminder,.app-shell.aot .focus-panel{border-color:#6E432A;background:linear-gradient(145deg,#1E1916,#14110F)}
+.app-shell.aot .flash-study,.app-shell.aot .ai-panel,.app-shell.aot .ai-tip,.app-shell.aot .focus-panel,.app-shell.aot .library-panel,.app-shell.aot .settings-card{position:relative}
+.app-shell.aot .aot-sticker{position:absolute;pointer-events:none;user-select:none;z-index:6}
+.app-shell.aot .aot-sticker-image{display:block;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 6px 14px #000b)}
+.app-shell.aot .aot-sticker--flashcards-eren{right:16px;top:-48px;width:100px;height:100px}
+.app-shell.aot .aot-sticker--flashcards-sasha{right:16px;bottom:12px;width:100px;height:100px}
+.app-shell.aot .aot-sticker--tutor-levi{right:18px;top:-54px;width:90px;height:113px}
+.app-shell.aot .aot-sticker--tutor-eren{right:12px;bottom:12px;width:92px;height:92px}
+.app-shell.aot .aot-sticker--tutor-eren .aot-sticker-image{mix-blend-mode:multiply;filter:contrast(1.05)}
+.app-shell.aot .aot-sticker--exam-eren{right:18px;top:-54px;width:100px;height:100px}
+.app-shell.aot .aot-sticker--library-group{right:16px;bottom:16px;width:100px;height:100px}
+.app-shell.aot .aot-sticker--focus-colossal{left:-28px;bottom:-18px;width:100px;height:100px}
+.app-shell.aot .aot-sticker--profile-eren{right:16px;top:10px;width:92px;height:92px}
+.app-shell.aot .aot-sticker--theme-eren{right:18px;bottom:18px;width:100px;height:100px}
+.app-shell.aot .aot-sticker--footer{position:fixed;right:18px;bottom:68px;width:100px;height:97px;z-index:29}
+@keyframes aot-sticker-wiggle{0%,92%,100%{transform:rotate(0)}96%{transform:rotate(-2deg)}98%{transform:rotate(2deg)}}
+.app-shell.aot .aot-sticker-image{animation:aot-sticker-wiggle 8s ease-in-out infinite}
+@media(max-width:780px){
+  .app-shell.aot .aot-sticker--flashcards-eren,.app-shell.aot .aot-sticker--flashcards-sasha,.app-shell.aot .aot-sticker--exam-eren,.app-shell.aot .aot-sticker--library-group,.app-shell.aot .aot-sticker--theme-eren{width:84px;height:84px}
+  .app-shell.aot .aot-sticker--tutor-levi{width:76px;height:96px}
+  .app-shell.aot .aot-sticker--tutor-eren,.app-shell.aot .aot-sticker--profile-eren{width:84px;height:84px}
+  .app-shell.aot .aot-sticker--focus-colossal,.app-shell.aot .aot-sticker--footer{width:84px;height:84px}
+}
+@media(max-width:540px){
+  .app-shell.aot .aot-sticker--flashcards-eren,.app-shell.aot .aot-sticker--flashcards-sasha,.app-shell.aot .aot-sticker--exam-eren,.app-shell.aot .aot-sticker--library-group,.app-shell.aot .aot-sticker--theme-eren{width:76px;height:76px}
+  .app-shell.aot .aot-sticker--tutor-levi{width:76px;height:96px}
+  .app-shell.aot .aot-sticker--tutor-eren,.app-shell.aot .aot-sticker--profile-eren{width:76px;height:76px}
+  .app-shell.aot .aot-sticker--focus-colossal,.app-shell.aot .aot-sticker--footer{display:none}
+}
 .scholarship-page{padding-top:28px}
 .scholarship-page .page-heading{margin-bottom:16px}
 .scholarship-page .page-heading h1{font-size:clamp(25px,3vw,32px)}
