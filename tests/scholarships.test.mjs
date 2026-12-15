@@ -1,128 +1,188 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { readFile } from "node:fs/promises";
-import { findScholarships } from "../src/lib/scholarships.ts";
+import {
+  findScholarships,
+  getPreviousExamOptions,
+  previousExamNeedsBoard,
+} from "../src/lib/scholarships.ts";
 
 const profile = {
-  currentLevel: "Class 9",
-  previousExam: "Class 10 Board Examination",
+  currentLevel: "Class 8",
+  previousExam: "Class 7 Annual Examination",
   currentBoard: "WBBSE",
-  previousBoard: "WBBSE",
+  previousBoard: "",
   passingYear: "2026",
-  marksType: "Percentage",
   previousMarks: "82",
-  maxMarks: "",
-  stream: "Science",
-  gender: "Female",
+  stream: "",
+  gender: "",
   category: "SC",
-  minority: "No",
-  disability: "No",
+  minority: "",
   domicileState: "West Bengal",
   annualIncome: "Below ₹1 lakh",
   approximateIncome: "",
 };
 
-describe("Scholarship Finder matching", () => {
-  it("keeps the OASIS class stages separate and avoids claiming approval", () => {
-    const matches = findScholarships(profile);
-    assert.equal(matches.find((item) => item.id === "oasis-pre-matric").status, "LIKELY ELIGIBLE");
-    assert.equal(matches.find((item) => item.id === "oasis-post-matric").status, "NOT ELIGIBLE");
-    assert.match(matches.find((item) => item.id === "oasis-pre-matric").reason, /Income, academic and document/);
+const ids = (matches) => matches.map((item) => item.id).sort();
+
+describe("Scholarship Finder previous examination logic", () => {
+  it("shows only the relevant previous examination for each level", () => {
+    assert.deepEqual(getPreviousExamOptions("Class 8"), [
+      "Class 7 Annual Examination",
+    ]);
+    assert.deepEqual(getPreviousExamOptions("Class 9"), [
+      "Class 8 Annual Examination",
+    ]);
+    assert.deepEqual(getPreviousExamOptions("Class 10"), [
+      "Class 9 Annual Examination",
+    ]);
+    assert.deepEqual(getPreviousExamOptions("Class 11"), [
+      "Class 10 Madhyamik / Equivalent Board Examination",
+    ]);
+    assert.deepEqual(getPreviousExamOptions("Class 12"), [
+      "Class 11 Annual Examination",
+    ]);
+    assert.deepEqual(getPreviousExamOptions("Undergraduate (UG)"), [
+      "Class 12 Board Examination",
+      "Previous semester / year examination",
+    ]);
+    assert.deepEqual(getPreviousExamOptions("Postgraduate (PG)"), [
+      "Graduation / Previous qualifying degree examination",
+    ]);
   });
 
-  it("does not treat EWS as OBC/EBC/DNT for PM YASASVI", () => {
-    const matches = findScholarships({ ...profile, category: "General" });
-    const yasasvi = matches.find((item) => item.id === "pm-yasasvi-school");
-    assert.equal(yasasvi.status, "NOT ELIGIBLE");
-    assert.match(yasasvi.reason, /not the selected category/);
+  it("asks for a previous board only for board-based examinations", () => {
+    assert.equal(
+      previousExamNeedsBoard("Class 10 Madhyamik / Equivalent Board Examination"),
+      true,
+    );
+    assert.equal(previousExamNeedsBoard("Class 12 Board Examination"), true);
+    assert.equal(previousExamNeedsBoard("Class 7 Annual Examination"), false);
+    assert.equal(previousExamNeedsBoard("Previous semester / year examination"), false);
+    assert.equal(
+      previousExamNeedsBoard("Graduation / Previous qualifying degree examination"),
+      false,
+    );
+  });
+});
+
+describe("Scholarship Finder level matching", () => {
+  it("shows only pre-matric and applicable minority programmes for Class 8", () => {
+    assert.deepEqual(ids(findScholarships(profile)), [
+      "aikyashree",
+      "oasis-pre-matric",
+    ]);
   });
 
-  it("requires official confirmation when category or class stage is unknown", () => {
-    const matches = findScholarships({ ...profile, category: "", currentLevel: "" });
-    assert.equal(matches.find((item) => item.id === "oasis-pre-matric").status, "MORE INFORMATION NEEDED");
-    assert.equal(matches.find((item) => item.id === "oasis-post-matric").status, "MORE INFORMATION NEEDED");
-    assert.equal(matches.find((item) => item.id === "pm-yasasvi-school").status, "MORE INFORMATION NEEDED");
-  });
-
-  it("returns more-information status when the current level is missing", () => {
+  it("adds PM YASASVI for Class 10", () => {
     const matches = findScholarships({
       ...profile,
-      currentLevel: "",
+      currentLevel: "Class 10",
+      previousExam: "Class 9 Annual Examination",
+      category: "OBC-A",
+    });
+    assert.deepEqual(ids(matches), [
+      "aikyashree",
+      "oasis-pre-matric",
+      "pm-yasasvi-school",
+    ]);
+  });
+
+  it("adds Class 11 and 12 higher-secondary programmes", () => {
+    const class11 = findScholarships({
+      ...profile,
+      currentLevel: "Class 11",
+      previousExam: "Class 10 Madhyamik / Equivalent Board Examination",
+      previousBoard: "WBBSE",
+      stream: "Science",
+      category: "OBC-A",
+    });
+    assert.deepEqual(ids(class11), [
+      "aikyashree",
+      "oasis-post-matric",
+      "pm-yasasvi-school",
+      "svmcm",
+    ]);
+
+    const class12 = findScholarships({
+      ...profile,
+      currentLevel: "Class 12",
+      previousExam: "Class 11 Annual Examination",
+      stream: "Commerce",
+      category: "OBC-A",
+    });
+    assert.deepEqual(ids(class12), [
+      "aikyashree",
+      "oasis-post-matric",
+      "pm-yasasvi-school",
+      "svmcm",
+    ]);
+  });
+
+  it("shows UG programmes without school-level PM YASASVI", () => {
+    const matches = findScholarships({
+      ...profile,
+      currentLevel: "Undergraduate (UG)",
+      previousExam: "Class 12 Board Examination",
+      previousBoard: "CBSE",
+      stream: "Science",
+      category: "OBC-A",
+    });
+    assert.deepEqual(ids(matches), [
+      "aikyashree",
+      "oasis-post-matric",
+      "svmcm",
+    ]);
+  });
+
+  it("returns no irrelevant recommendation when no programme applies", () => {
+    assert.deepEqual(findScholarships({ ...profile, currentLevel: "" }), []);
+  });
+
+  it("uses conservative statuses and does not claim confirmed eligibility", () => {
+    const matches = findScholarships({
+      ...profile,
+      currentLevel: "Class 11",
+      previousExam: "Class 10 Madhyamik / Equivalent Board Examination",
+      previousBoard: "WBBSE",
+      stream: "Science",
       category: "OBC-A",
     });
 
-    assert.ok(matches.every((item) => item.status === "MORE INFORMATION NEEDED"));
     assert.ok(matches.every((item) =>
-      item.missingRequirements.includes("Current class / education level"),
+      ["Likely Eligible", "More Information Needed", "Not Eligible"].includes(item.status),
     ));
-  });
-
-  it("does not match West Bengal state scholarships to another state", () => {
-    const matches = findScholarships({ ...profile, domicileState: "Assam" });
-    assert.equal(matches.find((item) => item.id === "oasis-pre-matric").status, "NOT ELIGIBLE");
-    assert.equal(matches.find((item) => item.id === "oasis-post-matric").status, "NOT ELIGIBLE");
-  });
-
-  it("uses only the official current notice for the PM YASASVI deadline", () => {
-    const yasasvi = findScholarships({ ...profile, category: "OBC-A" }).find((item) => item.id === "pm-yasasvi-school");
-    assert.equal(yasasvi.deadline, "December 31, 2026 (student application deadline).");
-    assert.equal(
-      yasasvi.applicationUrl,
-      "https://scholarships.gov.in/otrapplication/#/login-page",
-    );
-  });
-
-  it("uses exact structured statuses and conservative missing-information handling", () => {
-    const matches = findScholarships({
-      ...profile,
-      currentLevel: "Class 12",
-      category: "",
-      annualIncome: "",
-      approximateIncome: "",
-      minority: "",
-    });
-
-    assert.deepEqual(
-      matches.map((item) => item.status),
-      [
-        "MORE INFORMATION NEEDED",
-        "MORE INFORMATION NEEDED",
-        "MORE INFORMATION NEEDED",
-        "MORE INFORMATION NEEDED",
-        "MORE INFORMATION NEEDED",
-      ],
-    );
-    assert.ok(matches.every((item) => item.mandatoryConditions.length > 0));
     assert.ok(matches.every((item) => item.missingRequirements.length > 0));
   });
 
-  it("keeps Aikyashree likely while the official host is unreachable", () => {
+  it("marks a category mismatch as not eligible only for relevant schemes", () => {
     const matches = findScholarships({
       ...profile,
-      currentLevel: "Class 12",
+      currentLevel: "Class 10",
+      previousExam: "Class 9 Annual Examination",
       category: "General",
-      minority: "Yes",
-      annualIncome: "Below ₹1 lakh",
     });
-    const aikyashree = matches.find((item) => item.id === "aikyashree");
 
-    assert.equal(aikyashree.status, "LIKELY ELIGIBLE");
-    assert.match(aikyashree.whyEligible, /domicile, minority, level and income/);
+    assert.equal(
+      matches.find((item) => item.id === "oasis-pre-matric").status,
+      "Not Eligible",
+    );
+    assert.equal(
+      matches.find((item) => item.id === "pm-yasasvi-school").status,
+      "Not Eligible",
+    );
   });
 
-  it("keeps official links and structured rule fields available", () => {
+  it("keeps official links and verified dates available", () => {
     const matches = findScholarships(profile);
-
     assert.ok(matches.every((item) => item.applicationUrl.startsWith("https://")));
     assert.ok(matches.every((item) => item.sourceUrl.startsWith("https://")));
-    assert.ok(matches.every((item) => item.eligibilityRules.eligibleLevels.length > 0));
-    assert.ok(matches.every((item) => item.eligibilityRules.applicationOpening));
-    assert.ok(matches.every((item) => item.eligibilityRules.applicationClosing));
+    assert.ok(matches.every((item) => item.lastVerified));
   });
 });
 
 describe("Scholarship Finder interface", () => {
-  it("renders the required form sections and uses global theme tokens", async () => {
+  it("uses the compact primary fields and global theme tokens", async () => {
     const component = await readFile(
       new URL("../src/components/ScholarshipFinder.tsx", import.meta.url),
       "utf8",
@@ -138,13 +198,10 @@ describe("Scholarship Finder interface", () => {
       "currentBoard",
       "previousBoard",
       "passingYear",
-      "marksType",
       "previousMarks",
       "stream",
       "gender",
       "category",
-      "minority",
-      "disability",
       "domicileState",
       "annualIncome",
       "approximateIncome",
@@ -152,12 +209,11 @@ describe("Scholarship Finder interface", () => {
       assert.match(component, new RegExp(`profile\\.${field}`));
     }
 
-    assert.match(component, /Academic information/);
-    assert.match(component, /Personal eligibility/);
-    assert.match(component, /Financial information/);
+    assert.doesNotMatch(component, /marksType|maxMarks|disability/);
+    assert.match(component, /getPreviousExamOptions/);
+    assert.match(component, /previousExamNeedsBoard/);
     assert.match(component, /Save Scholarship/);
-    assert.match(component, /Official apply link/);
-    assert.match(component, /Application dates/);
+    assert.match(component, /Official application link/);
 
     const scholarshipCss = css.slice(
       css.indexOf(".scholarship-page"),
@@ -166,6 +222,5 @@ describe("Scholarship Finder interface", () => {
     assert.doesNotMatch(scholarshipCss, /#[0-9a-f]{3,8}/i);
     assert.match(scholarshipCss, /var\(--panel\)/);
     assert.match(scholarshipCss, /var\(--purple\)/);
-    assert.match(css, /@media\(max-width:700px\)\{\.scholarship-form-card/);
   });
 });
