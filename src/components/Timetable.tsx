@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useEffect, useMemo, useState } from "react";
+import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { readAPIResponse } from "@/lib/api-client";
 
 const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
@@ -235,6 +235,7 @@ export default function Timetable() {
   const [busyTitle, setBusyTitle] = useState("");
   const [busyStart, setBusyStart] = useState("09:00");
   const [busyEnd, setBusyEnd] = useState("10:00");
+  const sessionTargetRef = useRef<HTMLButtonElement | null>(null);
   const [settings, setSettings] = useState<GeneratorSettings>({
     subjects: [],
     wakeStart: "07:00",
@@ -284,6 +285,18 @@ export default function Timetable() {
     const timer = window.setTimeout(() => setSelectedDay(today), 0);
     return () => window.clearTimeout(timer);
   }, [clockNow]);
+
+  useEffect(() => {
+    if (!scheduleLoaded) return;
+    const timer = window.setTimeout(() => {
+      sessionTargetRef.current?.scrollIntoView({
+        behavior: "smooth",
+        block: "center",
+        inline: "center",
+      });
+    }, 80);
+    return () => window.clearTimeout(timer);
+  }, [scheduleLoaded, activeSession?.id, nextSession?.id]);
 
   const currentDay = clockNow ? (new Date(clockNow).getDay() + 6) % 7 : -1;
   const currentMinutes = clockNow ? new Date(clockNow).getHours() * 60 + new Date(clockNow).getMinutes() : -1;
@@ -461,6 +474,9 @@ export default function Timetable() {
       <button
         key={session.id}
         type="button"
+        ref={(element) => {
+          if (active || next) sessionTargetRef.current = element;
+        }}
         draggable
         onDragStart={() => setDraggedId(session.id)}
         onClick={() => openEdit(session)}
@@ -550,7 +566,14 @@ export default function Timetable() {
             <button className={viewMode === "week" ? "active" : ""} onClick={() => setViewMode("week")}>Weekly grid</button>
             <button className={viewMode === "day" ? "active" : ""} onClick={() => setViewMode("day")}>Daily timeline</button>
           </div>
-          <button className="primary-btn" onClick={() => openAdd()}>+ Add slot</button>
+          <div className="timetable-toolbar-actions">
+            <button className="subtle-button" onClick={() => sessionTargetRef.current?.scrollIntoView({
+              behavior: "smooth",
+              block: "center",
+              inline: "center",
+            })}>Jump to current</button>
+            <button className="primary-btn" onClick={() => openAdd()}>+ Add slot</button>
+          </div>
         </div>
 
         {status && <div className="timetable-status">{status}</div>}

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import type { Viewport } from "next";
+import AppSplashVideo from "@/components/AppSplashVideo";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -18,5 +19,12 @@ export const viewport: Viewport = {
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
-  return <html lang="en"><body>{children}</body></html>;
+  return (
+    <html lang="en">
+      <body>
+        <AppSplashVideo />
+        {children}
+      </body>
+    </html>
+  );
 }
