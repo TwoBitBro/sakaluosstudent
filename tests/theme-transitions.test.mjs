@@ -19,12 +19,20 @@ describe("cinematic theme transitions", () => {
 
       assert.equal(config.primaryColor, theme.colors.accent);
       assert.equal(config.secondaryColor, theme.colors.secondary);
-      assert.ok(config.durationMs >= 600 && config.durationMs <= 1400);
+      assert.equal(config.sceneId, theme.id);
+      assert.ok(config.durationMs >= 1200 && config.durationMs <= 4000);
+      assert.ok(theme.category === "special" ? config.durationMs >= 2400 : config.durationMs <= 2000);
       assert.ok(config.animationType.length > 0);
       assert.ok(config.mobileAnimationVariant.length > 0);
       assert.ok(config.frames.length >= 3);
       assert.ok(config.mobileFrames.length >= 3);
       assert.notDeepEqual(config.frames, config.mobileFrames);
+      assert.ok(config.soundEffect.durationMs > 0);
+      assert.ok(config.soundEffect.startHz > 0);
+      assert.ok(config.soundEffect.endHz > 0);
+      assert.ok(config.layers.includes("cinematic-scene"));
+      assert.ok(config.layers.includes("theme-reveal"));
+      assert.ok(config.mobileParticleCount <= config.particleCount);
     }
   });
 

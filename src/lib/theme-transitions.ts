@@ -1,6 +1,13 @@
 import type { ThemeOption } from "./themes";
 
 export type ThemeParticleEffect = "petals" | "leaves" | "snow" | "stars" | "burst" | "hearts";
+export type ThemeSoundEffect = {
+  kind: "chime" | "impact" | "pulse" | "slash" | "sweep" | "texture" | "water" | "wind";
+  startHz: number;
+  endHz: number;
+  durationMs: number;
+  overtoneHz?: number;
+};
 
 export type ThemeTransitionFrame = Keyframe & {
   clipPath?: string;
@@ -8,6 +15,7 @@ export type ThemeTransitionFrame = Keyframe & {
 
 export type ThemeTransitionConfig = {
   themeId: string;
+  sceneId: string;
   animationType: string;
   primaryColor: string;
   secondaryColor: string;
@@ -16,20 +24,38 @@ export type ThemeTransitionConfig = {
   transitionStyle: "signature" | "peel";
   mobileAnimationVariant: string;
   particleEffect?: ThemeParticleEffect;
+  particleCount: number;
+  mobileParticleCount: number;
+  soundEffect: ThemeSoundEffect;
+  layers: readonly ("theme-veil" | "cinematic-scene" | "particles" | "theme-reveal")[];
+  cameraMovement: boolean;
   pointerOrigin?: boolean;
   frames: readonly ThemeTransitionFrame[];
   mobileFrames: readonly ThemeTransitionFrame[];
 };
 
 export type ThemeTransitionOrigin = { x: number; y: number };
+export type ThemeTransitionMode = "activate" | "preview" | "preview-return";
 export type ThemeTransitionRequest = {
   token: number;
   fromTheme: ThemeOption;
   toTheme: ThemeOption;
+  mode: ThemeTransitionMode;
   origin?: ThemeTransitionOrigin;
 };
 
-type MotionSpec = Omit<ThemeTransitionConfig, "themeId" | "primaryColor" | "secondaryColor">;
+type MotionSpec = Omit<
+  ThemeTransitionConfig,
+  | "themeId"
+  | "sceneId"
+  | "primaryColor"
+  | "secondaryColor"
+  | "particleCount"
+  | "mobileParticleCount"
+  | "soundEffect"
+  | "layers"
+  | "cameraMovement"
+>;
 
 const frames = (
   start: string,
@@ -162,8 +188,8 @@ const insetRevealFrames = (
 
 const motionSpecs: Record<string, MotionSpec> = {
   purple: {
-    animationType: "purple-expanding-portal",
-    durationMs: 880,
+    animationType: "purple-crystal-awakening",
+    durationMs: 1600,
     easing: "cubic-bezier(0.22, 0.75, 0.2, 1)",
     transitionStyle: "signature",
     mobileAnimationVariant: "touch-origin-portal",
@@ -171,16 +197,16 @@ const motionSpecs: Record<string, MotionSpec> = {
     ...circleFrames(68, 46, "scale(0.94)"),
   },
   midnight: {
-    animationType: "midnight-electric-wave",
-    durationMs: 980,
+    animationType: "midnight-thunder-strike",
+    durationMs: 1750,
     easing: "cubic-bezier(0.2, 0.75, 0.22, 1)",
     transitionStyle: "signature",
     mobileAnimationVariant: "compact-electric-wave",
     ...waveFrames("horizontal", [81, 73, 87, 74, 83], [84, 79, 87, 78, 84]),
   },
   emerald: {
-    animationType: "emerald-flowing-current",
-    durationMs: 1040,
+    animationType: "emerald-nature-awakening",
+    durationMs: 1800,
     easing: "cubic-bezier(0.34, 0.02, 0.2, 1)",
     transitionStyle: "signature",
     mobileAnimationVariant: "vertical-current",
@@ -188,7 +214,7 @@ const motionSpecs: Record<string, MotionSpec> = {
   },
   amoled: {
     animationType: "amoled-blackout-light-reveal",
-    durationMs: 960,
+    durationMs: 1650,
     easing: "cubic-bezier(0.4, 0, 0.2, 1)",
     transitionStyle: "signature",
     mobileAnimationVariant: "short-blackout-reveal",
@@ -196,7 +222,7 @@ const motionSpecs: Record<string, MotionSpec> = {
   },
   sunset: {
     animationType: "sunset-ember-spiral",
-    durationMs: 1060,
+    durationMs: 1700,
     easing: "cubic-bezier(0.2, 0.72, 0.2, 1)",
     transitionStyle: "signature",
     mobileAnimationVariant: "compact-ember-spiral",
@@ -204,8 +230,8 @@ const motionSpecs: Record<string, MotionSpec> = {
     ...circleFrames(82, 55, "rotate(16deg) scale(0.84)"),
   },
   sakura: {
-    animationType: "sakura-petal-fall",
-    durationMs: 940,
+    animationType: "sakura-storm",
+    durationMs: 1700,
     easing: "cubic-bezier(0.22, 0.7, 0.25, 1)",
     transitionStyle: "signature",
     mobileAnimationVariant: "light-petal-wave",
@@ -213,16 +239,16 @@ const motionSpecs: Record<string, MotionSpec> = {
     ...waveFrames("horizontal", [84, 72, 87, 74, 82], [86, 79, 88, 79, 84]),
   },
   lavender: {
-    animationType: "lavender-mist-drift",
-    durationMs: 1080,
+    animationType: "lavender-butterfly-dream",
+    durationMs: 1800,
     easing: "cubic-bezier(0.3, 0.1, 0.2, 1)",
     transitionStyle: "signature",
     mobileAnimationVariant: "soft-mist-sweep",
     ...ellipseFrames(100, 120, 110, 125, "translateX(-3%)"),
   },
   sunshine: {
-    animationType: "sunshine-golden-spread",
-    durationMs: 920,
+    animationType: "sunshine-sunrise",
+    durationMs: 1600,
     easing: "cubic-bezier(0.18, 0.72, 0.25, 1)",
     transitionStyle: "signature",
     mobileAnimationVariant: "touch-origin-sunrise",
@@ -230,8 +256,8 @@ const motionSpecs: Record<string, MotionSpec> = {
     ...ellipseFrames(92, 82, 112, 98, "scale(1.04)"),
   },
   ocean: {
-    animationType: "ocean-double-ripple",
-    durationMs: 1060,
+    animationType: "ocean-wave-crash",
+    durationMs: 1800,
     easing: "cubic-bezier(0.2, 0.7, 0.25, 1)",
     transitionStyle: "signature",
     mobileAnimationVariant: "single-water-ripple",
@@ -239,8 +265,8 @@ const motionSpecs: Record<string, MotionSpec> = {
     ...circleFrames(76, 52, "scaleX(0.88) scaleY(1.08)"),
   },
   mint: {
-    animationType: "mint-growing-leaves",
-    durationMs: 980,
+    animationType: "mint-growing-nature",
+    durationMs: 1700,
     easing: "cubic-bezier(0.25, 0.78, 0.25, 1)",
     transitionStyle: "signature",
     mobileAnimationVariant: "compact-leaf-growth",
@@ -248,8 +274,8 @@ const motionSpecs: Record<string, MotionSpec> = {
     ...waveFrames("vertical", [76, 66, 83, 69, 78], [81, 73, 85, 75, 82], "scaleY(1.03)"),
   },
   peach: {
-    animationType: "peach-gradient-wipe",
-    durationMs: 820,
+    animationType: "peach-blooming-flower",
+    durationMs: 1550,
     easing: "cubic-bezier(0.2, 0.7, 0.3, 1)",
     transitionStyle: "signature",
     mobileAnimationVariant: "diagonal-gradient-sweep",
@@ -257,7 +283,7 @@ const motionSpecs: Record<string, MotionSpec> = {
   },
   rosegold: {
     animationType: "rose-gold-metallic-slide",
-    durationMs: 900,
+    durationMs: 1650,
     easing: "cubic-bezier(0.76, 0, 0.24, 1)",
     transitionStyle: "signature",
     mobileAnimationVariant: "short-metallic-slide",
@@ -265,15 +291,15 @@ const motionSpecs: Record<string, MotionSpec> = {
   },
   light: {
     animationType: "pure-white-prism-shutter",
-    durationMs: 860,
+    durationMs: 1500,
     easing: "cubic-bezier(0.3, 0, 0.2, 1)",
     transitionStyle: "signature",
     mobileAnimationVariant: "compact-prism-shutter",
     ...insetRevealFrames("inset(0 0 42% 0)", "inset(0 0 46% 0)", "scaleX(1.02)"),
   },
   army: {
-    animationType: "borahae-purple-light-rays",
-    durationMs: 1120,
+    animationType: "borahae-falling-star",
+    durationMs: 3100,
     easing: "cubic-bezier(0.2, 0.75, 0.18, 1)",
     transitionStyle: "signature",
     mobileAnimationVariant: "soft-purple-rays",
@@ -281,8 +307,8 @@ const motionSpecs: Record<string, MotionSpec> = {
     ...waveFrames("horizontal", [78, 69, 85, 72, 80], [82, 76, 86, 76, 83], "skewX(4deg)"),
   },
   "army-love-yourself": {
-    animationType: "love-yourself-heartlight",
-    durationMs: 980,
+    animationType: "love-yourself-heart-awakening",
+    durationMs: 2900,
     easing: "cubic-bezier(0.24, 0.72, 0.2, 1)",
     transitionStyle: "signature",
     mobileAnimationVariant: "compact-heartlight",
@@ -291,8 +317,8 @@ const motionSpecs: Record<string, MotionSpec> = {
     ...ellipseFrames(76, 88, 82, 94, "scaleX(0.84) rotate(-5deg)"),
   },
   "army-map-soul": {
-    animationType: "map-of-the-soul-galaxy",
-    durationMs: 1220,
+    animationType: "map-of-the-soul-cosmic-portal",
+    durationMs: 3300,
     easing: "cubic-bezier(0.2, 0.7, 0.22, 1)",
     transitionStyle: "signature",
     mobileAnimationVariant: "reduced-star-galaxy",
@@ -301,8 +327,8 @@ const motionSpecs: Record<string, MotionSpec> = {
     ...circleFrames(84, 58, "rotate(12deg) scale(0.82)"),
   },
   "army-spring-day": {
-    animationType: "spring-day-snowfall",
-    durationMs: 1180,
+    animationType: "spring-day-winter-to-spring",
+    durationMs: 3200,
     easing: "cubic-bezier(0.25, 0.7, 0.25, 1)",
     transitionStyle: "signature",
     mobileAnimationVariant: "sparse-snowfall",
@@ -310,8 +336,8 @@ const motionSpecs: Record<string, MotionSpec> = {
     ...waveFrames("vertical", [84, 76, 88, 75, 82], [88, 82, 91, 82, 88]),
   },
   "army-dynamite": {
-    animationType: "dynamite-colour-burst",
-    durationMs: 920,
+    animationType: "dynamite-disco-explosion",
+    durationMs: 3000,
     easing: "cubic-bezier(0.15, 0.8, 0.2, 1)",
     transitionStyle: "signature",
     mobileAnimationVariant: "small-colour-burst",
@@ -320,16 +346,16 @@ const motionSpecs: Record<string, MotionSpec> = {
     ...circleFrames(94, 64, "rotate(-9deg) scale(0.8)"),
   },
   "demon-slayer-tanjiro": {
-    animationType: "tanjiro-flowing-water",
-    durationMs: 1100,
+    animationType: "tanjiro-breathing-technique-slash",
+    durationMs: 3300,
     easing: "cubic-bezier(0.24, 0.62, 0.2, 1)",
     transitionStyle: "signature",
     mobileAnimationVariant: "compact-water-flow",
     ...waveFrames("horizontal", [79, 70, 87, 68, 80], [84, 77, 89, 76, 85], "skewX(-7deg)"),
   },
   aot: {
-    animationType: "aot-shadow-and-light",
-    durationMs: 1260,
+    animationType: "aot-wall-destruction",
+    durationMs: 3600,
     easing: "cubic-bezier(0.72, 0, 0.2, 1)",
     transitionStyle: "signature",
     mobileAnimationVariant: "narrow-shadow-sweep",
@@ -337,39 +363,39 @@ const motionSpecs: Record<string, MotionSpec> = {
   },
   "warm-greige": {
     animationType: "warm-greige-paper-peel",
-    durationMs: 1160,
+    durationMs: 1800,
     easing: "cubic-bezier(0.3, 0.68, 0.2, 1)",
     transitionStyle: "peel",
     mobileAnimationVariant: "mobile-paper-peel",
     ...paperPeelFrames(),
   },
   "steel-grey": {
-    animationType: "steel-grey-metal-reveal",
-    durationMs: 940,
+    animationType: "steel-grey-mechanical-assembly",
+    durationMs: 1800,
     easing: "cubic-bezier(0.7, 0, 0.2, 1)",
     transitionStyle: "signature",
     mobileAnimationVariant: "short-metal-reveal",
     ...waveFrames("horizontal", [92, 86, 94, 84, 90], [94, 90, 95, 89, 93], "skewX(7deg)"),
   },
   "sage-grey": {
-    animationType: "sage-grey-organic-flow",
-    durationMs: 1080,
+    animationType: "sage-grey-misty-forest",
+    durationMs: 1850,
     easing: "cubic-bezier(0.28, 0.68, 0.2, 1)",
     transitionStyle: "signature",
     mobileAnimationVariant: "compact-organic-flow",
     ...waveFrames("vertical", [74, 64, 81, 68, 76], [80, 71, 85, 74, 82], "skewX(2deg)"),
   },
   "mauve-grey": {
-    animationType: "mauve-grey-soft-curtain",
-    durationMs: 980,
+    animationType: "mauve-grey-silk-curtain",
+    durationMs: 1700,
     easing: "cubic-bezier(0.65, 0, 0.25, 1)",
     transitionStyle: "signature",
     mobileAnimationVariant: "short-curtain",
     ...curtainFrames(),
   },
   "concrete-grey": {
-    animationType: "concrete-grey-geometric-panels",
-    durationMs: 900,
+    animationType: "concrete-grey-architectural-assembly",
+    durationMs: 1800,
     easing: "cubic-bezier(0.7, 0, 0.2, 1)",
     transitionStyle: "signature",
     mobileAnimationVariant: "compact-panel-reveal",
@@ -377,16 +403,63 @@ const motionSpecs: Record<string, MotionSpec> = {
   },
 };
 
+const soundEffects: Record<string, ThemeSoundEffect> = {
+  purple: { kind: "chime", startHz: 620, endHz: 980, durationMs: 850, overtoneHz: 1240 },
+  midnight: { kind: "impact", startHz: 150, endHz: 48, durationMs: 1100, overtoneHz: 660 },
+  emerald: { kind: "sweep", startHz: 260, endHz: 720, durationMs: 1100, overtoneHz: 1080 },
+  amoled: { kind: "pulse", startHz: 180, endHz: 54, durationMs: 1000, overtoneHz: 880 },
+  sunset: { kind: "sweep", startHz: 540, endHz: 180, durationMs: 950, overtoneHz: 360 },
+  sakura: { kind: "wind", startHz: 420, endHz: 680, durationMs: 1050, overtoneHz: 920 },
+  lavender: { kind: "chime", startHz: 720, endHz: 1080, durationMs: 1000, overtoneHz: 1440 },
+  sunshine: { kind: "chime", startHz: 392, endHz: 784, durationMs: 1050, overtoneHz: 1176 },
+  ocean: { kind: "water", startHz: 300, endHz: 560, durationMs: 1200, overtoneHz: 840 },
+  mint: { kind: "sweep", startHz: 320, endHz: 760, durationMs: 1050, overtoneHz: 1140 },
+  peach: { kind: "chime", startHz: 440, endHz: 880, durationMs: 950, overtoneHz: 1320 },
+  rosegold: { kind: "texture", startHz: 520, endHz: 260, durationMs: 900, overtoneHz: 1040 },
+  light: { kind: "chime", startHz: 880, endHz: 1320, durationMs: 900, overtoneHz: 1760 },
+  army: { kind: "impact", startHz: 880, endHz: 120, durationMs: 1400, overtoneHz: 1040 },
+  "army-love-yourself": { kind: "pulse", startHz: 360, endHz: 720, durationMs: 1200, overtoneHz: 1080 },
+  "army-map-soul": { kind: "sweep", startHz: 180, endHz: 880, durationMs: 1650, overtoneHz: 1320 },
+  "army-spring-day": { kind: "wind", startHz: 640, endHz: 350, durationMs: 1500, overtoneHz: 980 },
+  "army-dynamite": { kind: "pulse", startHz: 260, endHz: 880, durationMs: 1350, overtoneHz: 1170 },
+  "demon-slayer-tanjiro": { kind: "slash", startHz: 760, endHz: 170, durationMs: 1350, overtoneHz: 1140 },
+  aot: { kind: "impact", startHz: 120, endHz: 42, durationMs: 1650, overtoneHz: 520 },
+  "warm-greige": { kind: "texture", startHz: 340, endHz: 250, durationMs: 1000, overtoneHz: 680 },
+  "steel-grey": { kind: "texture", startHz: 480, endHz: 160, durationMs: 1050, overtoneHz: 960 },
+  "sage-grey": { kind: "wind", startHz: 240, endHz: 520, durationMs: 1250, overtoneHz: 780 },
+  "mauve-grey": { kind: "sweep", startHz: 500, endHz: 340, durationMs: 1000, overtoneHz: 750 },
+  "concrete-grey": { kind: "impact", startHz: 190, endHz: 68, durationMs: 1150, overtoneHz: 570 },
+};
+
+const cameraMovementThemes = new Set([
+  "midnight", "ocean", "army-map-soul", "army-dynamite", "demon-slayer-tanjiro", "aot",
+]);
+
 export function createThemeTransitionConfig(theme: ThemeOption): ThemeTransitionConfig {
   const motion = motionSpecs[theme.id];
   if (!motion) {
     throw new Error(`Missing theme transition configuration for "${theme.id}".`);
   }
+  const soundEffect = soundEffects[theme.id];
+  if (!soundEffect) {
+    throw new Error(`Missing theme transition sound for "${theme.id}".`);
+  }
 
   return {
     ...motion,
     themeId: theme.id,
+    sceneId: theme.id,
     primaryColor: theme.colors.accent,
     secondaryColor: theme.colors.secondary,
+    particleCount: motion.particleEffect ? 16 : 0,
+    mobileParticleCount: motion.particleEffect ? 6 : 0,
+    soundEffect,
+    layers: [
+      "theme-veil",
+      "cinematic-scene",
+      ...(motion.particleEffect ? ["particles" as const] : []),
+      "theme-reveal",
+    ],
+    cameraMovement: cameraMovementThemes.has(theme.id),
   };
 }

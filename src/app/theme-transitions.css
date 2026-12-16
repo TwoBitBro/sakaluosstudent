@@ -90,3 +90,1525 @@
     opacity: 0.62;
   }
 }
+
+.theme-transition-overlay {
+  pointer-events: auto;
+  touch-action: none;
+  perspective: 1200px;
+}
+
+.theme-transition-glow {
+  z-index: 1;
+}
+
+.theme-cinematic-scene {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  overflow: hidden;
+  color: var(--scene-primary);
+  pointer-events: none;
+  transform-origin: center;
+  will-change: transform, opacity;
+}
+
+.theme-cinematic-art {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  fill: currentColor;
+}
+
+.theme-cinematic-art :is(path, line, circle, rect, polygon, ellipse) {
+  vector-effect: non-scaling-stroke;
+}
+
+.theme-transition-particles {
+  z-index: 3;
+}
+
+.theme-transition-peel {
+  z-index: 4;
+  pointer-events: none;
+}
+
+.theme-transition-skip {
+  position: fixed;
+  z-index: 5;
+  top: max(14px, env(safe-area-inset-top));
+  right: max(14px, env(safe-area-inset-right));
+  min-width: 68px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid color-mix(in srgb, var(--scene-text) 36%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--scene-background) 82%, transparent);
+  color: var(--scene-text);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 650;
+  cursor: pointer;
+  box-shadow: 0 6px 24px #0005;
+  backdrop-filter: blur(8px);
+}
+
+.theme-transition-skip:hover {
+  border-color: var(--scene-primary);
+  background: color-mix(in srgb, var(--scene-background) 94%, transparent);
+}
+
+.theme-transition-skip:focus-visible {
+  outline: 3px solid var(--scene-text);
+  outline-offset: 3px;
+}
+
+.theme-particle.generated-particle {
+  animation: cinematic-particle-scatter var(--scene-duration, 1.5s) cubic-bezier(.18, .72, .2, 1) both;
+}
+
+.crystal-energy-ring,
+.void-light-ring,
+.love-heart-ring,
+.ocean-ripple,
+.butterfly-glint {
+  fill: none;
+  stroke: var(--scene-text);
+  stroke-opacity: .3;
+  stroke-width: 2;
+}
+
+.crystal-core {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: crystal-form var(--scene-duration) cubic-bezier(.18, .82, .2, 1) both;
+}
+
+.crystal-core > polygon {
+  fill: color-mix(in srgb, var(--scene-primary) 36%, var(--scene-background));
+  stroke: var(--scene-text);
+  stroke-opacity: .85;
+  stroke-width: 4;
+}
+
+.crystal-core > path,
+.crystal-faults {
+  fill: none;
+  stroke: var(--scene-text);
+  stroke-width: 3;
+  stroke-opacity: .86;
+}
+
+.crystal-faults {
+  stroke-dasharray: 750;
+  stroke-dashoffset: 750;
+  animation: crystal-fracture var(--scene-duration) ease-out both;
+}
+
+.crystal-energy-ring {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: crystal-wave var(--scene-duration) ease-out both;
+}
+
+.crystal-spark,
+.storm-flash,
+.butterfly-glint,
+.prism-flare,
+.army-impact-wave,
+.spring-sun {
+  fill: var(--scene-text);
+  opacity: 0;
+}
+
+.crystal-spark {
+  animation: crystal-flare var(--scene-duration) ease-out both;
+}
+
+.storm-cloud {
+  fill: color-mix(in srgb, var(--scene-background) 72%, var(--scene-secondary));
+  animation: storm-gather var(--scene-duration) ease-in both;
+}
+
+.lightning-bolt,
+.lightning-echo {
+  fill: var(--scene-text);
+  opacity: 0;
+}
+
+.lightning-bolt {
+  animation: thunder-strike var(--scene-duration) cubic-bezier(.2, .8, .2, 1) both;
+}
+
+.lightning-echo {
+  fill: var(--scene-secondary);
+  animation: thunder-echo var(--scene-duration) ease-out both;
+}
+
+.storm-flash {
+  animation: thunder-flash var(--scene-duration) ease-out both;
+}
+
+.emerald-seed,
+.mint-seed {
+  fill: var(--scene-secondary);
+  stroke: var(--scene-text);
+  stroke-width: 3;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: seed-awaken var(--scene-duration) ease-out both;
+}
+
+.emerald-roots,
+.emerald-vine,
+.mint-roots,
+.mint-stem,
+.mint-leaf-veins {
+  fill: none;
+  stroke: var(--scene-text);
+  stroke-width: 6;
+  stroke-linecap: round;
+  stroke-dasharray: 1100;
+  stroke-dashoffset: 1100;
+  animation: roots-unfurl var(--scene-duration) cubic-bezier(.3, .7, .2, 1) both;
+}
+
+.emerald-vine {
+  stroke: var(--scene-primary);
+  stroke-width: 12;
+  animation-name: vine-unfurl;
+}
+
+.emerald-leaves {
+  fill: var(--scene-secondary);
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: leaves-open var(--scene-duration) ease-out both;
+}
+
+.void-darkness {
+  fill: var(--scene-background);
+  opacity: .94;
+  animation: void-fall var(--scene-duration) ease-in-out both;
+}
+
+.void-light-line,
+.void-light-reveal {
+  fill: none;
+  stroke: var(--scene-text);
+  stroke-linecap: round;
+  stroke-width: 5;
+}
+
+.void-light-line {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: void-line var(--scene-duration) ease-out both;
+}
+
+.void-light-ring {
+  animation: void-ring var(--scene-duration) ease-out both;
+}
+
+.void-light-reveal {
+  stroke-dasharray: 1300;
+  stroke-dashoffset: 1300;
+  animation: void-reveal var(--scene-duration) ease-out both;
+}
+
+.ember-sun {
+  fill: color-mix(in srgb, var(--scene-primary) 66%, var(--scene-secondary));
+  opacity: 0;
+  animation: ember-core var(--scene-duration) ease-out both;
+}
+
+.ember-orbit {
+  fill: none;
+  stroke: var(--scene-primary);
+  stroke-width: 10;
+  stroke-dasharray: 1400;
+  stroke-dashoffset: 1400;
+  animation: ember-orbit var(--scene-duration) ease-in-out both;
+}
+
+.ember-orbit-secondary {
+  stroke: var(--scene-secondary);
+  stroke-width: 5;
+  animation-delay: 80ms;
+}
+
+.ember-sparks {
+  fill: var(--scene-text);
+  animation: ember-scatter var(--scene-duration) ease-out both;
+}
+
+.sakura-branch,
+.butterfly-trail,
+.sunrise-reflection,
+.demon-slash,
+.demon-katana > path,
+.paper-edge-light,
+.steel-light-sweep,
+.concrete-seams {
+  fill: none;
+  stroke: var(--scene-text);
+  stroke-linecap: round;
+}
+
+.sakura-branch {
+  stroke: var(--scene-secondary);
+  stroke-width: 12;
+  stroke-dasharray: 1800;
+  stroke-dashoffset: 1800;
+  animation: sakura-branch-grow var(--scene-duration) ease-out both;
+}
+
+.sakura-blossoms,
+.sakura-petals {
+  fill: var(--scene-primary);
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: sakura-petals-bloom var(--scene-duration) ease-out both;
+}
+
+.sakura-petals {
+  fill: var(--scene-text);
+  animation-name: sakura-petal-wind;
+}
+
+.butterfly-trail {
+  stroke: var(--scene-secondary);
+  stroke-width: 5;
+  stroke-dasharray: 1100;
+  stroke-dashoffset: 1100;
+  animation: butterfly-trail var(--scene-duration) ease-in-out both;
+}
+
+.lavender-butterfly {
+  fill: var(--scene-primary);
+  stroke: var(--scene-text);
+  stroke-width: 3;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: butterfly-flight var(--scene-duration) cubic-bezier(.3, .7, .2, 1) both;
+}
+
+.butterfly-antenna {
+  fill: none;
+  stroke: var(--scene-text);
+  stroke-width: 4;
+}
+
+.butterfly-glint {
+  animation: butterfly-wings var(--scene-duration) ease-out both;
+}
+
+.sunrise-horizon {
+  fill: var(--scene-background);
+}
+
+.sunrise-rays {
+  fill: none;
+  stroke: var(--scene-secondary);
+  stroke-width: 12;
+  stroke-linecap: round;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: sunrise-rays var(--scene-duration) ease-out both;
+}
+
+.sunrise-sun {
+  fill: var(--scene-primary);
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: sunrise-rise var(--scene-duration) cubic-bezier(.22, .72, .2, 1) both;
+}
+
+.sunrise-reflection {
+  stroke: var(--scene-text);
+  stroke-width: 5;
+  stroke-dasharray: 500;
+  stroke-dashoffset: 500;
+  animation: sunrise-reflection var(--scene-duration) ease-out both;
+}
+
+.ocean-wave {
+  fill: color-mix(in srgb, var(--scene-primary) 60%, var(--scene-background));
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: ocean-surge var(--scene-duration) cubic-bezier(.2, .72, .2, 1) both;
+}
+
+.ocean-wave-front {
+  fill: color-mix(in srgb, var(--scene-secondary) 72%, var(--scene-background));
+  animation-name: ocean-crash;
+}
+
+.ocean-foam {
+  stroke: var(--scene-text);
+  stroke-width: 9;
+  animation: ocean-foam-roll var(--scene-duration) ease-in-out both;
+}
+
+.ocean-droplets {
+  fill: var(--scene-text);
+  animation: ocean-spray var(--scene-duration) ease-out both;
+}
+
+.ocean-ripple {
+  stroke: var(--scene-text);
+  animation: ocean-ripple-expand var(--scene-duration) ease-out both;
+}
+
+.mint-stem {
+  stroke: var(--scene-primary);
+  stroke-width: 12;
+}
+
+.mint-leaf {
+  fill: var(--scene-primary);
+  transform-box: fill-box;
+  transform-origin: 100% 100%;
+  animation: mint-leaf-open var(--scene-duration) cubic-bezier(.2, .75, .2, 1) both;
+}
+
+.mint-leaf-right {
+  transform-origin: 0 100%;
+}
+
+.mint-leaf-veins {
+  stroke: var(--scene-text);
+  stroke-width: 3;
+  animation-delay: 180ms;
+}
+
+.peach-flower-petals {
+  fill: color-mix(in srgb, var(--scene-primary) 65%, var(--scene-text));
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: peach-bloom var(--scene-duration) cubic-bezier(.2, .75, .2, 1) both;
+}
+
+.peach-flower-center {
+  fill: var(--scene-secondary);
+  animation: peach-center var(--scene-duration) ease-out both;
+}
+
+.peach-stem {
+  fill: none;
+  stroke: var(--scene-primary);
+  stroke-width: 9;
+  stroke-linecap: round;
+  stroke-dasharray: 400;
+  stroke-dashoffset: 400;
+  animation: peach-stem-grow var(--scene-duration) ease-out both;
+}
+
+.peach-pollen {
+  fill: none;
+  stroke: var(--scene-text);
+  stroke-dasharray: 2 28;
+  stroke-width: 6;
+  animation: peach-pollen var(--scene-duration) ease-out both;
+}
+
+.rosegold-sheets {
+  fill: color-mix(in srgb, var(--scene-primary) 45%, var(--scene-background));
+  stroke: var(--scene-text);
+  stroke-opacity: .45;
+  stroke-width: 3;
+  animation: rosegold-fold var(--scene-duration) cubic-bezier(.3, .7, .2, 1) both;
+}
+
+.rosegold-light-sweep {
+  stroke: var(--scene-text);
+  stroke-width: 14;
+  stroke-dasharray: 1200;
+  stroke-dashoffset: 1200;
+  animation: metallic-sweep var(--scene-duration) ease-in-out both;
+}
+
+.rosegold-glints {
+  fill: var(--scene-text);
+  animation: glints-flash var(--scene-duration) ease-out both;
+}
+
+.prism-core {
+  fill: color-mix(in srgb, var(--scene-primary) 44%, var(--scene-background));
+  stroke: var(--scene-text);
+  stroke-width: 4;
+  animation: prism-form var(--scene-duration) cubic-bezier(.2, .8, .2, 1) both;
+}
+
+.prism-beam {
+  stroke: var(--scene-secondary);
+  stroke-width: 16;
+  stroke-linecap: round;
+  stroke-dasharray: 500;
+  stroke-dashoffset: 500;
+  animation: prism-ray var(--scene-duration) ease-out both;
+}
+
+.prism-beam-right {
+  stroke: var(--scene-text);
+  animation-delay: 120ms;
+}
+
+.prism-flare {
+  animation: prism-flare var(--scene-duration) ease-out both;
+}
+
+.army-star-trail {
+  fill: none;
+  stroke: var(--scene-text);
+  stroke-width: 9;
+  stroke-dasharray: 560;
+  stroke-dashoffset: 560;
+  animation: army-trail var(--scene-duration) ease-in both;
+}
+
+.army-falling-star {
+  fill: var(--scene-primary);
+  stroke: var(--scene-text);
+  stroke-width: 5;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: army-star-fall var(--scene-duration) cubic-bezier(.3, .8, .2, 1) both;
+}
+
+.army-falling-star circle {
+  fill: none;
+  stroke: var(--scene-text);
+  stroke-width: 4;
+}
+
+.army-impact-wave {
+  fill: none;
+  stroke: var(--scene-secondary);
+  stroke-width: 9;
+  animation: army-impact var(--scene-duration) ease-out both;
+}
+
+.army-glass-shards {
+  fill: var(--scene-text);
+  animation: glass-shatter var(--scene-duration) cubic-bezier(.18, .75, .2, 1) both;
+}
+
+.love-heart-ring {
+  stroke: var(--scene-secondary);
+  animation: heart-ring var(--scene-duration) ease-out both;
+}
+
+.love-heart {
+  fill: color-mix(in srgb, var(--scene-primary) 58%, var(--scene-background));
+  stroke: var(--scene-text);
+  stroke-width: 4;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: heart-awaken var(--scene-duration) cubic-bezier(.2, .75, .2, 1) both;
+}
+
+.love-heart-veins {
+  fill: none;
+  stroke: var(--scene-secondary);
+  stroke-width: 8;
+  stroke-linecap: round;
+  stroke-dasharray: 800;
+  stroke-dashoffset: 800;
+  animation: heart-lines var(--scene-duration) ease-out both;
+}
+
+.love-heart-particles {
+  fill: var(--scene-text);
+  animation: heart-particles var(--scene-duration) ease-out both;
+}
+
+.cosmic-portal {
+  fill: none;
+  stroke: var(--scene-primary);
+  stroke-width: 8;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: cosmic-portal-open var(--scene-duration) cubic-bezier(.3, .7, .2, 1) both;
+}
+
+.cosmic-portal ellipse:nth-child(2) {
+  stroke: var(--scene-secondary);
+  stroke-width: 5;
+}
+
+.cosmic-portal ellipse:nth-child(3) {
+  stroke: var(--scene-text);
+  stroke-width: 3;
+}
+
+.cosmic-spiral {
+  fill: none;
+  stroke: var(--scene-text);
+  stroke-width: 6;
+  stroke-dasharray: 900;
+  stroke-dashoffset: 900;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: cosmic-spiral var(--scene-duration) ease-in-out both;
+}
+
+.cosmic-stars {
+  fill: var(--scene-text);
+  animation: cosmic-dust var(--scene-duration) ease-out both;
+}
+
+.cosmic-core {
+  fill: var(--scene-secondary);
+  animation: cosmic-core var(--scene-duration) ease-in-out both;
+}
+
+.spring-frost {
+  fill: var(--scene-secondary);
+  opacity: .72;
+  animation: spring-thaw var(--scene-duration) ease-in-out both;
+}
+
+.spring-ice-edge {
+  fill: color-mix(in srgb, var(--scene-text) 70%, transparent);
+  animation: spring-crystals var(--scene-duration) ease-out both;
+}
+
+.spring-sun {
+  animation: spring-warmth var(--scene-duration) ease-out both;
+}
+
+.spring-melt {
+  fill: var(--scene-text);
+  animation: spring-drops var(--scene-duration) ease-in both;
+}
+
+.spring-blossoms {
+  fill: var(--scene-primary);
+  animation: spring-bloom var(--scene-duration) ease-out both;
+}
+
+.spring-snow {
+  fill: var(--scene-text);
+  animation: spring-snowfall var(--scene-duration) ease-in both;
+}
+
+.disco-beams {
+  fill: var(--scene-secondary);
+  opacity: .24;
+  animation: disco-rays var(--scene-duration) ease-in-out both;
+}
+
+.disco-ball {
+  fill: color-mix(in srgb, var(--scene-primary) 52%, var(--scene-background));
+  stroke: var(--scene-text);
+  stroke-width: 5;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: disco-drop var(--scene-duration) cubic-bezier(.2, .8, .2, 1) both;
+}
+
+.disco-ball path {
+  fill: none;
+  stroke: var(--scene-secondary);
+  stroke-width: 4;
+}
+
+.disco-confetti {
+  fill: var(--scene-text);
+  animation: disco-confetti var(--scene-duration) cubic-bezier(.18, .75, .2, 1) both;
+}
+
+.demon-cloth path:first-child {
+  fill: color-mix(in srgb, var(--scene-primary) 62%, var(--scene-background));
+}
+
+.demon-cloth path:nth-child(2) {
+  fill: color-mix(in srgb, var(--scene-background) 90%, black);
+  opacity: .86;
+}
+
+.demon-cloth {
+  animation: demon-cloth-cover var(--scene-duration) ease-in-out both;
+}
+
+.demon-slash {
+  stroke: var(--scene-text);
+  stroke-width: 14;
+  stroke-dasharray: 1000;
+  stroke-dashoffset: 1000;
+  animation: demon-slash-cut var(--scene-duration) cubic-bezier(.2, .7, .2, 1) both;
+}
+
+.demon-katana {
+  fill: var(--scene-text);
+  stroke: var(--scene-secondary);
+  stroke-width: 5;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: demon-katana-swing var(--scene-duration) cubic-bezier(.2, .7, .2, 1) both;
+}
+
+.demon-water-ribbon {
+  fill: none;
+  stroke: color-mix(in srgb, var(--scene-primary) 40%, #68c9e8);
+  stroke-width: 34;
+  stroke-linecap: round;
+  stroke-dasharray: 1800;
+  stroke-dashoffset: 1800;
+  animation: demon-water-flow var(--scene-duration) cubic-bezier(.22, .7, .2, 1) both;
+}
+
+.demon-flame-ribbon {
+  display: none;
+  fill: none;
+  stroke: color-mix(in srgb, var(--scene-secondary) 82%, #ffb05b);
+  stroke-linecap: round;
+  stroke-width: 24;
+  stroke-dasharray: 1600;
+  stroke-dashoffset: 1600;
+  animation: demon-water-flow var(--scene-duration) cubic-bezier(.22, .7, .2, 1) both;
+}
+
+.scene-demon-slayer-tanjiro[data-variant="flame"] .demon-water-ribbon {
+  display: none;
+}
+
+.scene-demon-slayer-tanjiro[data-variant="flame"] .demon-flame-ribbon {
+  display: block;
+}
+
+.flame-two {
+  stroke-width: 15;
+  animation-delay: 110ms;
+}
+
+.ribbon-two {
+  stroke-width: 18;
+  animation-delay: 90ms;
+}
+
+.demon-sparks {
+  fill: var(--scene-text);
+  animation: demon-sparks var(--scene-duration) ease-out both;
+}
+
+.demon-element {
+  fill: none;
+  pointer-events: none;
+}
+
+.demon-element-flame {
+  fill: color-mix(in srgb, var(--scene-secondary) 18%, transparent);
+  animation: demon-flame-pass var(--scene-duration) ease-in-out both;
+}
+
+.scene-aot {
+  animation: aot-camera-move var(--scene-duration) cubic-bezier(.3, .7, .2, 1) both;
+}
+
+.aot-wall {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  animation: aot-wall-rise var(--scene-duration) cubic-bezier(.18, .72, .2, 1) both;
+}
+
+.aot-wall > path:first-child {
+  fill: color-mix(in srgb, var(--scene-surface) 86%, var(--scene-secondary));
+  stroke: var(--scene-text);
+  stroke-opacity: .34;
+  stroke-width: 4;
+}
+
+.aot-bricks {
+  fill: none;
+  stroke: var(--scene-background);
+  stroke-width: 5;
+  stroke-opacity: .56;
+}
+
+.aot-cracks,
+.aot-crack-glow {
+  fill: none;
+  stroke: var(--scene-background);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 8;
+  stroke-dasharray: 1400;
+  stroke-dashoffset: 1400;
+  animation: aot-crack-spread var(--scene-duration) ease-out both;
+}
+
+.aot-crack-glow {
+  stroke: var(--scene-text);
+  stroke-width: 3;
+  animation-name: aot-crack-light;
+}
+
+.aot-fragments {
+  fill: color-mix(in srgb, var(--scene-surface) 75%, var(--scene-primary));
+}
+
+.aot-fragment {
+  transform-box: fill-box;
+  transform-origin: center;
+  opacity: 0;
+  animation: aot-fragment-break var(--scene-duration) cubic-bezier(.2, .7, .2, 1) both;
+}
+
+.fragment-two,
+.fragment-four {
+  fill: var(--scene-secondary);
+}
+
+.fragment-one {
+  --fragment-x: -130px;
+  --fragment-y: -170px;
+  --fragment-r: -28deg;
+}
+
+.fragment-two {
+  --fragment-x: 160px;
+  --fragment-y: -100px;
+  --fragment-r: 24deg;
+  animation-delay: 90ms;
+}
+
+.fragment-three {
+  --fragment-x: -95px;
+  --fragment-y: 170px;
+  --fragment-r: 32deg;
+  animation-delay: 160ms;
+}
+
+.fragment-four {
+  --fragment-x: 145px;
+  --fragment-y: 145px;
+  --fragment-r: -36deg;
+  animation-delay: 220ms;
+}
+
+.fragment-five {
+  --fragment-x: -210px;
+  --fragment-y: 18px;
+  --fragment-r: 42deg;
+  animation-delay: 110ms;
+}
+
+.aot-dust {
+  fill: var(--scene-secondary);
+  opacity: 0;
+  animation: aot-dust-burst var(--scene-duration) ease-out both;
+}
+
+.paper-layers {
+  fill: color-mix(in srgb, var(--scene-surface) 78%, var(--scene-text));
+  stroke: var(--scene-secondary);
+  stroke-width: 5;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: paper-unfold var(--scene-duration) cubic-bezier(.25, .72, .2, 1) both;
+}
+
+.paper-fold {
+  fill: none;
+  stroke: var(--scene-text);
+  stroke-width: 7;
+  animation: paper-fold-light var(--scene-duration) ease-out both;
+}
+
+.paper-edge-light {
+  stroke: var(--scene-text);
+  stroke-width: 5;
+  stroke-dasharray: 1600;
+  stroke-dashoffset: 1600;
+  animation: paper-edge-reveal var(--scene-duration) ease-out both;
+}
+
+.steel-panels {
+  fill: color-mix(in srgb, var(--scene-surface) 78%, var(--scene-secondary));
+  stroke: var(--scene-text);
+  stroke-width: 5;
+}
+
+.steel-panel {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: steel-assembly var(--scene-duration) cubic-bezier(.2, .72, .2, 1) both;
+}
+
+.panel-one {
+  --panel-slide: -160px;
+}
+
+.panel-two {
+  --panel-slide: 160px;
+}
+
+.panel-three {
+  --panel-slide: 0;
+  animation-delay: 80ms;
+}
+
+.steel-gears {
+  fill: none;
+  stroke: var(--scene-primary);
+  stroke-width: 12;
+  stroke-linecap: round;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: steel-gear-turn var(--scene-duration) cubic-bezier(.3, .7, .2, 1) both;
+}
+
+.steel-light-sweep {
+  stroke: var(--scene-text);
+  stroke-width: 16;
+  stroke-dasharray: 1400;
+  stroke-dashoffset: 1400;
+  animation: metallic-sweep var(--scene-duration) ease-in-out both;
+}
+
+.sage-forest {
+  fill: color-mix(in srgb, var(--scene-secondary) 70%, var(--scene-background));
+  opacity: .72;
+  animation: forest-emerge var(--scene-duration) ease-out both;
+}
+
+.sage-mist {
+  fill: color-mix(in srgb, var(--scene-text) 35%, transparent);
+  animation: forest-mist var(--scene-duration) ease-in-out both;
+}
+
+.sage-leaves {
+  fill: var(--scene-primary);
+  animation: forest-leaves var(--scene-duration) ease-out both;
+}
+
+.mauve-curtain {
+  fill: color-mix(in srgb, var(--scene-primary) 34%, var(--scene-background));
+  stroke: var(--scene-secondary);
+  stroke-width: 3;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.curtain-left {
+  animation: curtain-part-left var(--scene-duration) cubic-bezier(.6, 0, .2, 1) both;
+}
+
+.curtain-right {
+  animation: curtain-part-right var(--scene-duration) cubic-bezier(.6, 0, .2, 1) both;
+}
+
+.mauve-curtain-folds {
+  fill: none;
+  stroke: var(--scene-text);
+  stroke-opacity: .28;
+  stroke-width: 7;
+  animation: curtain-sheen var(--scene-duration) ease-out both;
+}
+
+.mauve-backlight {
+  fill: var(--scene-text);
+  opacity: 0;
+  animation: curtain-backlight var(--scene-duration) ease-out both;
+}
+
+.concrete-panels {
+  fill: color-mix(in srgb, var(--scene-surface) 76%, var(--scene-secondary));
+  stroke: var(--scene-text);
+  stroke-opacity: .72;
+  stroke-width: 5;
+}
+
+.concrete-panel {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: concrete-assemble var(--scene-duration) cubic-bezier(.2, .7, .2, 1) both;
+}
+
+.concrete-panel.panel-one {
+  --panel-x: -190px;
+  --panel-y: -140px;
+}
+
+.concrete-panel.panel-two {
+  --panel-x: 190px;
+  --panel-y: -140px;
+}
+
+.concrete-panel.panel-three {
+  --panel-x: -190px;
+  --panel-y: 140px;
+}
+
+.concrete-panel.panel-four {
+  --panel-x: 190px;
+  --panel-y: 140px;
+}
+
+.concrete-panel.panel-core {
+  fill: var(--scene-primary);
+  --panel-x: 0;
+  --panel-y: 0;
+  animation-delay: 100ms;
+}
+
+.concrete-seams {
+  stroke: var(--scene-background);
+  stroke-width: 8;
+  stroke-dasharray: 1200;
+  stroke-dashoffset: 1200;
+  animation: concrete-seams-open var(--scene-duration) ease-out both;
+}
+
+.concrete-dust {
+  fill: var(--scene-secondary);
+  animation: concrete-dust-drift var(--scene-duration) ease-out both;
+}
+
+@keyframes cinematic-particle-scatter {
+  0%, 15% { opacity: 0; transform: translate3d(0, 0, 0) scale(.5); }
+  40% { opacity: .9; }
+  100% { opacity: 0; transform: translate3d(8px, -24px, 0) scale(1.2); }
+}
+
+@keyframes crystal-form {
+  0%, 18% { opacity: 0; transform: translateY(28%) scale(.58) rotate(-8deg); }
+  48% { opacity: 1; transform: translateY(0) scale(1.02) rotate(2deg); }
+  65%, 100% { transform: scale(1); }
+}
+@keyframes crystal-fracture {
+  0%, 37% { stroke-dashoffset: 750; opacity: .2; }
+  67% { stroke-dashoffset: 0; opacity: 1; }
+  100% { stroke-dashoffset: -120; opacity: 0; }
+}
+@keyframes crystal-wave {
+  0%, 44% { opacity: 0; transform: scale(.2); }
+  66% { opacity: .75; }
+  100% { opacity: 0; transform: scale(1.3); }
+}
+@keyframes crystal-flare {
+  0%, 48% { opacity: 0; transform: scale(.2); }
+  65% { opacity: .9; transform: scale(3.2); }
+  100% { opacity: 0; transform: scale(5); }
+}
+
+@keyframes storm-gather {
+  0%, 18% { opacity: 0; transform: translateY(-18%); }
+  38% { opacity: .92; transform: translateY(0); }
+  100% { opacity: .5; }
+}
+@keyframes thunder-strike {
+  0%, 32%, 38%, 48%, 54% { opacity: 0; }
+  34%, 42%, 50% { opacity: 1; }
+  100% { opacity: 0; }
+}
+@keyframes thunder-echo {
+  0%, 45% { opacity: 0; }
+  50%, 62% { opacity: .9; }
+  100% { opacity: 0; }
+}
+@keyframes thunder-flash {
+  0%, 31%, 39%, 48%, 55%, 100% { opacity: 0; }
+  33%, 42%, 50% { opacity: .42; }
+}
+
+@keyframes seed-awaken {
+  0%, 14% { opacity: 0; transform: scale(.3); }
+  26%, 43% { opacity: 1; transform: scale(1.15); }
+  58%, 100% { opacity: .2; transform: scale(.6); }
+}
+@keyframes roots-unfurl {
+  0%, 28% { stroke-dashoffset: 1100; opacity: .2; }
+  74% { stroke-dashoffset: 0; opacity: 1; }
+  100% { stroke-dashoffset: -150; opacity: 0; }
+}
+@keyframes vine-unfurl {
+  0%, 33% { stroke-dashoffset: 1100; opacity: .2; }
+  78% { stroke-dashoffset: 0; opacity: 1; }
+  100% { opacity: 0; }
+}
+@keyframes leaves-open {
+  0%, 48% { opacity: 0; transform: scale(.1) rotate(-28deg); }
+  76% { opacity: 1; transform: scale(1) rotate(0); }
+  100% { opacity: 0; transform: scale(1.4); }
+}
+
+@keyframes void-fall {
+  0%, 46% { opacity: .94; }
+  62% { opacity: 1; }
+  78%, 100% { opacity: .08; }
+}
+@keyframes void-line {
+  0%, 47% { stroke-dashoffset: 1; opacity: 0; }
+  62% { stroke-dashoffset: 0; opacity: 1; }
+  100% { opacity: .2; }
+}
+@keyframes void-ring {
+  0%, 60% { opacity: 0; transform: scale(.1); }
+  78% { opacity: .9; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1.5); }
+}
+@keyframes void-reveal {
+  0%, 61% { stroke-dashoffset: 1300; opacity: 0; }
+  88% { stroke-dashoffset: 0; opacity: 1; }
+  100% { opacity: 0; }
+}
+
+@keyframes ember-core {
+  0%, 24% { opacity: 0; transform: scale(.2); }
+  53% { opacity: .95; transform: scale(1.15); }
+  100% { opacity: 0; transform: scale(1.7); }
+}
+@keyframes ember-orbit {
+  0%, 12% { stroke-dashoffset: 1400; opacity: .2; }
+  67% { stroke-dashoffset: 0; opacity: 1; }
+  100% { stroke-dashoffset: -180; opacity: 0; }
+}
+@keyframes ember-scatter {
+  0%, 42% { opacity: 0; transform: scale(.2); }
+  62% { opacity: 1; }
+  100% { opacity: 0; transform: scale(2) rotate(25deg); }
+}
+
+@keyframes sakura-branch-grow {
+  0%, 16% { stroke-dashoffset: 1800; }
+  56% { stroke-dashoffset: 0; }
+  100% { opacity: .25; }
+}
+@keyframes sakura-petals-bloom {
+  0%, 34% { opacity: 0; transform: scale(.2) rotate(-18deg); }
+  60% { opacity: 1; transform: scale(1) rotate(0); }
+  100% { opacity: 0; transform: scale(1.2) rotate(16deg); }
+}
+@keyframes sakura-petal-wind {
+  0%, 32% { opacity: 0; transform: translate3d(-12%, -10%, 0) rotate(-35deg); }
+  55% { opacity: 1; }
+  100% { opacity: 0; transform: translate3d(14%, 20%, 0) rotate(40deg); }
+}
+
+@keyframes butterfly-trail {
+  0%, 10% { stroke-dashoffset: 1100; }
+  60% { stroke-dashoffset: 0; }
+  100% { opacity: 0; }
+}
+@keyframes butterfly-flight {
+  0%, 12% { opacity: 0; transform: translate(-45%, 25%) scale(.28) rotate(-16deg); }
+  48% { opacity: 1; transform: translate(0, 0) scale(1) rotate(0); }
+  72% { transform: translate(20%, -6%) scale(1.1) rotate(8deg); }
+  100% { opacity: 0; transform: translate(75%, -38%) scale(1.7); }
+}
+@keyframes butterfly-wings {
+  0%, 44% { opacity: 0; transform: scale(.2); }
+  61% { opacity: .55; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1.5); }
+}
+
+@keyframes sunrise-rays {
+  0%, 38% { opacity: 0; transform: scale(.65); }
+  68% { opacity: .9; transform: scale(1.1); }
+  100% { opacity: 0; transform: scale(1.6); }
+}
+@keyframes sunrise-rise {
+  0%, 30% { transform: translateY(52%) scale(.7); }
+  70% { transform: translateY(0) scale(1); }
+  100% { transform: translateY(-45%) scale(1.4); }
+}
+@keyframes sunrise-reflection {
+  0%, 48% { stroke-dashoffset: 500; opacity: 0; }
+  73% { stroke-dashoffset: 0; opacity: .8; }
+  100% { opacity: 0; }
+}
+
+@keyframes ocean-surge {
+  0%, 12% { transform: translateY(55%); }
+  62% { transform: translateY(-2%); }
+  100% { transform: translateY(-60%); }
+}
+@keyframes ocean-crash {
+  0%, 36% { transform: translateY(62%) scaleY(.5); }
+  64% { transform: translateY(0) scaleY(1.1); }
+  100% { transform: translateY(-45%) scaleY(1.3); }
+}
+@keyframes ocean-foam-roll {
+  0%, 36% { opacity: 0; stroke-dasharray: 12 40; }
+  63% { opacity: 1; stroke-dasharray: 2 12; }
+  100% { opacity: 0; stroke-dasharray: 12 40; }
+}
+@keyframes ocean-spray {
+  0%, 45% { opacity: 0; transform: translateY(30%); }
+  68% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-65%) scale(1.6); }
+}
+@keyframes ocean-ripple-expand {
+  0%, 56% { opacity: 0; transform: scale(.2); }
+  74% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(2.4); }
+}
+
+@keyframes mint-leaf-open {
+  0%, 42% { opacity: 0; transform: scale(.08) rotate(-25deg); }
+  72% { opacity: 1; transform: scale(1) rotate(0); }
+  100% { opacity: 0; transform: scale(1.25) rotate(8deg); }
+}
+
+@keyframes peach-bloom {
+  0%, 25% { opacity: 0; transform: scale(.16) rotate(-15deg); }
+  68% { opacity: 1; transform: scale(1) rotate(0); }
+  100% { opacity: 0; transform: scale(1.5) rotate(12deg); }
+}
+@keyframes peach-center {
+  0%, 48% { opacity: 0; transform: scale(.1); }
+  70% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1.8); }
+}
+@keyframes peach-stem-grow {
+  0%, 48% { stroke-dashoffset: 400; }
+  76% { stroke-dashoffset: 0; }
+  100% { opacity: 0; }
+}
+@keyframes peach-pollen {
+  0%, 58% { opacity: 0; transform: scale(.2); }
+  76% { opacity: .8; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1.8); }
+}
+
+@keyframes rosegold-fold {
+  0%, 12% { opacity: 0; transform: translateY(28%) rotateX(18deg); }
+  58% { opacity: 1; transform: translateY(0) rotateX(0); }
+  100% { opacity: 0; transform: translateX(24%); }
+}
+@keyframes metallic-sweep {
+  0%, 43% { stroke-dashoffset: 1400; opacity: 0; }
+  68% { stroke-dashoffset: 0; opacity: .9; }
+  100% { opacity: 0; }
+}
+@keyframes glints-flash {
+  0%, 46% { opacity: 0; }
+  56%, 66% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+@keyframes prism-form {
+  0%, 18% { opacity: 0; transform: translateY(30%) scale(.55); }
+  56% { opacity: 1; transform: translateY(0) scale(1); }
+  100% { opacity: 0; transform: scale(1.5) rotate(8deg); }
+}
+@keyframes prism-ray {
+  0%, 44% { stroke-dashoffset: 500; opacity: 0; }
+  68% { stroke-dashoffset: 0; opacity: .9; }
+  100% { opacity: 0; }
+}
+@keyframes prism-flare {
+  0%, 53% { opacity: 0; transform: scale(.2); }
+  72% { opacity: .85; transform: scale(1.2); }
+  100% { opacity: 0; transform: scale(2.4); }
+}
+
+@keyframes army-trail {
+  0%, 8% { stroke-dashoffset: 560; }
+  55% { stroke-dashoffset: 0; }
+  100% { opacity: 0; }
+}
+@keyframes army-star-fall {
+  0%, 8% { opacity: 0; transform: translateY(-50%) scale(.25) rotate(-24deg); }
+  48% { opacity: 1; transform: translateY(0) scale(1) rotate(4deg); }
+  60% { transform: translateY(0) scale(1.35) rotate(0); }
+  100% { opacity: 0; transform: translateY(18%) scale(.55); }
+}
+@keyframes army-impact {
+  0%, 54% { opacity: 0; transform: scale(.2); }
+  68% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(4); }
+}
+@keyframes glass-shatter {
+  0%, 57% { opacity: 0; transform: scale(.45); }
+  70% { opacity: .95; }
+  100% { opacity: 0; transform: scale(2.4) rotate(18deg); }
+}
+
+@keyframes heart-ring {
+  0%, 34% { opacity: 0; transform: scale(.2); }
+  62% { opacity: .85; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1.65); }
+}
+@keyframes heart-awaken {
+  0%, 18% { opacity: 0; transform: scale(.35); }
+  54% { opacity: 1; transform: scale(1.08); }
+  66% { transform: scale(.96); }
+  100% { opacity: 0; transform: scale(1.5); }
+}
+@keyframes heart-lines {
+  0%, 48% { stroke-dashoffset: 800; }
+  70% { stroke-dashoffset: 0; }
+  100% { opacity: 0; }
+}
+@keyframes heart-particles {
+  0%, 57% { opacity: 0; transform: scale(.4); }
+  72% { opacity: 1; }
+  100% { opacity: 0; transform: scale(2) translateY(-10%); }
+}
+
+@keyframes cosmic-portal-open {
+  0%, 18% { opacity: 0; transform: scale(.1) rotate(-24deg); }
+  55% { opacity: 1; transform: scale(1) rotate(12deg); }
+  100% { opacity: 0; transform: scale(1.55) rotate(55deg); }
+}
+@keyframes cosmic-spiral {
+  0%, 32% { stroke-dashoffset: 900; transform: rotate(-120deg) scale(.2); }
+  70% { stroke-dashoffset: 0; transform: rotate(0) scale(1); }
+  100% { opacity: 0; transform: rotate(80deg) scale(1.3); }
+}
+@keyframes cosmic-dust {
+  0%, 22% { opacity: 0; transform: scale(.25); }
+  55% { opacity: 1; }
+  100% { opacity: 0; transform: scale(2.3) rotate(18deg); }
+}
+@keyframes cosmic-core {
+  0%, 46% { opacity: .1; transform: scale(.15); }
+  66% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(2.2); }
+}
+
+@keyframes spring-thaw {
+  0%, 47% { opacity: .82; }
+  72% { opacity: .26; }
+  100% { opacity: 0; }
+}
+@keyframes spring-crystals {
+  0%, 14% { opacity: 0; transform: scale(.6); }
+  40% { opacity: .9; transform: scale(1); }
+  76%, 100% { opacity: 0; transform: scale(1.15); }
+}
+@keyframes spring-warmth {
+  0%, 53% { opacity: 0; transform: scale(.3); }
+  72% { opacity: .82; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1.9); }
+}
+@keyframes spring-drops {
+  0%, 62% { opacity: 0; transform: translateY(-12%); }
+  76% { opacity: .9; }
+  100% { opacity: 0; transform: translateY(28%); }
+}
+@keyframes spring-bloom {
+  0%, 67% { opacity: 0; transform: scale(.2); }
+  82% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1.55); }
+}
+@keyframes spring-snowfall {
+  0%, 8% { opacity: 0; transform: translateY(-15%); }
+  37% { opacity: .9; }
+  62% { opacity: .3; transform: translateY(8%); }
+  100% { opacity: 0; transform: translateY(26%); }
+}
+
+@keyframes disco-rays {
+  0%, 32% { opacity: 0; transform: scale(.5); }
+  58% { opacity: .36; transform: scale(1.1); }
+  100% { opacity: 0; transform: scale(1.5) rotate(12deg); }
+}
+@keyframes disco-drop {
+  0%, 10% { opacity: 0; transform: translateY(-48%) rotate(-22deg) scale(.45); }
+  48% { opacity: 1; transform: translateY(0) rotate(0) scale(1); }
+  65% { transform: translateY(0) rotate(35deg) scale(1.05); }
+  100% { opacity: 0; transform: translateY(12%) rotate(80deg) scale(1.45); }
+}
+@keyframes disco-confetti {
+  0%, 48% { opacity: 0; transform: scale(.3); }
+  68% { opacity: 1; }
+  100% { opacity: 0; transform: scale(2.1) rotate(25deg); }
+}
+
+@keyframes demon-cloth-cover {
+  0%, 7% { opacity: 0; transform: translateX(-8%); }
+  22% { opacity: 1; transform: translateX(0); }
+  74% { opacity: .9; }
+  100% { opacity: 0; transform: translateX(10%); }
+}
+@keyframes demon-slash-cut {
+  0%, 28% { stroke-dashoffset: 1000; opacity: 0; }
+  39% { stroke-dashoffset: 0; opacity: 1; }
+  58% { opacity: .95; }
+  100% { opacity: 0; }
+}
+@keyframes demon-katana-swing {
+  0%, 25% { opacity: 0; transform: translate(-20%, 18%) rotate(-20deg); }
+  40% { opacity: 1; transform: translate(0) rotate(0); }
+  58% { transform: translate(12%, -12%) rotate(8deg); }
+  100% { opacity: 0; transform: translate(32%, -24%) rotate(18deg); }
+}
+@keyframes demon-water-flow {
+  0%, 36% { stroke-dashoffset: 1800; opacity: 0; }
+  53% { stroke-dashoffset: 0; opacity: .92; }
+  78% { opacity: .65; }
+  100% { stroke-dashoffset: -1800; opacity: 0; }
+}
+@keyframes demon-sparks {
+  0%, 46% { opacity: 0; transform: scale(.3); }
+  61% { opacity: 1; }
+  100% { opacity: 0; transform: scale(2.2); }
+}
+@keyframes demon-flame-pass {
+  0%, 38% { opacity: 0; }
+  54% { opacity: .78; }
+  73% { opacity: .3; }
+  100% { opacity: 0; }
+}
+
+@keyframes aot-camera-move {
+  0%, 14% { transform: scale(1.12) translateY(4%); }
+  34%, 44% { transform: scale(1.04) translateY(0) translateX(0); }
+  46%, 54% { transform: scale(1.04) translateX(-.8%); }
+  49%, 57% { transform: scale(1.04) translateX(.7%); }
+  62% { transform: scale(1.02) translateX(-.3%); }
+  100% { transform: scale(1.1); opacity: 0; }
+}
+@keyframes aot-wall-rise {
+  0%, 8% { opacity: 0; transform: translateY(54%) scale(1.12); }
+  25% { opacity: 1; transform: translateY(0) scale(1.04); }
+  42% { transform: translateY(0) scale(1); }
+  57% { transform: translateY(-1%) scale(1.025); }
+  69% { transform: translateY(0) scale(.99); }
+  100% { opacity: .12; transform: translateY(-12%) scale(.92); }
+}
+@keyframes aot-crack-spread {
+  0%, 34% { stroke-dashoffset: 1400; opacity: .1; }
+  52% { stroke-dashoffset: 520; opacity: .9; }
+  65% { stroke-dashoffset: 0; opacity: 1; }
+  100% { stroke-dashoffset: -200; opacity: 0; }
+}
+@keyframes aot-crack-light {
+  0%, 48% { stroke-dashoffset: 1400; opacity: 0; }
+  62% { stroke-dashoffset: 180; opacity: 1; }
+  73% { stroke-dashoffset: 0; opacity: .8; }
+  100% { opacity: 0; }
+}
+@keyframes aot-fragment-break {
+  0%, 58% { opacity: 0; transform: translate(0) rotate(0) scale(.8); }
+  67% { opacity: 1; }
+  100% { opacity: 0; transform: translate(var(--fragment-x), var(--fragment-y)) rotate(var(--fragment-r)) scale(.5); }
+}
+@keyframes aot-dust-burst {
+  0%, 58% { opacity: 0; transform: scale(.3); }
+  70% { opacity: .8; }
+  100% { opacity: 0; transform: scale(3.5) translateY(14%); }
+}
+@keyframes paper-unfold {
+  0%, 12% { opacity: 0; transform: translateY(28%) rotateX(28deg) scale(.86); }
+  42% { opacity: 1; transform: translateY(0) rotateX(0) scale(1); }
+  72% { transform: translateX(0) rotateY(0); }
+  100% { opacity: 0; transform: translateX(40%) rotateY(-16deg); }
+}
+@keyframes paper-fold-light {
+  0%, 35% { opacity: 0; }
+  56% { opacity: .9; }
+  100% { opacity: 0; }
+}
+@keyframes paper-edge-reveal {
+  0%, 25% { stroke-dashoffset: 1600; }
+  62% { stroke-dashoffset: 0; }
+  100% { opacity: 0; }
+}
+
+@keyframes steel-assembly {
+  0%, 12% { opacity: 0; transform: translateX(var(--panel-slide, 0)) scale(.92); }
+  43% { opacity: 1; transform: translateX(0) scale(1); }
+  72% { transform: translateX(0) scale(1); }
+  100% { opacity: 0; transform: translateY(-8%) scale(1.06); }
+}
+@keyframes steel-gear-turn {
+  0%, 24% { opacity: 0; transform: rotate(-80deg) scale(.5); }
+  54% { opacity: 1; transform: rotate(0) scale(1); }
+  75% { transform: rotate(35deg); }
+  100% { opacity: 0; transform: rotate(110deg) scale(1.3); }
+}
+
+@keyframes forest-emerge {
+  0%, 15% { opacity: 0; transform: translateY(14%); }
+  38% { opacity: .76; transform: translateY(0); }
+  70% { opacity: .9; }
+  100% { opacity: 0; transform: translateY(-8%); }
+}
+@keyframes forest-mist {
+  0%, 14% { opacity: .82; transform: translateX(-16%); }
+  42% { opacity: .92; transform: translateX(0); }
+  75% { opacity: .35; transform: translateX(8%); }
+  100% { opacity: 0; transform: translateX(25%); }
+}
+@keyframes forest-leaves {
+  0%, 46% { opacity: 0; transform: translateY(15%); }
+  70% { opacity: .9; transform: translateY(0); }
+  100% { opacity: 0; transform: translateY(-20%); }
+}
+
+@keyframes curtain-part-left {
+  0%, 18% { transform: translateX(0); }
+  60% { transform: translateX(-90%); }
+  100% { transform: translateX(-112%); }
+}
+@keyframes curtain-part-right {
+  0%, 18% { transform: translateX(0); }
+  60% { transform: translateX(90%); }
+  100% { transform: translateX(112%); }
+}
+@keyframes curtain-sheen {
+  0%, 28% { opacity: 0; }
+  50% { opacity: .85; }
+  100% { opacity: 0; }
+}
+@keyframes curtain-backlight {
+  0%, 44% { opacity: 0; transform: scale(.25); }
+  68% { opacity: .72; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1.8); }
+}
+
+@keyframes concrete-assemble {
+  0%, 12% { opacity: 0; transform: translate(var(--panel-x, 0), var(--panel-y, 0)) scale(.82); }
+  48% { opacity: 1; transform: translate(0) scale(1); }
+  72% { transform: translate(0) scale(1); }
+  100% { opacity: 0; transform: translate(0, -10%) scale(1.08); }
+}
+@keyframes concrete-seams-open {
+  0%, 46% { stroke-dashoffset: 1200; }
+  70% { stroke-dashoffset: 0; }
+  100% { opacity: 0; }
+}
+@keyframes concrete-dust-drift {
+  0%, 46% { opacity: 0; transform: scale(.35); }
+  62% { opacity: .9; }
+  100% { opacity: 0; transform: scale(2.6) translateY(-16%); }
+}
+
+@media (max-width: 720px), (pointer: coarse) {
+  .theme-transition-skip {
+    top: max(10px, env(safe-area-inset-top));
+    right: max(10px, env(safe-area-inset-right));
+  }
+
+  .mobile-particle-hidden,
+  .theme-transition-particles .theme-particle.minor {
+    display: none;
+  }
+
+  .scene-aot .aot-dust circle:nth-child(even),
+  .scene-army-dynamite .disco-confetti circle:nth-child(even),
+  .scene-concrete-grey .concrete-dust circle:nth-child(even) {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .theme-cinematic-scene,
+  .theme-transition-glow,
+  .theme-transition-particles,
+  .theme-transition-peel {
+    animation: none !important;
+  }
+
+  .theme-cinematic-art *,
+  .theme-transition-skip {
+    animation: none !important;
+    transition: none !important;
+  }
+}

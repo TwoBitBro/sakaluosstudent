@@ -14,12 +14,18 @@ import DocumentLibrary, { type LibraryItem } from "@/components/DocumentLibrary"
 import Timetable from "@/components/Timetable";
 import { readAPIResponse } from "@/lib/api-client";
 import { hasBtsThemeStickers } from "@/lib/bts-theme-stickers";
-import { themes, type ThemeCategory } from "@/lib/themes";
-import type { ThemeTransitionOrigin, ThemeTransitionRequest } from "@/lib/theme-transitions";
+import { themes, type ThemeCategory, type ThemeOption } from "@/lib/themes";
+import {
+  createThemeTransitionConfig,
+  type ThemeTransitionMode,
+  type ThemeTransitionOrigin,
+  type ThemeTransitionRequest,
+} from "@/lib/theme-transitions";
 import { exportBackup, inspectBackup, restoreBackup } from "@/lib/storage/backupService";
 import { clearAllLocalData, initializeLocalStorage } from "@/lib/storage/storageManager";
 import { listRecords, putRecord, replaceRecords, type StoredRecord } from "@/lib/storage/storageService";
 import { describeTaskDeadline } from "@/lib/task-deadlines";
+import { playThemeTransitionSound, type StopThemeTransitionSound } from "@/lib/theme-transition-sounds";
 
 type Task = { id: string; title: string; subject: string; dueDate: string | null; priority: string; completed: boolean; [key: string]: unknown };
 type Flashcard = { id: string; q: string; a: string; dueAt: number; interval: number; [key: string]: unknown };
@@ -144,10 +150,19 @@ export default function Home() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [theme, setTheme] = useState("purple");
   const activeThemeRef = useRef(theme);
+  const [savedThemeId, setSavedThemeId] = useState("purple");
+  const [previewThemeId, setPreviewThemeId] = useState<string | null>(null);
   const [themeTransition, setThemeTransition] = useState<ThemeTransitionRequest | null>(null);
+  const themeTransitionRef = useRef<ThemeTransitionRequest | null>(null);
   const transitionTokenRef = useRef(0);
-  const completeThemeTransition = useCallback((token: number) => {
-    setThemeTransition((current) => current?.token === token ? null : current);
+  const previewOriginRef = useRef<ThemeOption | null>(null);
+  const previewReturnTimerRef = useRef<number | null>(null);
+  const themeSoundStopRef = useRef<StopThemeTransitionSound | null>(null);
+  const [themeSoundEnabled, setThemeSoundEnabled] = useState(false);
+  const themeSoundEnabledRef = useRef(false);
+  useEffect(() => () => {
+    if (previewReturnTimerRef.current !== null) window.clearTimeout(previewReturnTimerRef.current);
+    themeSoundStopRef.current?.();
   }, []);
   const [themeCategory, setThemeCategory] = useState<ThemeCategory>("dark");
   const [localStateLoaded, setLocalStateLoaded] = useState(false);
@@ -195,9 +210,13 @@ export default function Home() {
       const savedTheme = themes.find((item) => item.id === saved);
       if (savedTheme) {
         activeThemeRef.current = savedTheme.id;
+        setSavedThemeId(savedTheme.id);
         setTheme(savedTheme.id);
         setThemeCategory(savedTheme.category);
       }
+      const soundEnabled = localStorage.getItem("student-os-theme-sound") === "on";
+      themeSoundEnabledRef.current = soundEnabled;
+      setThemeSoundEnabled(soundEnabled);
     }, 0);
     const installHandler = (event: Event) => { event.preventDefault(); setInstallPrompt(event); };
     window.addEventListener("beforeinstallprompt", installHandler);
@@ -292,7 +311,21 @@ export default function Home() {
     setView("Profile and Settings");
     window.setTimeout(() => document.getElementById("theme-studio")?.scrollIntoView({ behavior: "smooth", block: "start" }), 0);
   };
-  const applyTheme = (nextThemeId: string, origin?: ThemeTransitionOrigin) => {
+  const stopThemeTransitionSound = () => {
+    themeSoundStopRef.current?.();
+    themeSoundStopRef.current = null;
+  };
+  const cancelPreviewReturn = () => {
+    if (previewReturnTimerRef.current !== null) {
+      window.clearTimeout(previewReturnTimerRef.current);
+      previewReturnTimerRef.current = null;
+    }
+  };
+  const startThemeTransition = (
+    nextThemeId: string,
+    origin: ThemeTransitionOrigin | undefined,
+    mode: ThemeTransitionMode,
+  ) => {
     const nextTheme = themes.find((item) => item.id === nextThemeId);
     if (!nextTheme) {
       setStatus("That theme is no longer available.");
@@ -300,25 +333,121 @@ export default function Home() {
     }
 
     const fromTheme = themes.find((item) => item.id === activeThemeRef.current) || themes[0];
-    if (fromTheme.id === nextTheme.id) return;
+    cancelPreviewReturn();
+    stopThemeTransitionSound();
+
+    if (mode === "activate") {
+      previewOriginRef.current = null;
+      setPreviewThemeId(null);
+      setSavedThemeId(nextTheme.id);
+      localStorage.setItem("student-os-theme", nextTheme.id);
+    } else if (mode === "preview") {
+      if (!previewOriginRef.current) {
+        previewOriginRef.current = themes.find((item) => item.id === savedThemeId) || fromTheme;
+      }
+      setPreviewThemeId(nextTheme.id);
+    } else {
+      setPreviewThemeId(null);
+    }
 
     activeThemeRef.current = nextTheme.id;
     setTheme(nextTheme.id);
     setThemeCategory(nextTheme.category);
-    localStorage.setItem("student-os-theme", nextTheme.id);
 
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    if (mode === "activate" && fromTheme.id === nextTheme.id) {
+      themeTransitionRef.current = null;
       setThemeTransition(null);
       return;
     }
 
-    setThemeTransition({
+    if (mode === "preview-return" && fromTheme.id === nextTheme.id) {
+      previewOriginRef.current = null;
+      themeTransitionRef.current = null;
+      setThemeTransition(null);
+      return;
+    }
+
+    const request: ThemeTransitionRequest = {
       token: ++transitionTokenRef.current,
       fromTheme,
       toTheme: nextTheme,
+      mode,
       origin,
-    });
+    };
+    themeTransitionRef.current = request;
+    setThemeTransition(request);
+
+    if (themeSoundEnabledRef.current) {
+      const { soundEffect } = createThemeTransitionConfig(nextTheme);
+      themeSoundStopRef.current = playThemeTransitionSound(soundEffect, () => {
+        setStatus("Transition sound is unavailable in this browser; the visual animation will continue.");
+      });
+    }
   };
+  const activateTheme = (nextThemeId: string, origin?: ThemeTransitionOrigin) => {
+    startThemeTransition(nextThemeId, origin, "activate");
+  };
+  const previewTheme = (nextThemeId: string, origin?: ThemeTransitionOrigin) => {
+    startThemeTransition(nextThemeId, origin, "preview");
+  };
+  const changeThemeSound = (enabled: boolean) => {
+    themeSoundEnabledRef.current = enabled;
+    setThemeSoundEnabled(enabled);
+    localStorage.setItem("student-os-theme-sound", enabled ? "on" : "off");
+    if (!enabled) stopThemeTransitionSound();
+  };
+  const completeThemeTransition = useCallback((token: number) => {
+    const current = themeTransitionRef.current;
+    if (!current || current.token !== token) return;
+
+    themeSoundStopRef.current?.();
+    themeSoundStopRef.current = null;
+    themeTransitionRef.current = null;
+    setThemeTransition(null);
+
+    if (current.mode === "preview") {
+      const originalTheme = previewOriginRef.current;
+      if (!originalTheme) {
+        setPreviewThemeId(null);
+        return;
+      }
+      previewReturnTimerRef.current = window.setTimeout(() => {
+        previewReturnTimerRef.current = null;
+        if (previewOriginRef.current?.id !== originalTheme.id) return;
+
+        const previewedTheme = themes.find((item) => item.id === activeThemeRef.current) || themes[0];
+        setPreviewThemeId(null);
+        if (previewedTheme.id === originalTheme.id) {
+          previewOriginRef.current = null;
+          return;
+        }
+
+        activeThemeRef.current = originalTheme.id;
+        setTheme(originalTheme.id);
+        setThemeCategory(originalTheme.category);
+        const returnRequest: ThemeTransitionRequest = {
+          token: ++transitionTokenRef.current,
+          fromTheme: previewedTheme,
+          toTheme: originalTheme,
+          mode: "preview-return",
+        };
+        themeTransitionRef.current = returnRequest;
+        setThemeTransition(returnRequest);
+        if (themeSoundEnabledRef.current) {
+          const { soundEffect } = createThemeTransitionConfig(originalTheme);
+          themeSoundStopRef.current = playThemeTransitionSound(soundEffect, () => {
+            setStatus("Transition sound is unavailable in this browser; the visual animation will continue.");
+          });
+        }
+      }, 1100);
+      return;
+    }
+
+    if (current.mode === "preview-return") {
+      previewOriginRef.current = null;
+      setPreviewThemeId(null);
+    }
+  }, []);
 
   async function addTask(event: FormEvent) {
     event.preventDefault(); setTaskError("");
@@ -703,7 +832,70 @@ export default function Home() {
 
         {view === "Performance Analytics" && <div className="page-content tool-page"><div className="page-heading tool-heading"><div><div className="eyebrow"><span className="live-dot"/> YOUR ACTUAL PROGRESS</div><h1>A clearer picture</h1><p>These numbers come from the work you’ve logged in Student OS.</p></div></div><div className="stats-grid analytics-stats"><div className="stat-card"><div className="stat-label">TASKS FINISHED <span className="stat-icon violet"><Icon name="check"/></span></div><div className="stat-number">{completeCount}<small>/{tasks.length}</small></div><div className="stat-foot"><span>{tasks.length?`${progress}% completion so far`:"No tasks logged yet"}</span></div></div><div className="stat-card"><div className="stat-label">FOCUS TIME <span className="stat-icon blue"><Icon name="timer"/></span></div><div className="stat-number">{Math.floor(focusTotal/60)}<small>h</small> {focusTotal%60}<small>m</small></div><div className="stat-foot"><span>Saved on this device</span></div></div><div className="stat-card"><div className="stat-label">SAVED NOTES <span className="stat-icon teal"><Icon name="folder"/></span></div><div className="stat-number">{items.length}</div><div className="stat-foot"><span>In your private library</span></div></div></div><section className="surface analytics-note"><span className="quick-icon qi-purple"><Icon name="chart"/></span><h3>Your story is still unfolding.</h3><p>As you check off tasks and focus, your real progress will take shape here. We don’t fill in scores or study hours you haven’t logged.</p><button className="subtle-button" onClick={()=>setView("Focus Mode")}>Start a focus session <Icon name="arrow" size={14}/></button></section></div>}
 
-        {view === "Profile and Settings" && <div className="page-content tool-page"><div className="page-heading tool-heading"><div><div className="eyebrow"><span className="live-dot"/> PRIVATE ON THIS DEVICE</div><h1>Settings &amp; privacy</h1><p>Your study data stays in this browser unless you choose to save a backup.</p></div></div><div className="settings-layout"><section className="surface settings-card"><div className="section-head"><div><div className="section-kicker">DEVICE STORAGE</div><h3>Your private workspace</h3></div></div><div className="settings-profile"><span className="avatar large-avatar">S</span><div><b>This device</b><small>No account or sign-in required</small></div></div><AotThemeStickers themeId={theme} placement="profile-eren"/><div className="settings-row"><span><b>AI assistance</b><small>Everyone shares the server’s daily and monthly AI allowance. Provider keys stay on the server.</small></span><span className="pill-tag">{aiRemaining} of {aiLimit} today · {aiMonthlyRemaining} of {aiMonthlyLimit} this month</span></div><div className="settings-row"><span><b>Saved notes</b><small>Private to this browser and included in your device backup.</small></span><span className="pill-tag">{items.length} items</span></div><div className="settings-row"><span><b>Phone folder backup</b><small>Choose a folder to create a StudentOS directory and keep a JSON copy there. Browser support varies.</small></span><button className="subtle-button" onClick={connectDeviceFolder}>Choose folder <Icon name="folder" size={14}/></button></div><div className="settings-row"><span><b>Download backup</b><small>Save a portable ZIP copy of all Student OS data and imported files.</small></span><button className="subtle-button" onClick={exportLocalData}>Download backup <Icon name="upload" size={14}/></button></div><div className="settings-row"><span><b>Restore backup</b><small>Validate and replace local data with a Student OS ZIP backup.</small></span><button className="subtle-button" onClick={() => backupRef.current?.click()}>Choose backup <Icon name="folder" size={14}/></button><input ref={backupRef} type="file" accept=".zip,application/zip" hidden onChange={(event) => { const file=event.target.files?.[0]; if(file) void backupImport(file); event.target.value=""; }}/></div><ThemeStudio themes={themes} selectedId={theme} category={themeCategory} onCategoryChange={setThemeCategory} onSelect={applyTheme}/><AotThemeStickers themeId={theme} placement="theme-eren"/><div className="settings-row danger-row"><span><b>Clear this device</b><small>Permanently remove local study data from this browser.</small></span><div className="demon-slayer-alert-actions"><DemonSlayerThemeStickers themeId={theme} placement="nezuko"/><button className="danger-button" onClick={clearLocalData}>Clear data</button></div></div></section></div></div>}{!["Dashboard","To-do List","Study Planner","Focus Mode","Smart Flashcards","Document Library","Performance Analytics","Profile and Settings",...Object.keys(featureFor),"Exam Mode","Revision Centre"].includes(view) && <div className="page-content tool-page"><div className="page-heading tool-heading"><div><div className="eyebrow"><span className="live-dot"/> YOUR STUDENT SPACE</div><h1>{view}</h1><p>A thoughtful place to keep your academic life moving.</p></div></div><section className="surface module-placeholder"><span className="quick-icon qi-purple"><Icon name={view==="Notifications"?"bell":view==="Syllabus Tracker"?"list":"users"} size={20}/></span><div className="section-kicker">IN YOUR STUDENT OS</div><h2>{view==="Syllabus Tracker"?"Keep the bigger picture in view":view==="Notifications"?"A little quiet helps you focus":"Better learning happens together"}</h2><p>{view==="Syllabus Tracker"?"Your study tasks and saved materials are ready to organise. Dedicated chapter-by-chapter progress tracking is not enabled in this first release.":view==="Notifications"?"You’ll see account and AI status messages here. Scheduled reminders and push notifications are not enabled yet.":"Student OS is designed to work well solo. Shared study groups and community features are not enabled in this release."}</p><div className="placeholder-actions"><button className="primary-btn" onClick={()=>setView("Study Planner")}>Open your planner <Icon name="arrow" size={15}/></button><button className="subtle-button" onClick={()=>setView("Dashboard")}>Back to dashboard</button></div></section></div>}
+        {view === "Profile and Settings" && (
+          <div className="page-content tool-page">
+            <div className="page-heading tool-heading">
+              <div>
+                <div className="eyebrow"><span className="live-dot"/> PRIVATE ON THIS DEVICE</div>
+                <h1>Settings &amp; privacy</h1>
+                <p>Your study data stays in this browser unless you choose to save a backup.</p>
+              </div>
+            </div>
+            <div className="settings-layout">
+              <section className="surface settings-card">
+                <div className="section-head">
+                  <div><div className="section-kicker">DEVICE STORAGE</div><h3>Your private workspace</h3></div>
+                </div>
+                <div className="settings-profile">
+                  <span className="avatar large-avatar">S</span>
+                  <div><b>This device</b><small>No account or sign-in required</small></div>
+                </div>
+                <AotThemeStickers themeId={theme} placement="profile-eren"/>
+                <div className="settings-row">
+                  <span><b>AI assistance</b><small>Everyone shares the server’s daily and monthly AI allowance. Provider keys stay on the server.</small></span>
+                  <span className="pill-tag">{aiRemaining} of {aiLimit} today · {aiMonthlyRemaining} of {aiMonthlyLimit} this month</span>
+                </div>
+                <div className="settings-row">
+                  <span><b>Saved notes</b><small>Private to this browser and included in your device backup.</small></span>
+                  <span className="pill-tag">{items.length} items</span>
+                </div>
+                <div className="settings-row">
+                  <span><b>Phone folder backup</b><small>Choose a folder to create a StudentOS directory and keep a JSON copy there. Browser support varies.</small></span>
+                  <button className="subtle-button" onClick={connectDeviceFolder}>Choose folder <Icon name="folder" size={14}/></button>
+                </div>
+                <div className="settings-row">
+                  <span><b>Download backup</b><small>Save a portable ZIP copy of all Student OS data and imported files.</small></span>
+                  <button className="subtle-button" onClick={exportLocalData}>Download backup <Icon name="upload" size={14}/></button>
+                </div>
+                <div className="settings-row">
+                  <span><b>Restore backup</b><small>Validate and replace local data with a Student OS ZIP backup.</small></span>
+                  <button className="subtle-button" onClick={() => backupRef.current?.click()}>Choose backup <Icon name="folder" size={14}/></button>
+                  <input ref={backupRef} type="file" accept=".zip,application/zip" hidden onChange={(event) => { const file=event.target.files?.[0]; if(file) void backupImport(file); event.target.value=""; }}/>
+                </div>
+                <ThemeStudio
+                  themes={themes}
+                  selectedId={savedThemeId}
+                  previewingId={previewThemeId}
+                  category={themeCategory}
+                  soundEnabled={themeSoundEnabled}
+                  onCategoryChange={setThemeCategory}
+                  onSoundChange={changeThemeSound}
+                  onActivate={activateTheme}
+                  onPreview={previewTheme}
+                />
+                <AotThemeStickers themeId={theme} placement="theme-eren"/>
+                <div className="settings-row danger-row">
+                  <span><b>Clear this device</b><small>Permanently remove local study data from this browser.</small></span>
+                  <div className="demon-slayer-alert-actions">
+                    <DemonSlayerThemeStickers themeId={theme} placement="nezuko"/>
+                    <button className="danger-button" onClick={clearLocalData}>Clear data</button>
+                  </div>
+                </div>
+              </section>
+            </div>
+          </div>
+        )}
+        {!["Dashboard","To-do List","Study Planner","Focus Mode","Smart Flashcards","Document Library","Performance Analytics","Profile and Settings",...Object.keys(featureFor),"Exam Mode","Revision Centre"].includes(view) && <div className="page-content tool-page"><div className="page-heading tool-heading"><div><div className="eyebrow"><span className="live-dot"/> YOUR STUDENT SPACE</div><h1>{view}</h1><p>A thoughtful place to keep your academic life moving.</p></div></div><section className="surface module-placeholder"><span className="quick-icon qi-purple"><Icon name={view==="Notifications"?"bell":view==="Syllabus Tracker"?"list":"users"} size={20}/></span><div className="section-kicker">IN YOUR STUDENT OS</div><h2>{view==="Syllabus Tracker"?"Keep the bigger picture in view":view==="Notifications"?"A little quiet helps you focus":"Better learning happens together"}</h2><p>{view==="Syllabus Tracker"?"Your study tasks and saved materials are ready to organise. Dedicated chapter-by-chapter progress tracking is not enabled in this first release.":view==="Notifications"?"You’ll see account and AI status messages here. Scheduled reminders and push notifications are not enabled yet.":"Student OS is designed to work well solo. Shared study groups and community features are not enabled in this release."}</p><div className="placeholder-actions"><button className="primary-btn" onClick={()=>setView("Study Planner")}>Open your planner <Icon name="arrow" size={15}/></button><button className="subtle-button" onClick={()=>setView("Dashboard")}>Back to dashboard</button></div></section></div>}
         <div className="mobile-bottom-nav">{[["Dashboard","grid"],["To-do List","check"],["Focus Mode","timer"],["AI Study Companion","spark"]].map(([v,icon])=><button className={view===v?"on":""} key={v} onClick={()=>{setView(v as View);setDistractionFree(false);if(v==="AI Study Companion")openAI("tutor","AI Study Companion");}}><Icon name={icon} size={19}/><span>{v==="AI Study Companion"?"Tutor":v==="To-do List"?"Tasks":v}</span></button>)}<button onClick={()=>setMenuOpen(true)}><Icon name="menu" size={19}/><span>More</span></button></div>
       </div>
     </main>
@@ -715,6 +907,7 @@ export default function Home() {
         key={themeTransition.token}
         transition={themeTransition}
         onComplete={completeThemeTransition}
+        onSkip={completeThemeTransition}
       />
     )}
   </div>;

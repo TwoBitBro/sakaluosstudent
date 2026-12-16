@@ -1,12 +1,13 @@
 "use client";
 
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, type CSSProperties } from "react";
 import {
   createThemeTransitionConfig,
   type ThemeParticleEffect,
   type ThemeTransitionFrame,
   type ThemeTransitionRequest,
 } from "@/lib/theme-transitions";
+import ThemeCinematicScene from "@/components/ThemeCinematicScene";
 
 function getParticleShapes(effect: ThemeParticleEffect) {
   switch (effect) {
@@ -83,9 +84,11 @@ function resolveFrames(
 export default function ThemeTransitionOverlay({
   transition,
   onComplete,
+  onSkip,
 }: {
   transition: ThemeTransitionRequest;
   onComplete: (token: number) => void;
+  onSkip: (token: number) => void;
 }) {
   const layerRef = useRef<HTMLDivElement>(null);
   const config = useMemo(
@@ -98,6 +101,11 @@ export default function ThemeTransitionOverlay({
     if (!layer) return;
 
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      onComplete(transition.token);
+      return;
+    }
+
+    if (typeof layer.animate !== "function") {
       onComplete(transition.token);
       return;
     }
@@ -125,37 +133,69 @@ export default function ThemeTransitionOverlay({
 
   const maskId = `theme-transition-mask-${transition.token}`;
   const gradientId = `theme-transition-gradient-${transition.token}`;
+  const particleCount = config.particleCount;
+  const variant = transition.token % 2 === 0 ? "flame" : "water";
   const firstFrame = config.frames[0];
   const initialClipPath = typeof firstFrame.clipPath === "string"
     ? firstFrame.clipPath.replace(/\$x/g, "50%").replace(/\$y/g, "50%")
     : "inset(0)";
+  const sceneStyle = {
+    "--scene-duration": `${config.durationMs}ms`,
+    "--scene-primary": config.primaryColor,
+    "--scene-secondary": config.secondaryColor,
+    "--scene-background": transition.toTheme.colors.background,
+    "--scene-surface": transition.toTheme.colors.surface,
+    "--scene-text": transition.toTheme.colors.text,
+  } as CSSProperties;
 
   return (
     <div
       ref={layerRef}
       className="theme-transition-overlay"
       data-animation={config.animationType}
+      data-scene={config.sceneId}
+      data-mode={transition.mode}
       data-style={config.transitionStyle}
       data-mobile-variant={config.mobileAnimationVariant}
-      aria-hidden="true"
+      data-layers={config.layers.join(" ")}
+      role="group"
+      aria-label={`${transition.mode === "preview" ? "Previewing" : "Switching to"} ${transition.toTheme.name}`}
       style={{
         clipPath: initialClipPath,
         background: `linear-gradient(135deg, ${transition.fromTheme.colors.background}, ${transition.fromTheme.colors.surface})`,
+        ...sceneStyle,
       }}
     >
+      <ThemeCinematicScene themeId={config.sceneId} variant={variant} />
       <span
         className="theme-transition-glow"
+        aria-hidden="true"
         style={{
           background: `radial-gradient(ellipse at 50% 50%, ${config.primaryColor} 0%, ${config.secondaryColor} 34%, transparent 76%)`,
         }}
       />
       {config.particleEffect && (
-        <svg className="theme-transition-particles" viewBox="0 0 100 100" preserveAspectRatio="none">
+        <svg className="theme-transition-particles" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
           {getParticleShapes(config.particleEffect)}
+          {Array.from({ length: particleCount }, (_, index) => {
+            const x = (index * 37 + 13) % 100;
+            const y = (index * 53 + 19) % 100;
+            const radius = index % 4 === 0 ? 1.4 : 0.8;
+            return (
+              <circle
+                key={`${config.themeId}-${index}`}
+                className={`theme-particle generated-particle ${index % 3 === 0 ? "major" : "minor"} ${index >= config.mobileParticleCount ? "mobile-particle-hidden" : ""}`}
+                cx={x}
+                cy={y}
+                r={radius}
+                style={{ animationDelay: `${(index % 8) * -0.07}s` }}
+              />
+            );
+          })}
         </svg>
       )}
       {config.transitionStyle === "peel" && (
-        <svg className="theme-transition-peel" viewBox="0 0 100 100" preserveAspectRatio="none">
+        <svg className="theme-transition-peel" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
           <defs>
             <linearGradient id={gradientId} x1="0" x2="1" y1="0" y2="1">
               <stop offset="0" stopColor={config.primaryColor} stopOpacity=".4" />
@@ -170,6 +210,14 @@ export default function ThemeTransitionOverlay({
           <path d="M76 0 84 15 90 24 100 30" fill="none" stroke={config.secondaryColor} strokeOpacity=".7" strokeWidth=".35" />
         </svg>
       )}
+      <button
+        type="button"
+        className="theme-transition-skip"
+        aria-label={`Skip animation and show ${transition.toTheme.name}`}
+        onClick={() => onSkip(transition.token)}
+      >
+        Skip
+      </button>
     </div>
   );
 }
