@@ -286,6 +286,17 @@ export default function Timetable() {
     return () => window.clearTimeout(timer);
   }, [clockNow]);
 
+  const currentDay = clockNow ? (new Date(clockNow).getDay() + 6) % 7 : -1;
+  const currentMinutes = clockNow ? new Date(clockNow).getHours() * 60 + new Date(clockNow).getMinutes() : -1;
+  const activeSession = schedule.find((session) =>
+    session.day === currentDay &&
+    (parseTime(session.start) ?? -1) <= currentMinutes &&
+    currentMinutes < (parseTime(session.end) ?? -1),
+  );
+  const nextSession = schedule
+    .filter((session) => session.day === currentDay && (parseTime(session.start) ?? -1) > currentMinutes)
+    .sort((a, b) => (parseTime(a.start) ?? 0) - (parseTime(b.start) ?? 0))[0];
+
   useEffect(() => {
     if (!scheduleLoaded) return;
     const timer = window.setTimeout(() => {
@@ -297,17 +308,6 @@ export default function Timetable() {
     }, 80);
     return () => window.clearTimeout(timer);
   }, [scheduleLoaded, activeSession?.id, nextSession?.id]);
-
-  const currentDay = clockNow ? (new Date(clockNow).getDay() + 6) % 7 : -1;
-  const currentMinutes = clockNow ? new Date(clockNow).getHours() * 60 + new Date(clockNow).getMinutes() : -1;
-  const activeSession = schedule.find((session) =>
-    session.day === currentDay &&
-    (parseTime(session.start) ?? -1) <= currentMinutes &&
-    currentMinutes < (parseTime(session.end) ?? -1),
-  );
-  const nextSession = schedule
-    .filter((session) => session.day === currentDay && (parseTime(session.start) ?? -1) > currentMinutes)
-    .sort((a, b) => (parseTime(a.start) ?? 0) - (parseTime(b.start) ?? 0))[0];
 
   const subjectMinutes = useMemo(() => {
     const totals = new Map<string, number>();
