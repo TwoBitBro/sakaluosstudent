@@ -1,11 +1,12 @@
 "use client";
 
-import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
+import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { chooseDeviceFolder } from "@/lib/device-storage";
 import AIAnswer from "@/components/AIAnswer";
 import ScholarshipFinder from "@/components/ScholarshipFinder";
 import VoiceInput from "@/components/VoiceInput";
 import ThemeStudio from "@/components/ThemeStudio";
+import ThemeTransitionOverlay from "@/components/ThemeTransitionOverlay";
 import BtsThemeStickers from "@/components/BtsThemeStickers";
 import DemonSlayerThemeStickers from "@/components/DemonSlayerThemeStickers";
 import AotThemeStickers from "@/components/AotThemeStickers";
@@ -14,6 +15,7 @@ import Timetable from "@/components/Timetable";
 import { readAPIResponse } from "@/lib/api-client";
 import { hasBtsThemeStickers } from "@/lib/bts-theme-stickers";
 import { themes, type ThemeCategory } from "@/lib/themes";
+import type { ThemeTransitionOrigin, ThemeTransitionRequest } from "@/lib/theme-transitions";
 import { exportBackup, inspectBackup, restoreBackup } from "@/lib/storage/backupService";
 import { clearAllLocalData, initializeLocalStorage } from "@/lib/storage/storageManager";
 import { listRecords, putRecord, replaceRecords, type StoredRecord } from "@/lib/storage/storageService";
@@ -94,6 +96,12 @@ export default function Home() {
   const [query, setQuery] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
   const [theme, setTheme] = useState("purple");
+  const activeThemeRef = useRef(theme);
+  const [themeTransition, setThemeTransition] = useState<ThemeTransitionRequest | null>(null);
+  const transitionTokenRef = useRef(0);
+  const completeThemeTransition = useCallback((token: number) => {
+    setThemeTransition((current) => current?.token === token ? null : current);
+  }, []);
   const [themeCategory, setThemeCategory] = useState<ThemeCategory>("dark");
   const [localStateLoaded, setLocalStateLoaded] = useState(false);
   const [clockNow, setClockNow] = useState(0);
@@ -139,6 +147,7 @@ export default function Home() {
       const saved = localStorage.getItem("student-os-theme");
       const savedTheme = themes.find((item) => item.id === saved);
       if (savedTheme) {
+        activeThemeRef.current = savedTheme.id;
         setTheme(savedTheme.id);
         setThemeCategory(savedTheme.category);
       }
@@ -236,10 +245,32 @@ export default function Home() {
     setView("Profile and Settings");
     window.setTimeout(() => document.getElementById("theme-studio")?.scrollIntoView({ behavior: "smooth", block: "start" }), 0);
   };
-  const applyTheme = (nextTheme: string) => {
-    setTheme(nextTheme);
-    setThemeCategory(themes.find((item) => item.id === nextTheme)?.category || "dark");
-    localStorage.setItem("student-os-theme", nextTheme);
+  const applyTheme = (nextThemeId: string, origin?: ThemeTransitionOrigin) => {
+    const nextTheme = themes.find((item) => item.id === nextThemeId);
+    if (!nextTheme) {
+      setStatus("That theme is no longer available.");
+      return;
+    }
+
+    const fromTheme = themes.find((item) => item.id === activeThemeRef.current) || themes[0];
+    if (fromTheme.id === nextTheme.id) return;
+
+    activeThemeRef.current = nextTheme.id;
+    setTheme(nextTheme.id);
+    setThemeCategory(nextTheme.category);
+    localStorage.setItem("student-os-theme", nextTheme.id);
+
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      setThemeTransition(null);
+      return;
+    }
+
+    setThemeTransition({
+      token: ++transitionTokenRef.current,
+      fromTheme,
+      toTheme: nextTheme,
+      origin,
+    });
   };
 
   async function addTask(event: FormEvent) {
@@ -514,5 +545,12 @@ export default function Home() {
     {view === "Dashboard" && <DemonSlayerThemeStickers themeId={theme} placement="peeking"/>}
     {view !== "Dashboard" && <AotThemeStickers themeId={theme} placement="footer"/>}
     {menuOpen && <button aria-label="Close menu overlay" className="menu-scrim" onClick={()=>setMenuOpen(false)}/>}
+    {themeTransition && (
+      <ThemeTransitionOverlay
+        key={themeTransition.token}
+        transition={themeTransition}
+        onComplete={completeThemeTransition}
+      />
+    )}
   </div>;
 }

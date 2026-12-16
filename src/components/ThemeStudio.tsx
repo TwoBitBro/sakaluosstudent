@@ -1,6 +1,7 @@
 "use client";
 
 import type { ThemeCategory, ThemeOption } from "@/lib/themes";
+import type { ThemeTransitionOrigin } from "@/lib/theme-transitions";
 
 const categories: { id: ThemeCategory; label: string }[] = [
   { id: "dark", label: "Dark Themes" },
@@ -20,7 +21,7 @@ export default function ThemeStudio({
   selectedId: string;
   category: ThemeCategory;
   onCategoryChange: (category: ThemeCategory) => void;
-  onSelect: (id: string) => void;
+  onSelect: (id: string, origin?: ThemeTransitionOrigin) => void;
 }) {
   const visibleThemes = themes.filter((theme) => theme.category === category);
 
@@ -52,7 +53,10 @@ export default function ThemeStudio({
             type="button"
             key={item.id}
             className={`theme-card ${selectedId === item.id ? "active" : ""}`}
-            onClick={() => onSelect(item.id)}
+            onClick={(event) => onSelect(
+              item.id,
+              event.detail === 0 ? undefined : { x: event.clientX, y: event.clientY },
+            )}
             aria-pressed={selectedId === item.id}
           >
             <div className={`theme-dashboard-preview ${item.id}`} style={{ backgroundColor: item.colors.background, color: item.colors.text, borderColor: item.colors.border }}>
