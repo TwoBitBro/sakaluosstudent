@@ -14,23 +14,15 @@ const categories: { id: ThemeCategory; label: string }[] = [
 export default function ThemeStudio({
   themes,
   selectedId,
-  previewingId,
   category,
-  soundEnabled,
   onCategoryChange,
-  onSoundChange,
-  onActivate,
-  onPreview,
+  onSelect,
 }: {
   themes: ThemeOption[];
   selectedId: string;
-  previewingId: string | null;
   category: ThemeCategory;
-  soundEnabled: boolean;
   onCategoryChange: (category: ThemeCategory) => void;
-  onSoundChange: (enabled: boolean) => void;
-  onActivate: (id: string, origin?: ThemeTransitionOrigin) => void;
-  onPreview: (id: string, origin?: ThemeTransitionOrigin) => void;
+  onSelect: (id: string, origin?: ThemeTransitionOrigin) => void;
 }) {
   const visibleThemes = themes.filter((theme) => theme.category === category);
   const getOrigin = (event: MouseEvent<HTMLButtonElement>) => (
@@ -42,17 +34,8 @@ export default function ThemeStudio({
       <div className="theme-studio-heading">
         <div>
           <b id="theme-studio-title">Theme Studio</b>
-          <small>Preview the full look before applying a theme.</small>
+          <small>Choose a theme for your study space.</small>
         </div>
-        <label className="theme-sound-toggle">
-          <input
-            type="checkbox"
-            checked={soundEnabled}
-            onChange={(event) => onSoundChange(event.target.checked)}
-          />
-          <span>Transition sound</span>
-          <b>{soundEnabled ? "On" : "Off"}</b>
-        </label>
       </div>
       <div className="theme-category-tabs" role="tablist" aria-label="Theme categories">
         {categories.map((item) => (
@@ -70,11 +53,13 @@ export default function ThemeStudio({
       </div>
       <div className="theme-grid">
         {visibleThemes.map((item) => (
-          <article
+          <button
+            type="button"
             key={item.id}
             className={`theme-card ${selectedId === item.id ? "active" : ""}`}
             data-theme-id={item.id}
-            aria-current={selectedId === item.id ? "true" : undefined}
+            aria-pressed={selectedId === item.id}
+            onClick={(event) => onSelect(item.id, getOrigin(event))}
           >
             <div className={`theme-dashboard-preview ${item.id}`} style={{ backgroundColor: item.colors.background, color: item.colors.text, borderColor: item.colors.border }} aria-hidden="true">
               <span className="theme-preview-sidebar" style={{ backgroundColor: item.colors.surface, borderColor: item.colors.border }}>
@@ -102,28 +87,7 @@ export default function ThemeStudio({
               )}
             </div>
             <span className="theme-card-label">{item.name}</span>
-            {selectedId === item.id && <small className="theme-active-label">Active</small>}
-            {previewingId === item.id && <small className="theme-previewing-label">Previewing — not saved</small>}
-            <span className="theme-card-actions">
-              <button
-                type="button"
-                className="theme-preview-action"
-                aria-label={`Preview ${item.name} cinematic animation`}
-                onClick={(event) => onPreview(item.id, getOrigin(event))}
-              >
-                Preview animation
-              </button>
-              <button
-                type="button"
-                className="theme-activate-action"
-                disabled={selectedId === item.id}
-                aria-label={`Activate ${item.name}`}
-                onClick={(event) => onActivate(item.id, getOrigin(event))}
-              >
-                {selectedId === item.id ? "Active theme" : "Activate theme"}
-              </button>
-            </span>
-          </article>
+          </button>
         ))}
       </div>
     </section>

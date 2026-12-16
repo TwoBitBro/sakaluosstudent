@@ -1,9 +1,6 @@
 import type { ReactNode } from "react";
 
-type ThemeCinematicSceneProps = {
-  themeId: string;
-  variant: "water" | "flame";
-};
+type ThemeCinematicSceneProps = { themeId: string };
 
 function SceneSvg({ children }: { children: ReactNode }) {
   return (
@@ -13,7 +10,7 @@ function SceneSvg({ children }: { children: ReactNode }) {
   );
 }
 
-const scenes: Record<string, (variant: ThemeCinematicSceneProps["variant"]) => ReactNode> = {
+const scenes: Record<string, () => ReactNode> = {
   purple: () => (
     <SceneSvg>
       <circle className="crystal-energy-ring" cx="500" cy="410" r="220" />
@@ -72,13 +69,40 @@ const scenes: Record<string, (variant: ThemeCinematicSceneProps["variant"]) => R
   ),
   lavender: () => (
     <SceneSvg>
-      <path className="butterfly-trail" d="M112 624c164-176 210 88 372-103s190-214 390-103" />
-      <g className="lavender-butterfly">
-        <path d="M500 386c-25-91-161-155-172-64-8 69 85 103 172 91-25 79-108 113-153 66-39-42 12-106 153-91Zm0 0c25-91 161-155 172-64 8 69-85 103-172 91 25 79 108 113 153 66 39-42-12-106-153-91Z" />
-        <ellipse cx="500" cy="404" rx="12" ry="66" />
-        <path className="butterfly-antenna" d="m494 349-35-48m47 48 35-48" />
+      <defs>
+        <linearGradient id="lavender-dusk" x1="0" y1="0" x2="0" y2="1">
+          <stop stopColor="#38315d" />
+          <stop offset=".54" stopColor="#8273a8" />
+          <stop offset="1" stopColor="#d2b9d1" />
+        </linearGradient>
+        <linearGradient id="lavender-hill" x1="0" y1="0" x2="0" y2="1">
+          <stop stopColor="#67547f" />
+          <stop offset="1" stopColor="#332b4b" />
+        </linearGradient>
+        <radialGradient id="lavender-moonlight">
+          <stop stopColor="#fff5ff" stopOpacity=".92" />
+          <stop offset=".26" stopColor="#e9d7ff" stopOpacity=".34" />
+          <stop offset="1" stopColor="#c8b3ff" stopOpacity="0" />
+        </radialGradient>
+      </defs>
+      <rect className="lavender-sky" width="1000" height="800" />
+      <circle className="lavender-moon-glow" cx="703" cy="232" r="240" />
+      <circle className="lavender-moon" cx="703" cy="232" r="72" />
+      <path className="lavender-ridge lavender-ridge-back" d="M0 508 127 409l112 54 144-112 133 119 144-142 147 115 106-59 127 96v320H0z" />
+      <path className="lavender-ridge lavender-ridge-front" d="m0 585 147-73 121 51 149-86 106 75 153-69 132 64 112-44 80 46v251H0z" />
+      <g className="lavender-field">
+        <path d="M-20 742c180-77 355-57 519-4s324 49 521-17v119H-20z" />
+        <path d="M-20 681c164-63 302-33 470 4s354 12 570-46" />
+        <path d="M-20 704c179-52 337-7 497 20s327-8 543-65" />
       </g>
-      <circle className="butterfly-glint" cx="500" cy="403" r="155" />
+      <g className="lavender-stalks">
+        <path d="M112 800V600m60 200V554m84 246V625m536 175V600m92 200V548m72 252V620" />
+        <path d="m95 611 17-28 17 28zm49-42 17-31 17 31zm78 62 17-29 17 29zm510-21 17-30 17 30zm74-47 17-32 17 32zm61 77 17-30 17 30z" />
+      </g>
+      <g className="lavender-mist">
+        <path d="M-60 562c152-78 269 61 416-4s265-56 394 5 212 11 330-28v155c-154 61-277-30-418 20s-286 57-424 1S30 710-60 741z" />
+        <path d="M-40 645c134-66 258 39 395-7s261-30 390 20 203 18 306-14v96c-123 51-252-7-384 27s-250 35-382 1S79 766-40 799z" />
+      </g>
     </SceneSvg>
   ),
   sunshine: () => (
@@ -112,16 +136,44 @@ const scenes: Record<string, (variant: ThemeCinematicSceneProps["variant"]) => R
   ),
   peach: () => (
     <SceneSvg>
-      <circle className="peach-flower-center" cx="500" cy="406" r="56" />
-      <g className="peach-flower-petals">
-        <ellipse cx="500" cy="268" rx="54" ry="124" />
-        <ellipse cx="500" cy="268" rx="54" ry="124" transform="rotate(72 500 406)" />
-        <ellipse cx="500" cy="268" rx="54" ry="124" transform="rotate(144 500 406)" />
-        <ellipse cx="500" cy="268" rx="54" ry="124" transform="rotate(216 500 406)" />
-        <ellipse cx="500" cy="268" rx="54" ry="124" transform="rotate(288 500 406)" />
+      <defs>
+        <linearGradient id="peach-orchard-sky" x1="0" y1="0" x2="0" y2="1">
+          <stop stopColor="#be7584" />
+          <stop offset=".48" stopColor="#f3b49d" />
+          <stop offset="1" stopColor="#ffe1bd" />
+        </linearGradient>
+        <linearGradient id="peach-bark" x1="0" y1="0" x2="1" y2=".3">
+          <stop stopColor="#50312f" />
+          <stop offset=".55" stopColor="#895747" />
+          <stop offset="1" stopColor="#39272c" />
+        </linearGradient>
+        <radialGradient id="peach-blossom-light">
+          <stop stopColor="#fff7df" />
+          <stop offset=".4" stopColor="#ffd8d2" />
+          <stop offset="1" stopColor="#ec9dad" />
+        </radialGradient>
+      </defs>
+      <rect className="peach-orchard-sky" width="1000" height="800" />
+      <circle className="peach-evening-sun" cx="760" cy="238" r="148" />
+      <path className="peach-orchard-hill" d="M0 552c209-85 384-54 552 4s313 61 448-5v249H0z" />
+      <path className="peach-tree-bough" d="M-46 745c181-78 302-197 426-341 85-99 172-155 303-184m-314 207c-39-104-26-197 31-280m42 227c102-9 183-59 254-151m-402 283c-4-91 20-158 82-219m-150 307c104-72 197-103 308-91" />
+      <g className="peach-blossom-cluster">
+        <g transform="translate(282 255)"><path d="M0-42c-32-53 24-76 42-31 50-37 82 20 35 48 40 48-15 80-47 36-49 37-82-18-34-47Z" /><circle r="9" /></g>
+        <g transform="translate(463 343) scale(.8)"><path d="M0-42c-32-53 24-76 42-31 50-37 82 20 35 48 40 48-15 80-47 36-49 37-82-18-34-47Z" /><circle r="9" /></g>
+        <g transform="translate(621 206) scale(.92)"><path d="M0-42c-32-53 24-76 42-31 50-37 82 20 35 48 40 48-15 80-47 36-49 37-82-18-34-47Z" /><circle r="9" /></g>
+        <g transform="translate(700 390) scale(.72)"><path d="M0-42c-32-53 24-76 42-31 50-37 82 20 35 48 40 48-15 80-47 36-49 37-82-18-34-47Z" /><circle r="9" /></g>
+        <g transform="translate(145 477) scale(.65)"><path d="M0-42c-32-53 24-76 42-31 50-37 82 20 35 48 40 48-15 80-47 36-49 37-82-18-34-47Z" /><circle r="9" /></g>
       </g>
-      <path className="peach-stem" d="M500 548v174m0-78-122-59m122 34 119-75" />
-      <circle className="peach-pollen" cx="500" cy="406" r="120" />
+      <g className="peach-orchard-leaves">
+        <path d="M355 331c-81-13-117-61-105-124 72 12 109 53 105 124Zm118 15c22-78 69-111 131-91-20 68-62 100-131 91Zm-261 194c-78-20-106-66-87-126 69 19 101 60 87 126Zm461-174c31-72 81-94 139-61-29 64-75 87-139 61Z" />
+      </g>
+      <g className="peach-falling-petals">
+        <ellipse cx="384" cy="195" rx="12" ry="23" />
+        <ellipse cx="548" cy="278" rx="10" ry="20" />
+        <ellipse cx="725" cy="310" rx="11" ry="22" />
+        <ellipse cx="246" cy="388" rx="9" ry="18" />
+        <ellipse cx="591" cy="469" rx="12" ry="22" />
+      </g>
     </SceneSvg>
   ),
   rosegold: () => (
@@ -148,13 +200,57 @@ const scenes: Record<string, (variant: ThemeCinematicSceneProps["variant"]) => R
   ),
   army: () => (
     <SceneSvg>
-      <path className="army-star-trail" d="M500-80c-28 166 48 291-5 490" />
-      <g className="army-falling-star">
-        <path d="m500 252 47 102 112 13-84 76 23 111-98-55-98 55 23-111-84-76 112-13z" />
-        <circle cx="500" cy="408" r="132" />
+      <defs>
+        <radialGradient id="army-night-sky">
+          <stop offset="0" stopColor="#5c3f91" stopOpacity=".72" />
+          <stop offset=".45" stopColor="#2b174e" stopOpacity=".44" />
+          <stop offset="1" stopColor="#12091f" stopOpacity="0" />
+        </radialGradient>
+        <linearGradient id="army-star-body" x1=".18" y1=".08" x2=".82" y2=".95">
+          <stop stopColor="#fffefc" />
+          <stop offset=".26" stopColor="#eedcff" />
+          <stop offset=".62" stopColor="#c397ff" />
+          <stop offset="1" stopColor="#7950d2" />
+        </linearGradient>
+        <linearGradient id="army-star-edge" x1="0" y1="0" x2="1" y2="1">
+          <stop stopColor="#fff" />
+          <stop offset=".55" stopColor="#e6c6ff" />
+          <stop offset="1" stopColor="#7950d2" />
+        </linearGradient>
+        <linearGradient id="army-meteor-tail" x1="0" y1="1" x2="0" y2="0">
+          <stop stopColor="#ad7dff" stopOpacity="0" />
+          <stop offset=".58" stopColor="#c8a8ff" stopOpacity=".32" />
+          <stop offset="1" stopColor="#fff" stopOpacity=".95" />
+        </linearGradient>
+        <filter id="army-soft-glow" x="-80%" y="-80%" width="260%" height="260%">
+          <feGaussianBlur stdDeviation="9" />
+        </filter>
+      </defs>
+      <rect className="army-celestial-veil" width="1000" height="800" fill="url(#army-night-sky)" />
+      <path className="army-meteor-trail army-meteor-trail-wide" d="M554-92C539 45 512 135 508 279" />
+      <path className="army-meteor-trail army-meteor-trail-mid" d="M554-92C539 45 512 135 508 279" />
+      <path className="army-meteor-trail army-meteor-trail-core" d="M554-92C539 45 512 135 508 279" />
+      <g className="army-star-flight">
+        <path className="army-star-aura" d="m500 172 49 81 99-20-44 91 73 70-102 13-33 96-51-88-96 35 35-96-75-69 101-10z" />
+        <path className="army-star-solid" d="m500 172 49 81 99-20-44 91 73 70-102 13-33 96-51-88-96 35 35-96-75-69 101-10z" />
+        <path className="army-star-facet army-star-facet-light" d="m500 172 49 81-38 74-63-105z" />
+        <path className="army-star-facet army-star-facet-lilac" d="m549 253 99-20-44 91-93 3z" />
+        <path className="army-star-facet army-star-facet-deep" d="m604 324 73 70-102 13-5-82z" />
+        <path className="army-star-facet army-star-facet-shadow" d="m575 407-33 96-51-88-96 35 35-96z" />
+        <path className="army-star-glint" d="m478 216 18 42 43 15-43 15-18 43-15-43-42-15 42-15z" />
       </g>
-      <circle className="army-impact-wave" cx="500" cy="456" r="86" />
-      <g className="army-glass-shards"><path d="m250 328 45 90-77-15z" /><path d="m746 298 69 18-51 64z" /><path d="m326 581 35 74-70-16z" /><path d="m672 563 82-35-29 87z" /></g>
+      <ellipse className="army-impact-flare" cx="508" cy="404" rx="45" ry="28" />
+      <g className="army-impact-rings">
+        <ellipse cx="508" cy="404" rx="92" ry="31" />
+        <ellipse cx="508" cy="404" rx="148" ry="51" />
+        <ellipse cx="508" cy="404" rx="214" ry="74" />
+      </g>
+      <g className="army-stardust">
+        <path d="M440 101 430 119m152-10 18-17M365 277l-20 6m295-67 22-10M401 486l-15 18m246-7 19 14" />
+        <circle cx="435" cy="151" r="3" /><circle cx="588" cy="188" r="2.5" />
+        <circle cx="386" cy="350" r="2" /><circle cx="642" cy="339" r="3" />
+        <circle cx="445" cy="535" r="2.5" /><circle cx="594" cy="500" r="2" />
+      </g>
     </SceneSvg>
   ),
   "army-love-yourself": () => (
@@ -199,38 +295,162 @@ const scenes: Record<string, (variant: ThemeCinematicSceneProps["variant"]) => R
       <g className="disco-confetti"><path d="m190 190 58 16-35 48z" /><path d="m772 218 46 37-58 24z" /><rect x="178" y="540" width="35" height="35" transform="rotate(24 195 557)" /><path d="m790 564 64 8-41 47z" /><circle cx="312" cy="284" r="12" /><circle cx="700" cy="620" r="14" /></g>
     </SceneSvg>
   ),
-  "demon-slayer-tanjiro": (variant) => (
+  "demon-slayer-tanjiro": () => (
     <SceneSvg>
-      <g className="demon-cloth">
-        <path d="M0 150h1000v500H0z" />
-        <path d="M0 150h250v250H0zm500 0h250v250H500zM250 400h250v250H250zm500 0h250v250H750z" />
+      <defs>
+        <linearGradient id="demon-cloth-dye" x1="0" y1="0" x2="1" y2="1">
+          <stop stopColor="#153a32" />
+          <stop offset=".48" stopColor="#285446" />
+          <stop offset="1" stopColor="#102d29" />
+        </linearGradient>
+        <linearGradient id="demon-cloth-fold" x1="0" y1="0" x2="1" y2=".3">
+          <stop stopColor="#b8d0b1" stopOpacity=".02" />
+          <stop offset=".48" stopColor="#d8e6c6" stopOpacity=".18" />
+          <stop offset="1" stopColor="#081d1a" stopOpacity=".2" />
+        </linearGradient>
+        <linearGradient id="demon-blade-steel" x1=".1" y1=".9" x2=".85" y2=".1">
+          <stop stopColor="#334c58" />
+          <stop offset=".3" stopColor="#e9f4f4" />
+          <stop offset=".58" stopColor="#8ac4d5" />
+          <stop offset=".82" stopColor="#fbffff" />
+          <stop offset="1" stopColor="#687d89" />
+        </linearGradient>
+        <linearGradient id="demon-water-current" x1=".1" y1=".8" x2=".9" y2=".1">
+          <stop stopColor="#7ee7f5" stopOpacity=".08" />
+          <stop offset=".35" stopColor="#46c8e8" stopOpacity=".75" />
+          <stop offset=".72" stopColor="#b9f4ff" stopOpacity=".9" />
+          <stop offset="1" stopColor="#fff" stopOpacity="0" />
+        </linearGradient>
+        <pattern id="demon-cloth-weave" width="28" height="28" patternUnits="userSpaceOnUse">
+          <path d="M0 4H28M0 18H28M5 0V28M19 0V28" stroke="#d7e4c9" strokeOpacity=".09" strokeWidth="2" />
+          <path d="m0 11 28 3M11 0l3 28" stroke="#081d1a" strokeOpacity=".18" strokeWidth="1.5" />
+        </pattern>
+        <clipPath id="demon-cloth-left">
+          <path d="M0 0H792L760 58 730 101 742 151 690 205 681 251 638 300 651 350 598 403 584 447 544 502 557 551 500 606 491 652 448 705 466 755 448 800H0Z" />
+        </clipPath>
+        <clipPath id="demon-cloth-right">
+          <path d="M792 0H1000V800H448L466 755 448 705 491 652 500 606 557 551 544 502 584 447 598 403 651 350 638 300 681 251 690 205 742 151 730 101 760 58Z" />
+        </clipPath>
+        <filter id="demon-water-glow" x="-35%" y="-35%" width="170%" height="170%">
+          <feGaussianBlur stdDeviation="11" />
+        </filter>
+      </defs>
+      <rect className="demon-opening-light" width="1000" height="800" />
+      <g className="demon-cloth-panel demon-cloth-left" clipPath="url(#demon-cloth-left)">
+        <rect width="1000" height="800" fill="url(#demon-cloth-dye)" />
+        <rect width="1000" height="800" fill="url(#demon-cloth-weave)" />
+        <path className="demon-fabric-folds" d="M35 0 170 800M180 0 322 800M347 0 475 800M28 178c155 26 252 3 388-61M15 546c167-50 290-47 439 9" />
       </g>
-      <path className="demon-water-ribbon ribbon-one" d="M-50 625c145-245 256 104 423-105S675 202 1050 365" />
-      <path className="demon-water-ribbon ribbon-two" d="M-30 486c174-210 222 80 403-65s329-167 657-55" />
-      <path className="demon-flame-ribbon flame-one" d="M-40 608c114-210 173-32 292-188s204-246 361-184-78 147 40 170 245-122 399-202" />
-      <path className="demon-flame-ribbon flame-two" d="M-20 720c147-174 167-45 281-157s213-190 338-132 107 44 227-105" />
-      <path className="demon-slash" d="M178 724 833 91" />
-      <g className="demon-katana"><path d="m168 695 505-488 36 37-505 488z" /><path d="m168 695-69 58 101-26-32-32zm533-481 31-61 7 87z" /><path d="m211 653 42 44" /></g>
-      <g className="demon-sparks"><path d="m307 421 13 33 33 13-33 13-13 33-13-33-33-13 33-13z" /><path d="m692 270 9 23 23 9-23 9-9 23-9-23-23-9 23-9z" /></g>
-      <rect className={`demon-element demon-element-${variant}`} width="1000" height="800" />
+      <g className="demon-cloth-panel demon-cloth-right" clipPath="url(#demon-cloth-right)">
+        <rect width="1000" height="800" fill="url(#demon-cloth-dye)" />
+        <rect width="1000" height="800" fill="url(#demon-cloth-weave)" />
+        <path className="demon-fabric-folds" d="M642 0 780 800M812 0 922 800M1000 0 884 800M600 180c145 26 252 3 388-61M546 546c167-50 290-47 439 9" />
+      </g>
+      <g className="demon-water-current">
+        <path className="demon-water-aura" d="M-30 645C150 489 185 398 303 454s182 57 262-80 176-223 273-165 125 196 211 125" />
+        <path className="demon-water-body" d="M-30 645C150 489 185 398 303 454s182 57 262-80 176-223 273-165 125 196 211 125" />
+        <path className="demon-water-foam" d="M-30 645C150 489 185 398 303 454s182 57 262-80 176-223 273-165 125 196 211 125" />
+        <path className="demon-water-spray" d="m286 430-42-49m92 69 14-65m161 2 50-52m95-151 42-46m194 190 44-28" />
+      </g>
+      <path className="demon-cut-flash" d="M792 0 760 58 730 101 742 151 690 205 681 251 638 300 651 350 598 403 584 447 544 502 557 551 500 606 491 652 448 705 466 755 448 800" />
+      <g className="demon-katana-flight">
+        <path className="demon-katana-shadow" d="m161 757 31-71 492-571 60-50-22 75-492 572z" />
+        <path className="demon-katana-blade" d="m192 686 492-571 60-50-22 75-492 571z" />
+        <path className="demon-katana-edge" d="m214 674 474-552" />
+        <path className="demon-katana-spine" d="m242 685 476-551" />
+        <path className="demon-tsuba" d="m185 665 52 45-30 35-52-45z" />
+        <path className="demon-hilt" d="m160 757 31-71 52 45-31 71z" />
+        <path className="demon-hilt-wrap" d="m174 736 48 41m-36-69 48 42m-36-69 48 42" />
+        <circle className="demon-pommel" cx="164" cy="759" r="13" />
+      </g>
+      <g className="demon-cut-sparks">
+        <path d="m352 437 8 22 22 8-22 8-8 22-8-22-22-8 22-8z" />
+        <path d="m617 234 6 17 17 6-17 6-6 17-6-17-17-6 17-6z" />
+        <circle cx="494" cy="366" r="5" /><circle cx="689" cy="145" r="4" />
+      </g>
     </SceneSvg>
   ),
   aot: () => (
     <SceneSvg>
-      <g className="aot-wall">
-        <path d="M0 250h1000v570H0z" />
-        <path className="aot-bricks" d="M0 340h1000M0 470h1000M0 600h1000M0 730h1000M160 250v90m240-90v90m240-90v90m240-90v90M70 340v130m250-130v130m250-130v130m250-130v130m-640 130v130m260-130v130m260-130v130M160 600v130m240-130v130m240-130v130m240-130v130" />
-        <path className="aot-cracks" d="m496 252-23 102 51 59-76 75 55 69-94 70 42 101m34-476 78 81-46 78 73 66-29 82 60 93m-196-104-78-36-59 41m243-140 90-27" />
-        <path className="aot-crack-glow" d="m496 252-23 102 51 59-76 75 55 69-94 70 42 101m34-476 78 81-46 78 73 66-29 82 60 93" />
+      <defs>
+        <linearGradient id="aot-storm-sky" x1="0" y1="0" x2="0" y2="1">
+          <stop stopColor="#11121b" />
+          <stop offset=".58" stopColor="#44362f" />
+          <stop offset="1" stopColor="#17141a" />
+        </linearGradient>
+        <linearGradient id="aot-wall-depth" x1="0" y1="0" x2="1" y2=".2">
+          <stop stopColor="#33343a" />
+          <stop offset=".18" stopColor="#77736d" />
+          <stop offset=".5" stopColor="#514d4b" />
+          <stop offset=".84" stopColor="#847b70" />
+          <stop offset="1" stopColor="#282a31" />
+        </linearGradient>
+        <linearGradient id="aot-wall-crown" x1="0" y1="0" x2="0" y2="1">
+          <stop stopColor="#b2a596" />
+          <stop offset="1" stopColor="#514d4a" />
+        </linearGradient>
+        <linearGradient id="aot-fracture-light" x1="0" y1="0" x2="1" y2="1">
+          <stop stopColor="#fff4d8" />
+          <stop offset=".5" stopColor="#f4a35f" />
+          <stop offset="1" stopColor="#e45537" />
+        </linearGradient>
+        <pattern id="aot-stonework" width="220" height="148" patternUnits="userSpaceOnUse">
+          <rect width="220" height="148" fill="url(#aot-wall-depth)" />
+          <path d="M0 4H220M0 73H220M0 145H220M0 5 38 2l6 68H0m44 1 4-70 79 4-3 65m0 1 2-67 88-4 3 71M0 74l73 2-2 68m1-68 70-3 4 72m0-69 74-4" fill="none" stroke="#26282e" strokeOpacity=".78" strokeWidth="5" />
+          <path d="M7 11 34 8m28 7 47-5m30 7 50-5M8 83l38-5m44 9 27-4m26 6 59-9M9 132l47-5m35 8 45-6m33 7 37-6" fill="none" stroke="#ded0bb" strokeOpacity=".17" strokeWidth="3" />
+          <path d="m22 37 18-9m73 24 16-10m53-18 17 10m-155 67 19-9m91 37 20-12m27-69 15-6" fill="none" stroke="#191d23" strokeOpacity=".38" strokeWidth="2" />
+        </pattern>
+        <filter id="aot-dust-volume" x="-35%" y="-35%" width="170%" height="170%">
+          <feGaussianBlur stdDeviation="17" />
+        </filter>
+      </defs>
+      <g className="aot-environment">
+        <rect width="1000" height="800" fill="url(#aot-storm-sky)" />
+        <path className="aot-storm-clouds" d="M-50 214c100-97 185-48 257-108 81-67 175-34 229 9 82-57 167-41 231 17 86-21 177 1 268 78v154H-50z" />
+        <path className="aot-cityline" d="m0 480 78-64 51 46 69-86 83 92 92-111 58 74 75-71 87 95 76-113 92 96 62-71 97 91 89-62 55 49v180H0z" />
+        <path className="aot-distant-light" d="M-40 548c204-96 390-90 578-8s336 68 506-20" />
       </g>
-      <g className="aot-fragments">
-        <path className="aot-fragment fragment-one" d="m372 355 86-34 39 70-85 53z" />
-        <path className="aot-fragment fragment-two" d="m555 390 88-32 55 74-83 54z" />
-        <path className="aot-fragment fragment-three" d="m421 530 80-26 43 66-80 51z" />
-        <path className="aot-fragment fragment-four" d="m606 548 75-38 50 62-78 48z" />
-        <path className="aot-fragment fragment-five" d="m305 465 50-26 38 48-49 42z" />
+      <g className="aot-wall-structure">
+        <path className="aot-wall-shadow" d="m-40 256 1050-96v680H-40z" />
+        <path className="aot-wall-side" d="m-40 256 104-42v626H-40z" />
+        <path className="aot-wall-face" d="m54 214 956-54v680H54z" />
+        <path className="aot-wall-top" d="m-40 256 104-42 956-54-87 55z" />
+        <path className="aot-wall-wear" d="M70 324c90-16 128-7 196-24m86 9 88-8m159-27 79-2m-549 175 114-11m247 5 131-9m-297 211 93-13m277 9 90-14m-597 101 60-10m445-444 77-6" />
+        <g className="aot-crack-stage aot-crack-stage-one">
+          <path d="m490 236-28 100 48 46-76 72 49 58-62 72" />
+          <path d="m510 414 77-66-14-61 62-49 25-71" />
+          <path d="m456 454-83-33-46 47m218 44 92 31 51-39" />
+        </g>
+        <g className="aot-crack-stage aot-crack-stage-two">
+          <path d="m490 236-28 100 48 46-76 72 49 58-62 72 38 62-50 89 65 84" />
+          <path d="m510 414 77-66-14-61 62-49 25-71m-118 181 28 82-72 49 50 64-24 63 77 80" />
+          <path d="m456 454-83-33-46 47-70-12m228 108-98 8-47 60m329-147 92 31 51-39 79 17" />
+        </g>
+        <path className="aot-crack-heat" d="m490 236-28 100 48 46-76 72 49 58-62 72 38 62-50 89 65 84m36-405 77-66-14-61 62-49 25-71m-135 337 28 82-72 49 50 64-24 63 77 80" />
+        <g className="aot-wall-break">
+          <path d="m420 371 74-44 42 86-74 48z" />
+          <path d="m530 395 85-54 44 87-78 52z" />
+          <path d="m378 493 88-53 53 89-94 47z" />
+          <path d="m521 513 92-35 42 87-86 53z" />
+          <path d="m414 621 92-57 46 81-85 56z" />
+          <path d="m578 632 72-40 46 70-71 48z" />
+        </g>
       </g>
-      <g className="aot-dust"><circle cx="274" cy="450" r="16" /><circle cx="710" cy="408" r="12" /><circle cx="355" cy="630" r="18" /><circle cx="690" cy="674" r="10" /><circle cx="554" cy="294" r="9" /></g>
+      <g className="aot-flying-debris">
+        <g className="aot-rock rock-one"><path d="m440 353 35-24 48 19-11 60-44 6z" /><path d="m440 353 28 61-44 23 10-54z" /></g>
+        <g className="aot-rock rock-two"><path d="m566 365 47-31 31 22-5 50-49 9z" /><path d="m566 365 24 50-39 27 3-43z" /></g>
+        <g className="aot-rock rock-three"><path d="m384 492 42-31 54 28-8 49-58 13z" /><path d="m384 492 30 59-45 21 3-49z" /></g>
+        <g className="aot-rock rock-four"><path d="m552 516 47-39 49 27-9 54-57 16z" /><path d="m552 516 30 58-43 27 5-51z" /></g>
+        <g className="aot-rock rock-five"><path d="m465 647 43-34 54 29-8 55-62 15z" /><path d="m465 647 24 63-45 25 4-53z" /></g>
+        <g className="aot-rock rock-six"><path d="m633 622 38-29 48 25-6 44-51 19z" /><path d="m633 622 29 59-43 21 3-49z" /></g>
+      </g>
+      <g className="aot-dust-clouds">
+        <ellipse cx="474" cy="496" rx="184" ry="36" />
+        <ellipse cx="570" cy="544" rx="223" ry="44" />
+        <ellipse cx="390" cy="591" rx="165" ry="31" />
+        <ellipse cx="647" cy="450" rx="149" ry="29" />
+      </g>
+      <path className="aot-breach-flash" d="m500 190 17 191 119-76-96 137 185-1-186 47 131 111-156-78-14 186-31-184-128 130 91-157-185 20 179-66-139-111 164 76z" />
     </SceneSvg>
   ),
   "warm-greige": () => (
@@ -288,15 +508,15 @@ const scenes: Record<string, (variant: ThemeCinematicSceneProps["variant"]) => R
   ),
 };
 
-export default function ThemeCinematicScene({ themeId, variant }: ThemeCinematicSceneProps) {
+export default function ThemeCinematicScene({ themeId }: ThemeCinematicSceneProps) {
   const renderScene = scenes[themeId];
   if (!renderScene) {
     throw new Error(`Missing cinematic scene for theme "${themeId}".`);
   }
 
   return (
-    <div className={`theme-cinematic-scene scene-${themeId}`} data-scene={themeId} data-variant={variant} aria-hidden="true">
-      {renderScene(variant)}
+    <div className={`theme-cinematic-scene scene-${themeId}`} data-scene={themeId} aria-hidden="true">
+      {renderScene()}
     </div>
   );
 }

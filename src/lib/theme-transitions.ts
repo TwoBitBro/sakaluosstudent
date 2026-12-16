@@ -1,13 +1,6 @@
 import type { ThemeOption } from "./themes";
 
 export type ThemeParticleEffect = "petals" | "leaves" | "snow" | "stars" | "burst" | "hearts";
-export type ThemeSoundEffect = {
-  kind: "chime" | "impact" | "pulse" | "slash" | "sweep" | "texture" | "water" | "wind";
-  startHz: number;
-  endHz: number;
-  durationMs: number;
-  overtoneHz?: number;
-};
 
 export type ThemeTransitionFrame = Keyframe & {
   clipPath?: string;
@@ -24,23 +17,16 @@ export type ThemeTransitionConfig = {
   transitionStyle: "signature" | "peel";
   mobileAnimationVariant: string;
   particleEffect?: ThemeParticleEffect;
-  particleCount: number;
-  mobileParticleCount: number;
-  soundEffect: ThemeSoundEffect;
-  layers: readonly ("theme-veil" | "cinematic-scene" | "particles" | "theme-reveal")[];
-  cameraMovement: boolean;
   pointerOrigin?: boolean;
   frames: readonly ThemeTransitionFrame[];
   mobileFrames: readonly ThemeTransitionFrame[];
 };
 
 export type ThemeTransitionOrigin = { x: number; y: number };
-export type ThemeTransitionMode = "activate" | "preview" | "preview-return";
 export type ThemeTransitionRequest = {
   token: number;
   fromTheme: ThemeOption;
   toTheme: ThemeOption;
-  mode: ThemeTransitionMode;
   origin?: ThemeTransitionOrigin;
 };
 
@@ -50,11 +36,6 @@ type MotionSpec = Omit<
   | "sceneId"
   | "primaryColor"
   | "secondaryColor"
-  | "particleCount"
-  | "mobileParticleCount"
-  | "soundEffect"
-  | "layers"
-  | "cameraMovement"
 >;
 
 const frames = (
@@ -403,63 +384,16 @@ const motionSpecs: Record<string, MotionSpec> = {
   },
 };
 
-const soundEffects: Record<string, ThemeSoundEffect> = {
-  purple: { kind: "chime", startHz: 620, endHz: 980, durationMs: 850, overtoneHz: 1240 },
-  midnight: { kind: "impact", startHz: 150, endHz: 48, durationMs: 1100, overtoneHz: 660 },
-  emerald: { kind: "sweep", startHz: 260, endHz: 720, durationMs: 1100, overtoneHz: 1080 },
-  amoled: { kind: "pulse", startHz: 180, endHz: 54, durationMs: 1000, overtoneHz: 880 },
-  sunset: { kind: "sweep", startHz: 540, endHz: 180, durationMs: 950, overtoneHz: 360 },
-  sakura: { kind: "wind", startHz: 420, endHz: 680, durationMs: 1050, overtoneHz: 920 },
-  lavender: { kind: "chime", startHz: 720, endHz: 1080, durationMs: 1000, overtoneHz: 1440 },
-  sunshine: { kind: "chime", startHz: 392, endHz: 784, durationMs: 1050, overtoneHz: 1176 },
-  ocean: { kind: "water", startHz: 300, endHz: 560, durationMs: 1200, overtoneHz: 840 },
-  mint: { kind: "sweep", startHz: 320, endHz: 760, durationMs: 1050, overtoneHz: 1140 },
-  peach: { kind: "chime", startHz: 440, endHz: 880, durationMs: 950, overtoneHz: 1320 },
-  rosegold: { kind: "texture", startHz: 520, endHz: 260, durationMs: 900, overtoneHz: 1040 },
-  light: { kind: "chime", startHz: 880, endHz: 1320, durationMs: 900, overtoneHz: 1760 },
-  army: { kind: "impact", startHz: 880, endHz: 120, durationMs: 1400, overtoneHz: 1040 },
-  "army-love-yourself": { kind: "pulse", startHz: 360, endHz: 720, durationMs: 1200, overtoneHz: 1080 },
-  "army-map-soul": { kind: "sweep", startHz: 180, endHz: 880, durationMs: 1650, overtoneHz: 1320 },
-  "army-spring-day": { kind: "wind", startHz: 640, endHz: 350, durationMs: 1500, overtoneHz: 980 },
-  "army-dynamite": { kind: "pulse", startHz: 260, endHz: 880, durationMs: 1350, overtoneHz: 1170 },
-  "demon-slayer-tanjiro": { kind: "slash", startHz: 760, endHz: 170, durationMs: 1350, overtoneHz: 1140 },
-  aot: { kind: "impact", startHz: 120, endHz: 42, durationMs: 1650, overtoneHz: 520 },
-  "warm-greige": { kind: "texture", startHz: 340, endHz: 250, durationMs: 1000, overtoneHz: 680 },
-  "steel-grey": { kind: "texture", startHz: 480, endHz: 160, durationMs: 1050, overtoneHz: 960 },
-  "sage-grey": { kind: "wind", startHz: 240, endHz: 520, durationMs: 1250, overtoneHz: 780 },
-  "mauve-grey": { kind: "sweep", startHz: 500, endHz: 340, durationMs: 1000, overtoneHz: 750 },
-  "concrete-grey": { kind: "impact", startHz: 190, endHz: 68, durationMs: 1150, overtoneHz: 570 },
-};
-
-const cameraMovementThemes = new Set([
-  "midnight", "ocean", "army-map-soul", "army-dynamite", "demon-slayer-tanjiro", "aot",
-]);
-
 export function createThemeTransitionConfig(theme: ThemeOption): ThemeTransitionConfig {
   const motion = motionSpecs[theme.id];
   if (!motion) {
     throw new Error(`Missing theme transition configuration for "${theme.id}".`);
   }
-  const soundEffect = soundEffects[theme.id];
-  if (!soundEffect) {
-    throw new Error(`Missing theme transition sound for "${theme.id}".`);
-  }
-
   return {
     ...motion,
     themeId: theme.id,
     sceneId: theme.id,
     primaryColor: theme.colors.accent,
     secondaryColor: theme.colors.secondary,
-    particleCount: motion.particleEffect ? 16 : 0,
-    mobileParticleCount: motion.particleEffect ? 6 : 0,
-    soundEffect,
-    layers: [
-      "theme-veil",
-      "cinematic-scene",
-      ...(motion.particleEffect ? ["particles" as const] : []),
-      "theme-reveal",
-    ],
-    cameraMovement: cameraMovementThemes.has(theme.id),
   };
 }

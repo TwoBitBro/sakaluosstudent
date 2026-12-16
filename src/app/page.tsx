@@ -14,10 +14,8 @@ import DocumentLibrary, { type LibraryItem } from "@/components/DocumentLibrary"
 import Timetable from "@/components/Timetable";
 import { readAPIResponse } from "@/lib/api-client";
 import { hasBtsThemeStickers } from "@/lib/bts-theme-stickers";
-import { themes, type ThemeCategory, type ThemeOption } from "@/lib/themes";
+import { themes, type ThemeCategory } from "@/lib/themes";
 import {
-  createThemeTransitionConfig,
-  type ThemeTransitionMode,
   type ThemeTransitionOrigin,
   type ThemeTransitionRequest,
 } from "@/lib/theme-transitions";
@@ -25,7 +23,6 @@ import { exportBackup, inspectBackup, restoreBackup } from "@/lib/storage/backup
 import { clearAllLocalData, initializeLocalStorage } from "@/lib/storage/storageManager";
 import { listRecords, putRecord, replaceRecords, type StoredRecord } from "@/lib/storage/storageService";
 import { describeTaskDeadline } from "@/lib/task-deadlines";
-import { playThemeTransitionSound, type StopThemeTransitionSound } from "@/lib/theme-transition-sounds";
 
 type Task = { id: string; title: string; subject: string; dueDate: string | null; priority: string; completed: boolean; [key: string]: unknown };
 type Flashcard = { id: string; q: string; a: string; dueAt: number; interval: number; [key: string]: unknown };
@@ -150,20 +147,10 @@ export default function Home() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [theme, setTheme] = useState("purple");
   const activeThemeRef = useRef(theme);
-  const [savedThemeId, setSavedThemeId] = useState("purple");
-  const [previewThemeId, setPreviewThemeId] = useState<string | null>(null);
+  const [selectedThemeId, setSelectedThemeId] = useState("purple");
   const [themeTransition, setThemeTransition] = useState<ThemeTransitionRequest | null>(null);
   const themeTransitionRef = useRef<ThemeTransitionRequest | null>(null);
   const transitionTokenRef = useRef(0);
-  const previewOriginRef = useRef<ThemeOption | null>(null);
-  const previewReturnTimerRef = useRef<number | null>(null);
-  const themeSoundStopRef = useRef<StopThemeTransitionSound | null>(null);
-  const [themeSoundEnabled, setThemeSoundEnabled] = useState(false);
-  const themeSoundEnabledRef = useRef(false);
-  useEffect(() => () => {
-    if (previewReturnTimerRef.current !== null) window.clearTimeout(previewReturnTimerRef.current);
-    themeSoundStopRef.current?.();
-  }, []);
   const [themeCategory, setThemeCategory] = useState<ThemeCategory>("dark");
   const [localStateLoaded, setLocalStateLoaded] = useState(false);
   const [clockNow, setClockNow] = useState(0);
@@ -210,13 +197,10 @@ export default function Home() {
       const savedTheme = themes.find((item) => item.id === saved);
       if (savedTheme) {
         activeThemeRef.current = savedTheme.id;
-        setSavedThemeId(savedTheme.id);
+        setSelectedThemeId(savedTheme.id);
         setTheme(savedTheme.id);
         setThemeCategory(savedTheme.category);
       }
-      const soundEnabled = localStorage.getItem("student-os-theme-sound") === "on";
-      themeSoundEnabledRef.current = soundEnabled;
-      setThemeSoundEnabled(soundEnabled);
     }, 0);
     const installHandler = (event: Event) => { event.preventDefault(); setInstallPrompt(event); };
     window.addEventListener("beforeinstallprompt", installHandler);
@@ -311,20 +295,9 @@ export default function Home() {
     setView("Profile and Settings");
     window.setTimeout(() => document.getElementById("theme-studio")?.scrollIntoView({ behavior: "smooth", block: "start" }), 0);
   };
-  const stopThemeTransitionSound = () => {
-    themeSoundStopRef.current?.();
-    themeSoundStopRef.current = null;
-  };
-  const cancelPreviewReturn = () => {
-    if (previewReturnTimerRef.current !== null) {
-      window.clearTimeout(previewReturnTimerRef.current);
-      previewReturnTimerRef.current = null;
-    }
-  };
-  const startThemeTransition = (
+  const selectTheme = (
     nextThemeId: string,
     origin: ThemeTransitionOrigin | undefined,
-    mode: ThemeTransitionMode,
   ) => {
     const nextTheme = themes.find((item) => item.id === nextThemeId);
     if (!nextTheme) {
@@ -333,120 +306,27 @@ export default function Home() {
     }
 
     const fromTheme = themes.find((item) => item.id === activeThemeRef.current) || themes[0];
-    cancelPreviewReturn();
-    stopThemeTransitionSound();
-
-    if (mode === "activate") {
-      previewOriginRef.current = null;
-      setPreviewThemeId(null);
-      setSavedThemeId(nextTheme.id);
-      localStorage.setItem("student-os-theme", nextTheme.id);
-    } else if (mode === "preview") {
-      if (!previewOriginRef.current) {
-        previewOriginRef.current = themes.find((item) => item.id === savedThemeId) || fromTheme;
-      }
-      setPreviewThemeId(nextTheme.id);
-    } else {
-      setPreviewThemeId(null);
-    }
-
     activeThemeRef.current = nextTheme.id;
     setTheme(nextTheme.id);
+    setSelectedThemeId(nextTheme.id);
     setThemeCategory(nextTheme.category);
-
-    if (mode === "activate" && fromTheme.id === nextTheme.id) {
-      themeTransitionRef.current = null;
-      setThemeTransition(null);
-      return;
-    }
-
-    if (mode === "preview-return" && fromTheme.id === nextTheme.id) {
-      previewOriginRef.current = null;
-      themeTransitionRef.current = null;
-      setThemeTransition(null);
-      return;
-    }
 
     const request: ThemeTransitionRequest = {
       token: ++transitionTokenRef.current,
       fromTheme,
       toTheme: nextTheme,
-      mode,
       origin,
     };
     themeTransitionRef.current = request;
     setThemeTransition(request);
-
-    if (themeSoundEnabledRef.current) {
-      const { soundEffect } = createThemeTransitionConfig(nextTheme);
-      themeSoundStopRef.current = playThemeTransitionSound(soundEffect, () => {
-        setStatus("Transition sound is unavailable in this browser; the visual animation will continue.");
-      });
-    }
-  };
-  const activateTheme = (nextThemeId: string, origin?: ThemeTransitionOrigin) => {
-    startThemeTransition(nextThemeId, origin, "activate");
-  };
-  const previewTheme = (nextThemeId: string, origin?: ThemeTransitionOrigin) => {
-    startThemeTransition(nextThemeId, origin, "preview");
-  };
-  const changeThemeSound = (enabled: boolean) => {
-    themeSoundEnabledRef.current = enabled;
-    setThemeSoundEnabled(enabled);
-    localStorage.setItem("student-os-theme-sound", enabled ? "on" : "off");
-    if (!enabled) stopThemeTransitionSound();
   };
   const completeThemeTransition = useCallback((token: number) => {
     const current = themeTransitionRef.current;
     if (!current || current.token !== token) return;
 
-    themeSoundStopRef.current?.();
-    themeSoundStopRef.current = null;
+    localStorage.setItem("student-os-theme", current.toTheme.id);
     themeTransitionRef.current = null;
     setThemeTransition(null);
-
-    if (current.mode === "preview") {
-      const originalTheme = previewOriginRef.current;
-      if (!originalTheme) {
-        setPreviewThemeId(null);
-        return;
-      }
-      previewReturnTimerRef.current = window.setTimeout(() => {
-        previewReturnTimerRef.current = null;
-        if (previewOriginRef.current?.id !== originalTheme.id) return;
-
-        const previewedTheme = themes.find((item) => item.id === activeThemeRef.current) || themes[0];
-        setPreviewThemeId(null);
-        if (previewedTheme.id === originalTheme.id) {
-          previewOriginRef.current = null;
-          return;
-        }
-
-        activeThemeRef.current = originalTheme.id;
-        setTheme(originalTheme.id);
-        setThemeCategory(originalTheme.category);
-        const returnRequest: ThemeTransitionRequest = {
-          token: ++transitionTokenRef.current,
-          fromTheme: previewedTheme,
-          toTheme: originalTheme,
-          mode: "preview-return",
-        };
-        themeTransitionRef.current = returnRequest;
-        setThemeTransition(returnRequest);
-        if (themeSoundEnabledRef.current) {
-          const { soundEffect } = createThemeTransitionConfig(originalTheme);
-          themeSoundStopRef.current = playThemeTransitionSound(soundEffect, () => {
-            setStatus("Transition sound is unavailable in this browser; the visual animation will continue.");
-          });
-        }
-      }, 1100);
-      return;
-    }
-
-    if (current.mode === "preview-return") {
-      previewOriginRef.current = null;
-      setPreviewThemeId(null);
-    }
   }, []);
 
   async function addTask(event: FormEvent) {
@@ -874,14 +754,10 @@ export default function Home() {
                 </div>
                 <ThemeStudio
                   themes={themes}
-                  selectedId={savedThemeId}
-                  previewingId={previewThemeId}
+                  selectedId={selectedThemeId}
                   category={themeCategory}
-                  soundEnabled={themeSoundEnabled}
                   onCategoryChange={setThemeCategory}
-                  onSoundChange={changeThemeSound}
-                  onActivate={activateTheme}
-                  onPreview={previewTheme}
+                  onSelect={selectTheme}
                 />
                 <AotThemeStickers themeId={theme} placement="theme-eren"/>
                 <div className="settings-row danger-row">
@@ -907,7 +783,6 @@ export default function Home() {
         key={themeTransition.token}
         transition={themeTransition}
         onComplete={completeThemeTransition}
-        onSkip={completeThemeTransition}
       />
     )}
   </div>;
