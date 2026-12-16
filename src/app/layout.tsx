@@ -4,12 +4,44 @@ import AppSplashVideo from "@/components/AppSplashVideo";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Student OS — One platform. Every student’s academic life.",
-  description: "A calm academic workspace to plan your study, focus, and learn with AI.",
+  metadataBase: new URL("https://sakaluosstudent.vercel.app"),
+  title: {
+    default: "Student OS — One platform. Every student’s academic life.",
+    template: "%s | Student OS",
+  },
+  description: "Plan your study, find your focus, and learn with AI in a calm, private academic workspace.",
   applicationName: "Student OS",
   manifest: "/manifest.webmanifest",
   appleWebApp: { capable: true, title: "Student OS", statusBarStyle: "black-translucent" },
-  icons: { icon: "/icon.svg", apple: "/icon.svg" },
+  alternates: { canonical: "/" },
+  robots: { index: true, follow: true },
+  openGraph: {
+    type: "website",
+    locale: "en_US",
+    url: "/",
+    siteName: "Student OS",
+    title: "Student OS — One platform. Every student’s academic life.",
+    description: "Plan your study, find your focus, and learn with AI in a calm, private academic workspace.",
+    images: [{
+      url: "/opengraph-image",
+      width: 1200,
+      height: 630,
+      alt: "Student OS, your calm academic workspace",
+    }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Student OS — One platform. Every student’s academic life.",
+    description: "Plan your study, find your focus, and learn with AI in a calm, private academic workspace.",
+    images: ["/opengraph-image"],
+  },
+  icons: {
+    icon: [
+      { url: "/icon.svg", type: "image/svg+xml" },
+      { url: "/favicon.ico" },
+    ],
+    apple: [{ url: "/apple-icon" }],
+  },
 };
 
 export const viewport: Viewport = {

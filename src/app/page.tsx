@@ -19,6 +19,7 @@ import type { ThemeTransitionOrigin, ThemeTransitionRequest } from "@/lib/theme-
 import { exportBackup, inspectBackup, restoreBackup } from "@/lib/storage/backupService";
 import { clearAllLocalData, initializeLocalStorage } from "@/lib/storage/storageManager";
 import { listRecords, putRecord, replaceRecords, type StoredRecord } from "@/lib/storage/storageService";
+import { describeTaskDeadline } from "@/lib/task-deadlines";
 
 type Task = { id: string; title: string; subject: string; dueDate: string | null; priority: string; completed: boolean; [key: string]: unknown };
 type Flashcard = { id: string; q: string; a: string; dueAt: number; interval: number; [key: string]: unknown };
@@ -47,6 +48,29 @@ const nav: { title: View; icon: string; group: string }[] = [
   { title: "Notifications", icon: "bell", group: "MORE" },
   { title: "Profile and Settings", icon: "settings", group: "MORE" },
 ];
+
+const pageDescriptions: Record<View, string> = {
+  Dashboard: "Your private Student OS dashboard for planning study, finding focus, and learning with AI.",
+  "AI Study Companion": "Get thoughtful AI study support grounded in the page, notes, or question you share.",
+  "AI Personal Tutor": "Work through difficult ideas step by step with your private AI study companion.",
+  "Study Planner": "Organize classes and study sessions into a clear weekly timetable.",
+  "To-do List": "Track study tasks, priorities, and clear deadline reminders in your private workspace.",
+  "Focus Mode": "Set a focus session, take a planned break, and keep your study time on track.",
+  "AI Question Generator": "Create practice questions from the study material you choose to share.",
+  "AI Summarizer": "Turn a chapter or study document into focused revision notes with AI.",
+  "Ask My Notes": "Ask questions about your notes and study documents in a private workspace.",
+  "Smart Flashcards": "Create and review flashcards with a simple spaced-review schedule.",
+  "Exam Mode": "Practice with questions based on the study material you provide.",
+  "Syllabus Tracker": "Keep study tasks and saved materials organized as you work through your syllabus.",
+  "Performance Analytics": "Review the focus sessions and task progress you have logged on this device.",
+  "Scholarship Finder": "Review scholarship matches using information processed locally in your browser.",
+  "AI Doubt Solver": "Get a step-by-step explanation for the part of a study problem where you are stuck.",
+  "Revision Centre": "Prepare for revision with questions based on the material you share.",
+  "Student Community": "Explore the Student OS workspace and its study tools.",
+  "Document Library": "Browse and manage notes and study materials saved on this device.",
+  Notifications: "Review Student OS status messages and keep your workspace up to date.",
+  "Profile and Settings": "Manage your private device workspace, backups, and Student OS themes.",
+};
 
 function Icon({ name, size = 18 }: { name: string; size?: number }) {
   const paths: Record<string, React.ReactNode> = {
@@ -88,6 +112,29 @@ const featureFor: Partial<Record<View, string>> = {
   "Ask My Notes": "notes", "AI Doubt Solver": "doubt", "AI Study Companion": "tutor",
   "Scholarship Finder": undefined,
 };
+
+function TaskDeadline({
+  dueDate,
+  subject,
+  important = false,
+}: {
+  dueDate: string | null;
+  subject: string;
+  important?: boolean;
+}) {
+  const deadline = describeTaskDeadline(dueDate);
+
+  return (
+    <small className="task-deadline">
+      {subject}
+      <span className="deadline-status-separator" aria-hidden="true"> · </span>
+      <span className={`deadline-status ${deadline.status}`}>
+        {important && <><b>Important</b> · </>}
+        {deadline.label}
+      </span>
+    </small>
+  );
+}
 
 export default function Home() {
   const [view, setView] = useState<View>("Dashboard");
@@ -432,6 +479,23 @@ export default function Home() {
   const isArmyTheme = theme.startsWith("army");
   const hasBtsStickers = hasBtsThemeStickers(theme);
 
+  useEffect(() => {
+    const title = view === "Dashboard" ? "Student OS — One platform. Every student’s academic life." : `${view} | Student OS`;
+    const description = pageDescriptions[view];
+    document.title = title;
+    for (const [selector, content] of [
+      ['meta[name="description"]', description],
+      ['meta[property="og:title"]', title],
+      ['meta[property="og:description"]', description],
+      ['meta[name="twitter:title"]', title],
+      ['meta[name="twitter:description"]', description],
+    ]) {
+      document.querySelector(selector)?.setAttribute("content", content);
+    }
+    document.querySelector('meta[name="theme-color"]')
+      ?.setAttribute("content", activeTheme.colors.background);
+  }, [activeTheme.colors.background, view]);
+
   const feature = featureFor[view] || (view === "Exam Mode" ? "questions" : view === "Revision Centre" ? "questions" : "tutor");
   const aiTitle: Record<string, string> = { tutor: "Your personal tutor", explain: "Explain this material", summarize: "A clearer set of notes", questions: "Practice that sticks", notes: "Answers from your notes", doubt: "Let’s solve this together" };
   const aiDesc: Record<string, string> = { tutor: "Ask anything. We’ll take it one step at a time.", explain: "Upload a page, diagram or worksheet to unpack it together.", summarize: "Turn a dense chapter into focused revision notes.", questions: "Build a practice set from your class material.", notes: "Ask a question and get a grounded answer from the document you share.", doubt: "Show us where you got stuck. We’ll work through it together." };
@@ -478,8 +542,54 @@ export default function Home() {
             {isArmyTheme && <div className="army-welcome-mark" aria-hidden="true"><span>♡</span><span className="army-member-dots">{Array.from({ length: 7 }, (_, index) => <i key={index}/>)}</span><span>✦ 7 ✦ ♡</span></div>}
           </section>
           <div className="stats-grid"><article className="stat-card"><div className="stat-label">TASKS COMPLETED <span className="stat-icon violet"><Icon name="check" size={17}/></span></div><div className="stat-number">{completeCount}<small>/{tasks.length}</small></div><div className="stat-foot"><div className="mini-track"><i style={{ width: `${progress}%` }}/></div><span>{tasks.length ? `${progress}% done` : "Add your first task"}</span></div></article><article className="stat-card"><div className="stat-label">FOCUS THIS WEEK <span className="stat-icon blue"><Icon name="timer" size={17}/></span></div><div className="stat-number">{Math.floor(focusTotal / 60)}<small>h</small> {focusTotal % 60}<small>m</small></div><div className="stat-foot"><span>Tracked on this device</span></div></article><article className="stat-card"><div className="stat-label">SAVED MATERIALS <span className="stat-icon teal"><Icon name="folder" size={17}/></span></div><div className="stat-number">{items.length}<small> items</small></div><div className="stat-foot"><button className="text-button" onClick={() => setView("Document Library")}>Open library <Icon name="arrow" size={13}/></button></div></article><article className="stat-card"><div className="stat-label">DAILY AI CREDITS <span className="stat-icon pink"><Icon name="spark" size={17}/></span></div><div className="stat-number">{aiRemaining}<small>/{aiLimit}</small></div><div className="stat-foot"><span>Available to explore</span></div></article></div>
-          <div className="dashboard-grid"><section className="surface schedule-card"><div className="section-head"><div><div className="section-kicker">YOUR PLAN</div><h3>On your list <span className="count-pill">{tasks.filter((task) => !task.completed).length}</span></h3></div><button className="subtle-button" onClick={() => setView("To-do List")}>View all <Icon name="arrow" size={14}/></button></div>{upcomingTasks.length ? <div className="task-preview-list">{upcomingTasks.map((task) => <button key={task.id} className="task-preview" onClick={() => setView("To-do List")}><span className="unchecked-circle"/><span className="task-preview-copy"><b>{task.title}</b><small>{task.subject}{task.dueDate ? ` · ${new Date(`${task.dueDate}T00:00:00`).toLocaleDateString("en", { month: "short", day: "numeric" })}` : " · No deadline"}</small></span><span className={`priority-dot p-${task.priority.toLowerCase()}`}/></button>)}</div> : <div className="empty-state"><span className="empty-icon"><Icon name="calendar" size={21}/></span><b>Nothing on the list yet</b><span>Add a task to give your day a little structure.</span><button className="subtle-button" onClick={() => setView("Study Planner")}>Make a plan <Icon name="arrow" size={14}/></button></div>}</section>
-            <section className="surface weekly-card"><div className="section-head"><div><div className="section-kicker">A LITTLE AT A TIME</div><h3>Your study rhythm</h3></div><span className="range-label">This week</span></div><div className="chart-area"><div className="chart-y"><span>{Math.ceil(chartMax/60)}h</span><span>{Math.round(chartMax/60*.75)}h</span><span>{Math.round(chartMax/60*.5)}h</span><span>{Math.round(chartMax/60*.25)}h</span><span>0</span></div><div className="chart-bars"><div className="grid-line one"/><div className="grid-line two"/><div className="grid-line three"/>{weekActivity.map((day)=><div className="bar-day" key={day.key} title={`${day.minutes} focus minutes`}><div className="bar-pair"><i style={{height:`${day.minutes ? Math.max(3,day.minutes/chartMax*100) : 0}%`}}/></div><span>{day.label}</span></div>)}{!focusTotal&&<span className="chart-empty-note">Your focus sessions will show up here</span>}</div></div><div className="chart-legend"><span><i className="legend-a"/> Focus time</span><small>Based on sessions on this device</small></div></section>
+          <div className="dashboard-grid">
+            <section className="surface schedule-card">
+              <div className="section-head">
+                <div>
+                  <div className="section-kicker">YOUR PLAN</div>
+                  <h3>On your list <span className="count-pill">{tasks.filter((task) => !task.completed).length}</span></h3>
+                </div>
+                <button className="subtle-button" onClick={() => setView("To-do List")}>View all <Icon name="arrow" size={14}/></button>
+              </div>
+              {upcomingTasks.length ? (
+                <div className="task-preview-list">
+                  {upcomingTasks.map((task) => (
+                    <button key={task.id} className="task-preview" onClick={() => setView("To-do List")}>
+                      <span className="unchecked-circle"/>
+                      <span className="task-preview-copy">
+                        <b>{task.title}</b>
+                        <TaskDeadline dueDate={task.dueDate} subject={task.subject} important={task.priority === "High"}/>
+                      </span>
+                      <span className={`priority-dot p-${task.priority.toLowerCase()}`} aria-label={`${task.priority} priority`}/>
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                <div className="empty-state">
+                  <span className="empty-icon"><Icon name="calendar" size={21}/></span>
+                  <b>Nothing on the list yet</b>
+                  <span>Add a task to give your day a little structure.</span>
+                  <button className="subtle-button" onClick={() => setView("Study Planner")}>Make a plan <Icon name="arrow" size={14}/></button>
+                </div>
+              )}
+            </section>
+            <section className="surface weekly-card">
+              <div className="section-head">
+                <div><div className="section-kicker">A LITTLE AT A TIME</div><h3>Your study rhythm</h3></div>
+                <span className="range-label">This week</span>
+              </div>
+              <div className="chart-area">
+                <div className="chart-y">
+                  <span>{Math.ceil(chartMax/60)}h</span><span>{Math.round(chartMax/60*.75)}h</span><span>{Math.round(chartMax/60*.5)}h</span><span>{Math.round(chartMax/60*.25)}h</span><span>0</span>
+                </div>
+                <div className="chart-bars">
+                  <div className="grid-line one"/><div className="grid-line two"/><div className="grid-line three"/>
+                  {weekActivity.map((day)=><div className="bar-day" key={day.key} title={`${day.minutes} focus minutes`}><div className="bar-pair"><i style={{height:`${day.minutes ? Math.max(3,day.minutes/chartMax*100) : 0}%`}}/></div><span>{day.label}</span></div>)}
+                  {!focusTotal&&<span className="chart-empty-note">Your focus sessions will show up here</span>}
+                </div>
+              </div>
+              <div className="chart-legend"><span><i className="legend-a"/> Focus time</span><small>Based on sessions on this device</small></div>
+            </section>
           </div>
           <section className="quick-section"><div className="section-head"><div><div className="section-kicker">READY WHEN YOU ARE</div><h3>Pick up where you need</h3></div><span className="quick-subtitle">Simple tools for your next step</span></div><div className="quick-grid"><button onClick={() => openAI("tutor", "AI Personal Tutor")} className="quick-card"><span className="quick-icon qi-purple"><Icon name="spark"/></span><b>Ask your tutor</b><small>Work through a tricky idea</small><Icon name="arrow" size={15} /></button><button onClick={() => openAI("summarize", "AI Summarizer")} className="quick-card"><span className="quick-icon qi-blue"><Icon name="file"/></span><b>Summarize a PDF</b><small>Get the key ideas, faster</small><Icon name="arrow" size={15} /></button><button onClick={() => openAI("questions", "AI Question Generator")} className="quick-card"><span className="quick-icon qi-amber"><Icon name="brain"/></span><b>Generate questions</b><small>Practice with your material</small><Icon name="arrow" size={15} /></button><button onClick={() => openAI("notes", "Ask My Notes")} className="quick-card"><span className="quick-icon qi-teal"><Icon name="search"/></span><b>Ask your notes</b><small>Find a clear answer in a page</small><Icon name="arrow" size={15} /></button></div></section>
           {items.length > 0 && <section className="surface recent-card"><div className="section-head"><div><div className="section-kicker">PICK UP AGAIN</div><h3>Recently saved</h3></div><button className="subtle-button" onClick={() => setView("Document Library")}>Open library <Icon name="arrow" size={14}/></button></div><div className="recent-row">{items.slice(0,3).map((item) => <button key={item.id} className="recent-item" onClick={() => { setAiAnswer(item.content); setView("Document Library"); }}><span className="recent-file"><Icon name="file"/></span><span><b>{item.title}</b><small>{item.kind} · Saved notes</small></span><Icon name="arrow" size={15}/></button>)}</div></section>}
@@ -512,7 +622,62 @@ export default function Home() {
 
         {view === "Study Planner" && <Timetable/>}
 
-        {view === "To-do List" && <div className="page-content tool-page"><div className="page-heading tool-heading"><div><div className="eyebrow"><span className="live-dot"/> YOUR WEEK, IN VIEW</div><h1>A list that feels doable</h1><p>Keep the next step in sight. Your list stays private on this device.</p></div><span className="count-pill large-count">{tasks.filter((t)=>!t.completed).length} open</span></div><div className="planner-layout"><section className="surface task-manager"><div className="section-head"><div><div className="section-kicker">A FRESH START</div><h3>Add a study task</h3></div></div><form className="task-form" onSubmit={addTask}><label>What would you like to do?<input value={taskTitle} onChange={(e)=>setTaskTitle(e.target.value)} placeholder="e.g. Review biology chapter 3" required maxLength={180}/></label><div className="task-form-row"><label>Subject<input value={taskSubject} onChange={(e)=>setTaskSubject(e.target.value)} placeholder="e.g. Biology" maxLength={60}/></label><label>Due date<input type="date" value={taskDate} onChange={(e)=>setTaskDate(e.target.value)}/></label><label>Priority<select value={taskPriority} onChange={(e)=>setTaskPriority(e.target.value)}><option>Low</option><option>Medium</option><option>High</option></select></label></div>{taskError && <div className="inline-error">{taskError}</div>}<button className="primary-btn" type="submit"><Icon name="plus" size={16}/> Add to my plan</button></form></section><section className="surface all-tasks"><div className="section-head"><div><div className="section-kicker">YOUR TASKS</div><h3>In your plan</h3></div><span className="range-label">{completeCount} completed</span></div>{tasks.length ? <div className="full-task-list">{tasks.map((task)=><div key={task.id} className={`full-task ${task.completed?"done":""}`}><button className={`task-check ${task.completed?"checked":""}`} onClick={()=>toggleTask(task)} aria-label={task.completed?"Mark incomplete":"Complete task"}>{task.completed&&<Icon name="check" size={14}/>}</button><div className="full-task-copy"><b>{task.title}</b><small>{task.subject}{task.dueDate ? " · Due " + new Date(`${task.dueDate}T00:00:00`).toLocaleDateString("en",{month:"short",day:"numeric"}) : " · No due date"}</small></div><span className={`priority-label pr-${task.priority.toLowerCase()}`}>{task.priority}</span><button className="icon-btn task-delete" onClick={()=>removeTask(task.id)} aria-label="Delete task"><Icon name="trash" size={15}/></button></div>)}</div>:<div className="empty-state"><span className="empty-icon"><Icon name="check"/></span><b>Your plan is ready when you are</b><span>Add the first task above and it will show up here.</span></div>}</section></div></div>}
+        {view === "To-do List" && (
+          <div className="page-content tool-page">
+            <div className="page-heading tool-heading">
+              <div>
+                <div className="eyebrow"><span className="live-dot"/> YOUR WEEK, IN VIEW</div>
+                <h1>A list that feels doable</h1>
+                <p>Keep the next step in sight. Your list stays private on this device.</p>
+              </div>
+              <span className="count-pill large-count">{tasks.filter((t)=>!t.completed).length} open</span>
+            </div>
+            <div className="planner-layout">
+              <section className="surface task-manager">
+                <div className="section-head">
+                  <div><div className="section-kicker">A FRESH START</div><h3>Add a study task</h3></div>
+                </div>
+                <form className="task-form" onSubmit={addTask}>
+                  <label>What would you like to do?<input value={taskTitle} onChange={(e)=>setTaskTitle(e.target.value)} placeholder="e.g. Review biology chapter 3" required maxLength={180}/></label>
+                  <div className="task-form-row">
+                    <label>Subject<input value={taskSubject} onChange={(e)=>setTaskSubject(e.target.value)} placeholder="e.g. Biology" maxLength={60}/></label>
+                    <label>Due date<input type="date" value={taskDate} onChange={(e)=>setTaskDate(e.target.value)}/></label>
+                    <label>Priority<select value={taskPriority} onChange={(e)=>setTaskPriority(e.target.value)}><option>Low</option><option>Medium</option><option>High</option></select></label>
+                  </div>
+                  {taskError && <div className="inline-error">{taskError}</div>}
+                  <button className="primary-btn" type="submit"><Icon name="plus" size={16}/> Add to my plan</button>
+                </form>
+              </section>
+              <section className="surface all-tasks">
+                <div className="section-head">
+                  <div><div className="section-kicker">YOUR TASKS</div><h3>In your plan</h3></div>
+                  <span className="range-label">{completeCount} completed</span>
+                </div>
+                {tasks.length ? (
+                  <div className="full-task-list">
+                    {tasks.map((task)=>(
+                      <div key={task.id} className={`full-task ${task.completed?"done":""}`}>
+                        <button className={`task-check ${task.completed?"checked":""}`} onClick={()=>toggleTask(task)} aria-label={task.completed?"Mark incomplete":"Complete task"}>{task.completed&&<Icon name="check" size={14}/>}</button>
+                        <div className="full-task-copy">
+                          <b>{task.title}</b>
+                          <TaskDeadline dueDate={task.dueDate} subject={task.subject}/>
+                        </div>
+                        <span className={`priority-label pr-${task.priority.toLowerCase()}`}>{task.priority}</span>
+                        <button className="icon-btn task-delete" onClick={()=>removeTask(task.id)} aria-label="Delete task"><Icon name="trash" size={15}/></button>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="empty-state">
+                    <span className="empty-icon"><Icon name="check"/></span>
+                    <b>Your plan is ready when you are</b>
+                    <span>Add the first task above and it will show up here.</span>
+                  </div>
+                )}
+              </section>
+            </div>
+          </div>
+        )}
 
         {view === "Focus Mode" && <div className="page-content tool-page focus-page"><div className="page-heading tool-heading"><div><div className="eyebrow"><span className="live-dot"/> A MOMENT FOR YOU</div><h1>Find your focus</h1><p>One thing at a time. Give yourself a little room to think.</p></div></div><section className="surface focus-panel"><AotThemeStickers themeId={theme} placement="focus-colossal"/><div className="focus-orbit"><div className="focus-ring"><div className="focus-inner"><span>{isBreak?"BREAK TIME":timerRunning?"STAY WITH IT":"READY WHEN YOU ARE"}</span><strong>{String(Math.floor(seconds/60)).padStart(2,"0")}:{String(seconds%60).padStart(2,"0")}</strong><small>{isBreak?"MINUTES TO RESET":"MINUTES OF FOCUS"}</small></div></div><div className="focus-dots dot-a"/><div className="focus-dots dot-b"/></div><div className="focus-controls"><div className="section-kicker">SESSION LENGTH</div><div className="duration-choices">{[25,50].map((n)=><button key={n} className={focusMinutes===n?"picked":""} onClick={()=>{setFocusMinutes(n);setIsBreak(false);setSeconds(n*60);setTimerRunning(false);}}>{n}<small>min</small></button>)}</div><label className="custom-focus">Custom<input type="number" min={1} max={180} value={focusMinutes} onChange={(e)=>{const n=Math.max(1,Math.min(180,Number(e.target.value)||1));setFocusMinutes(n);setIsBreak(false);setSeconds(n*60);setTimerRunning(false);}}/><span>min</span></label><div className="break-setting"><span>Break after session</span><select value={breakMinutes} onChange={(e)=>{const value=Number(e.target.value);setBreakMinutes(value);if(isBreak&&!timerRunning)setSeconds(value*60);}}><option value={5}>5 minutes</option><option value={10}>10 minutes</option><option value={15}>15 minutes</option></select></div><button className="primary-btn focus-start" onClick={()=>{if(seconds===0)setSeconds((isBreak?breakMinutes:focusMinutes)*60);setTimerRunning(!timerRunning);}}>{timerRunning?`Pause ${isBreak?"break":"session"}`:isBreak?"Start break":seconds===0?"Start another session":"Start focus session"}<Icon name={timerRunning?"check":"arrow"} size={16}/></button><button className="reset-button" onClick={()=>{setTimerRunning(false);setIsBreak(false);setSeconds(focusMinutes*60);}}>Stop session</button></div></section><div className="focus-summary"><span><Icon name="chart" size={16}/> <b>{Math.floor(focusTotal/60)}h {focusTotal%60}m</b> focused on this device</span><span><Icon name="spark" size={16}/> A good place to start: <button onClick={()=>setView("To-do List")}>{tasks.filter((t)=>!t.completed)[0]?.title||"add one small task"}</button></span></div></div>}
 
