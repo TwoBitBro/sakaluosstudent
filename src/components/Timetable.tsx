@@ -2,6 +2,7 @@
 
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { readAPIResponse } from "@/lib/api-client";
+import { apiUrl } from "@/lib/api-url";
 
 const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 const CATEGORIES = ["Class/Lecture", "Deep Study", "Revision", "Practice", "Break"] as const;
@@ -444,7 +445,7 @@ export default function Timetable() {
       const form = new FormData();
       form.set("feature", "tutor");
       form.set("prompt", buildPrompt(settings));
-      const response = await fetch("/api/ai", { method: "POST", body: form });
+      const response = await fetch(apiUrl("/api/ai"), { method: "POST", body: form });
       const result = await readAPIResponse<{ answer: string }>(response);
       if (!result.ok) throw new Error(result.error);
       const generated = normalizeSchedule(extractJSON(result.data.answer));

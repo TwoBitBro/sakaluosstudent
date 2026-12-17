@@ -13,6 +13,7 @@ import AotThemeStickers from "@/components/AotThemeStickers";
 import DocumentLibrary, { type LibraryItem } from "@/components/DocumentLibrary";
 import Timetable from "@/components/Timetable";
 import { readAPIResponse } from "@/lib/api-client";
+import { apiUrl } from "@/lib/api-url";
 import { hasBtsThemeStickers } from "@/lib/bts-theme-stickers";
 import { themes, type ThemeCategory } from "@/lib/themes";
 import {
@@ -209,7 +210,7 @@ export default function Home() {
   }, []);
 
   useEffect(() => {
-    fetch("/api/ai").then(async (res) => {
+    fetch(apiUrl("/api/ai")).then(async (res) => {
       const result = await readAPIResponse<{ providers: Provider[]; quota: { monthlyRemaining: number; monthlyLimit: number } }>(res);
       return result.ok ? result.data : null;
     }).then((data) => {
@@ -361,7 +362,7 @@ export default function Home() {
     }
     const form = new FormData(); form.set("feature", aiFeature); form.set("prompt", aiPrompt); form.set("provider", aiProvider); if (aiFile) form.set("file", aiFile);
     try {
-      const response = await fetch("/api/ai", { method: "POST", body: form });
+      const response = await fetch(apiUrl("/api/ai"), { method: "POST", body: form });
       const result = await readAPIResponse<{ answer: string; provider: string; model: string; monthlyRemaining?: number; monthlyLimit?: number }>(response);
       if (!result.ok) { setAiError(result.error); return; }
       setAiAnswer(result.data.answer);

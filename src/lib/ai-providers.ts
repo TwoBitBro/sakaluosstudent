@@ -1,4 +1,4 @@
-import type { ProviderId } from "@/lib/usage";
+import type { ProviderId } from "./usage";
 
 export type StudyFile = { mimeType: string; base64: string; name: string };
 export type AIResult = { answer: string; inputTokens: number; outputTokens: number; model: string };

@@ -1,4 +1,4 @@
-import { db } from "@/lib/db";
+import { db } from "./db";
 import { randomUUID } from "node:crypto";
 
 export type ProviderId = "gemini" | "openrouter";
