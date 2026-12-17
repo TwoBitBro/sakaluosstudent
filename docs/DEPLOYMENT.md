@@ -30,7 +30,7 @@ These are request limits, not currency spend limits. Set provider-side budgets a
 
 1. Import the public GitHub repository into Vercel and select the repository root.
 2. Set `DATABASE_URL`, the desired AI provider key(s), and request caps as production environment variables.
-3. Keep the Vercel build command from `vercel.json` (`STATIC_EXPORT=1 NEXT_PUBLIC_API_BASE_URL=https://sakaluosstudent.vercel.app pnpm build`). The project uses Vercel's `Other` framework mode so the static `out/` export and the separate `api/ai.ts` function are deployed together; the Next.js framework builder expects a `.next` routes manifest and fails when pointed at the static export directory.
+3. Keep the Vercel Next.js framework and build command from `vercel.json` (`pnpm build`); do not override the output directory. Vercel deploys the dynamic `/api/ai` Route Handler with the website.
 4. Deploy the latest `main` commit.
 5. Visit the assigned HTTPS URL and confirm the dashboard and local task/note workflow work.
 6. Verify the API preflight from the website and the locally bundled Android origin before testing an AI request:
@@ -45,6 +45,8 @@ These are request limits, not currency spend limits. Set provider-side budgets a
    The response should be `204` and include `Access-Control-Allow-Origin: https://localhost`, `Access-Control-Allow-Methods: GET, POST, OPTIONS`, `Access-Control-Allow-Headers: Content-Type`, `Vary: Origin`, and `Cross-Origin-Resource-Policy: cross-origin`. Repeat with `Origin: https://sakaluosstudent.vercel.app`. An unlisted origin must not receive `Access-Control-Allow-Origin`.
 
 The API dynamically allows only `https://sakaluosstudent.vercel.app` and Capacitor Android's configured local origin, `https://localhost`. Keep CORS changes in the API handler rather than adding a wildcard or exposing provider keys. The root Capacitor config explicitly sets the Android scheme to HTTPS; run Capacitor sync after changing that config so the native project's generated config reflects it.
+
+The Android package uses a separate `pnpm build:static` export in `out/`, with `NEXT_PUBLIC_API_BASE_URL` defaulting to the Vercel API origin. Do not use that static export as Vercel's Next.js output directory; the Vercel website build needs the Next.js server output for its dynamic API route.
 
 The app's built-in browser storage is specific to the current browser and device. Settings offers a download backup and, where supported, access to a user-selected folder. Folder selection is not supported consistently across mobile browsers; the local browser copy remains the default.
 
