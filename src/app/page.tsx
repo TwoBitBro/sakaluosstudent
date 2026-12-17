@@ -145,6 +145,7 @@ export default function Home() {
   const [items, setItems] = useState<LibraryItem[]>([]);
   const [query, setQuery] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [theme, setTheme] = useState("purple");
   const activeThemeRef = useRef(theme);
   const [selectedThemeId, setSelectedThemeId] = useState("purple");
@@ -201,6 +202,7 @@ export default function Home() {
         setTheme(savedTheme.id);
         setThemeCategory(savedTheme.category);
       }
+      setSidebarCollapsed(localStorage.getItem("student-os-sidebar-collapsed") === "true");
     }, 0);
     const installHandler = (event: Event) => { event.preventDefault(); setInstallPrompt(event); };
     window.addEventListener("beforeinstallprompt", installHandler);
@@ -512,16 +514,16 @@ export default function Home() {
   const backupImport = (file: File) => importLocalBackup(file);
 
   return <div className={`app-shell ${theme}${activeTheme.category === "neutral" ? " light" : ""}${distractionFree && view === "Focus Mode" ? " distraction-free" : ""}`}>
-    <aside className={`sidebar ${menuOpen ? "sidebar-open" : ""}`}>
+    <aside className={`sidebar ${menuOpen ? "sidebar-open" : ""}${sidebarCollapsed ? " sidebar-collapsed" : ""}`}>
       <div className="side-brand"><span className="brand-mark"><Icon name="spark" size={19}/></span><span>student<span>OS</span></span><button className="mobile-close icon-btn" onClick={() => setMenuOpen(false)} aria-label="Close menu"><Icon name="close"/></button></div>
       <div className="workspace-label">YOUR WORKSPACE <span className="workspace-dot"/></div>
       <label className="nav-search"><Icon name="search" size={16}/><input placeholder="Find a tool…" value={query} onChange={(e) => setQuery(e.target.value)}/><kbd>⌘ K</kbd></label>
-      <nav className="main-nav">{[...new Set(visibleNav.map((item) => item.group))].map((group) => <div className="nav-group" key={group}><div className="nav-caption">{group}</div>{visibleNav.filter((item) => item.group === group).map((item) => <button key={item.title} className={`nav-link ${view === item.title ? "active" : ""}`} onClick={() => { setView(item.title); setDistractionFree(false); const nextFeature=featureFor[item.title]; if(nextFeature)setAiFeature(nextFeature); if(item.title==="Exam Mode"||item.title==="Revision Centre")setAiFeature("questions"); setMenuOpen(false); setStatus(""); }}>{view === item.title && <i/>}<Icon name={item.icon}/><span>{item.title}</span>{["AI Question Generator", "Focus Mode"].includes(item.title) && <span className="nav-shortcut">↵</span>}</button>)}</div>)}</nav>
+      <nav className="main-nav">{[...new Set(visibleNav.map((item) => item.group))].map((group) => <div className="nav-group" key={group}><div className="nav-caption">{group}</div>{visibleNav.filter((item) => item.group === group).map((item) => <button key={item.title} className={`nav-link ${view === item.title ? "active" : ""}`} data-tooltip={item.title} aria-label={item.title} onClick={() => { setView(item.title); setDistractionFree(false); const nextFeature=featureFor[item.title]; if(nextFeature)setAiFeature(nextFeature); if(item.title==="Exam Mode"||item.title==="Revision Centre")setAiFeature("questions"); setMenuOpen(false); setStatus(""); }}>{view === item.title && <i/>}<Icon name={item.icon}/><span>{item.title}</span>{["AI Question Generator", "Focus Mode"].includes(item.title) && <span className="nav-shortcut">↵</span>}</button>)}</div>)}</nav>
       <div className="sidebar-bottom"><div className="credit-card"><div className="credit-top"><span><Icon name="spark" size={15}/> AI STUDY CREDITS</span><span className="credit-value">{aiRemaining}<small> / {aiLimit}</small></span></div><div className="credit-track"><i style={{ width: `${Math.max(4, aiLimit ? aiRemaining / aiLimit * 100 : 0)}%` }}/></div><p>Shared credits reset every day</p></div>
         <button className="profile-chip" onClick={() => setView("Profile and Settings")}><span className="avatar">S</span><span className="profile-text"><b>This device</b><small>Private workspace</small></span><Icon name="settings" size={16}/></button></div>
     </aside>
     <main className="main-area">
-      <header className="topbar"><button className="mobile-menu icon-btn" onClick={() => setMenuOpen(true)} aria-label="Open menu"><Icon name="menu"/></button><div className="breadcrumbs"><span>Workspace</span><span className="crumb-slash">/</span><b>{view}</b></div><div className="top-actions"><button className="install-button" onClick={async () => { if (installPrompt) { const prompt = installPrompt as Event & { prompt?: () => Promise<void> }; await prompt.prompt?.(); setInstallPrompt(null); } else setStatus("To install, open your browser menu and choose ‘Install app’ or ‘Add to Home Screen’."); }}><Icon name="upload" size={15}/> Install app</button><button className="icon-btn theme-btn" onClick={openThemeStudio} aria-label="Open Theme Studio"><Icon name="palette"/></button><button className="icon-btn notification-btn" onClick={() => setView("Notifications")} aria-label="Notifications"><Icon name="bell"/></button><button className="top-avatar" onClick={() => setView("Profile and Settings")} aria-label="Profile">S</button></div></header>
+      <header className="topbar"><button className="mobile-menu icon-btn" onClick={() => setMenuOpen(true)} aria-label="Open menu"><Icon name="menu"/></button><button className="sidebar-collapse icon-btn" onClick={() => setSidebarCollapsed((current) => { const next = !current; localStorage.setItem("student-os-sidebar-collapsed", String(next)); return next; })} aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"} aria-expanded={!sidebarCollapsed} title={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}><Icon name="menu"/></button><div className="breadcrumbs"><span>Workspace</span><span className="crumb-slash">/</span><b>{view}</b></div><div className="top-actions"><button className="install-button" onClick={async () => { if (installPrompt) { const prompt = installPrompt as Event & { prompt?: () => Promise<void> }; await prompt.prompt?.(); setInstallPrompt(null); } else setStatus("To install, open your browser menu and choose ‘Install app’ or ‘Add to Home Screen’."); }}><Icon name="upload" size={15}/> Install app</button><button className="icon-btn theme-btn" onClick={openThemeStudio} aria-label="Open Theme Studio"><Icon name="palette"/></button><button className="icon-btn notification-btn" onClick={() => setView("Notifications")} aria-label="Notifications"><Icon name="bell"/></button><button className="top-avatar" onClick={() => setView("Profile and Settings")} aria-label="Profile">S</button></div></header>
       <div className="page-scroll">
         {status && <div className="status-toast"><Icon name="check" size={15}/>{status}<button onClick={() => setStatus("")} aria-label="Dismiss"><Icon name="close" size={14}/></button></div>}
         {view === "Focus Mode" && <div className="focus-mode-toolbar">

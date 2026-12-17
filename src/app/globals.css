@@ -483,9 +483,19 @@ body{font-size:16px}.page-heading h1{font-size:clamp(28px,3vw,34px)}.page-headin
   --radius-control: 0.625rem;
   --radius-card: 0.875rem;
   --radius-modal: 1.125rem;
+  --radius-nested: 0.5rem;
+  --radius-inset: 0.375rem;
+  --radius-pill: 999px;
   --motion-fast: 140ms;
   --motion-normal: 190ms;
+  --motion-slow: 240ms;
+  --motion-distance: 0.375rem;
+  --motion-scale: 0.985;
   --ease-standard: cubic-bezier(0.2, 0.75, 0.25, 1);
+  --icon-size: 1.125rem;
+  --z-drawer: 30;
+  --z-overlay: 20;
+  --safe-area-bottom: env(safe-area-inset-bottom);
   --breakpoint-mobile: 48.75rem;
   --breakpoint-narrow: 33.75rem;
 }
@@ -499,6 +509,7 @@ body{font-size:16px}.page-heading h1{font-size:clamp(28px,3vw,34px)}.page-headin
   --text-primary: var(--text);
   --text-secondary: var(--muted);
   --accent: var(--purple);
+  --accent-oklch: var(--accent);
   --accent-secondary: var(--blue);
   --accent-soft: color-mix(in srgb, var(--accent) 12%, var(--panel));
   --accent-gradient: linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 74%, var(--accent-secondary)));
@@ -511,6 +522,13 @@ body{font-size:16px}.page-heading h1{font-size:clamp(28px,3vw,34px)}.page-headin
   font-family: var(--font-sans);
   min-height: 100vh;
   min-height: 100svh;
+}
+
+@supports (color: oklch(50% 0.2 200)) {
+  .app-shell {
+    --accent-oklch: oklch(from var(--accent) l c h);
+    --accent-soft: color-mix(in oklch, var(--accent-oklch) 12%, var(--panel));
+  }
 }
 
 html,
@@ -570,6 +588,130 @@ body {
   border-color: var(--border-subtle);
   border-radius: var(--radius-card);
   box-shadow: var(--shadow-card);
+}
+
+.app-shell :is(.surface, .stat-card, .quick-card, .scholarship-card, .document-card) :is(.surface, .stat-card, .quick-card, .scholarship-card, .document-card, .recent-item, .task-preview, .library-item) {
+  border-radius: var(--radius-nested);
+}
+
+.app-shell :is(.primary-btn, .subtle-button, .icon-btn, .nav-link, .quick-card, .theme-card, .mobile-bottom-nav button) {
+  transition:
+    transform var(--motion-fast) var(--ease-standard),
+    background-color var(--motion-fast) var(--ease-standard),
+    border-color var(--motion-fast) var(--ease-standard),
+    color var(--motion-fast) var(--ease-standard),
+    box-shadow var(--motion-fast) var(--ease-standard);
+}
+
+.app-shell :is(.primary-btn, .subtle-button, .icon-btn, .nav-link, .quick-card, .theme-card, .mobile-bottom-nav button):active {
+  transform: translateY(1px) scale(var(--motion-scale));
+}
+
+.app-shell :is(.primary-btn, .subtle-button, .icon-btn, .nav-link, .quick-card, .theme-card, .mobile-bottom-nav button):disabled {
+  cursor: not-allowed;
+  opacity: 0.58;
+  transform: none;
+}
+
+.sidebar {
+  transition:
+    width var(--motion-slow) var(--ease-standard),
+    transform var(--motion-slow) var(--ease-standard),
+    padding var(--motion-slow) var(--ease-standard);
+}
+
+.sidebar-collapse {
+  display: inline-flex;
+  margin-right: 8px;
+}
+
+.sidebar.sidebar-collapsed {
+  width: 76px;
+  padding-inline: 10px;
+}
+
+.sidebar.sidebar-collapsed .side-brand {
+  justify-content: center;
+  padding: 0;
+}
+
+.sidebar.sidebar-collapsed .side-brand > span:nth-child(2),
+.sidebar.sidebar-collapsed .workspace-label,
+.sidebar.sidebar-collapsed .nav-caption,
+.sidebar.sidebar-collapsed .nav-search input,
+.sidebar.sidebar-collapsed .nav-search kbd,
+.sidebar.sidebar-collapsed .nav-shortcut,
+.sidebar.sidebar-collapsed .credit-card p,
+.sidebar.sidebar-collapsed .credit-track,
+.sidebar.sidebar-collapsed .profile-text,
+.sidebar.sidebar-collapsed .profile-chip > svg {
+  display: none;
+}
+
+.sidebar.sidebar-collapsed .nav-search {
+  width: 44px;
+  margin-inline: auto;
+  justify-content: center;
+  padding: 0;
+}
+
+.sidebar.sidebar-collapsed .nav-link {
+  justify-content: center;
+  padding: 0;
+}
+
+.sidebar.sidebar-collapsed .nav-link > span:nth-of-type(1) {
+  display: none;
+}
+
+.sidebar.sidebar-collapsed .nav-link::after {
+  content: attr(data-tooltip);
+  position: absolute;
+  left: calc(100% + 10px);
+  top: 50%;
+  z-index: var(--z-drawer);
+  padding: 7px 9px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-inset);
+  background: var(--panel);
+  color: var(--text);
+  box-shadow: var(--shadow-floating);
+  font-size: 11px;
+  line-height: 1;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate3d(-4px, -50%, 0);
+  transition:
+    opacity var(--motion-fast) var(--ease-standard),
+    transform var(--motion-fast) var(--ease-standard);
+}
+
+.sidebar.sidebar-collapsed .nav-link:hover::after,
+.sidebar.sidebar-collapsed .nav-link:focus-visible::after {
+  opacity: 1;
+  transform: translate3d(0, -50%, 0);
+}
+
+.sidebar.sidebar-collapsed .credit-card {
+  padding: 10px 0;
+}
+
+.sidebar.sidebar-collapsed .credit-top {
+  justify-content: center;
+}
+
+.sidebar.sidebar-collapsed .credit-top > span:first-child {
+  font-size: 0;
+}
+
+.sidebar.sidebar-collapsed .credit-value {
+  display: none;
+}
+
+.sidebar.sidebar-collapsed .profile-chip {
+  justify-content: center;
+  padding-inline: 0;
 }
 
 .app-shell .primary-btn {
@@ -737,6 +879,82 @@ body {
 }
 
 @media (max-width: 780px) {
+  .sidebar-collapse {
+    display: none;
+  }
+
+  .sidebar.sidebar-collapsed {
+    width: 270px;
+    padding: 0 14px 13px;
+  }
+
+  .sidebar.sidebar-collapsed .side-brand {
+    justify-content: flex-start;
+    padding: 0 10px;
+  }
+
+  .sidebar.sidebar-collapsed .side-brand > span:nth-child(2),
+  .sidebar.sidebar-collapsed .workspace-label,
+  .sidebar.sidebar-collapsed .nav-search input,
+  .sidebar.sidebar-collapsed .nav-search kbd,
+  .sidebar.sidebar-collapsed .nav-shortcut,
+  .sidebar.sidebar-collapsed .profile-text,
+  .sidebar.sidebar-collapsed .profile-chip > svg {
+    display: initial;
+  }
+
+  .sidebar.sidebar-collapsed .workspace-label,
+  .sidebar.sidebar-collapsed .profile-text {
+    display: flex;
+  }
+
+  .sidebar.sidebar-collapsed .nav-caption,
+  .sidebar.sidebar-collapsed .credit-card p,
+  .sidebar.sidebar-collapsed .credit-track {
+    display: block;
+  }
+
+  .sidebar.sidebar-collapsed .nav-search {
+    width: auto;
+    margin: 0 3px 16px;
+    justify-content: flex-start;
+    padding: 0 9px;
+  }
+
+  .sidebar.sidebar-collapsed .nav-link {
+    justify-content: flex-start;
+    padding: 0 10px;
+  }
+
+  .sidebar.sidebar-collapsed .nav-link > span:nth-of-type(1) {
+    display: inline;
+  }
+
+  .sidebar.sidebar-collapsed .nav-link::after {
+    display: none;
+  }
+
+  .sidebar.sidebar-collapsed .credit-card {
+    padding: 12px 11px;
+  }
+
+  .sidebar.sidebar-collapsed .credit-top {
+    justify-content: space-between;
+  }
+
+  .sidebar.sidebar-collapsed .credit-top > span:first-child {
+    font-size: 8px;
+  }
+
+  .sidebar.sidebar-collapsed .credit-value {
+    display: inline;
+  }
+
+  .sidebar.sidebar-collapsed .profile-chip {
+    justify-content: flex-start;
+    padding: 9px 6px 4px;
+  }
+
   .sidebar {
     height: 100vh;
     height: 100svh;
