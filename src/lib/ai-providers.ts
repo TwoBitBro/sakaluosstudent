@@ -73,11 +73,11 @@ async function generateGemini(featureInstruction: string, prompt: string, file?:
     });
   } finally { clearTimeout(timeout); }
   const payload = await readProviderPayload(response).catch((error) => {
-    console.error("Gemini response parsing failed", response.status, error instanceof Error ? error.message : "");
+    console.error("Gemini response parsing failed", response.status);
     throw error.status ? error : Object.assign(new Error("PROVIDER_FAILED"), { status: response.status });
   });
   if (!response.ok) {
-    console.error("Gemini request failed", response.status, String(payload?.error?.message || "").slice(0, 300));
+    console.error("Gemini request failed", response.status);
     throw Object.assign(new Error(response.status === 429 ? "PROVIDER_BUSY" : "PROVIDER_FAILED"), { status: response.status });
   }
   const answer = (payload?.candidates?.[0]?.content?.parts ?? []).map((part: { text?: string }) => part.text || "").join("\n").trim();
@@ -113,11 +113,11 @@ async function generateOpenRouter(featureInstruction: string, prompt: string, fi
     });
   } finally { clearTimeout(timeout); }
   const payload = await readProviderPayload(response).catch((error) => {
-    console.error("OpenRouter response parsing failed", response.status, error instanceof Error ? error.message : "");
+    console.error("OpenRouter response parsing failed", response.status);
     throw error.status ? error : Object.assign(new Error("PROVIDER_FAILED"), { status: response.status });
   });
   if (!response.ok) {
-    console.error("OpenRouter request failed", response.status, String(payload?.error?.message || "").slice(0, 300));
+    console.error("OpenRouter request failed", response.status);
     throw Object.assign(new Error(response.status === 429 ? "PROVIDER_BUSY" : "PROVIDER_FAILED"), { status: response.status });
   }
   const answer = (payload?.output ?? []).flatMap((item: { content?: { type?: string; text?: string }[] }) => item.content ?? [])

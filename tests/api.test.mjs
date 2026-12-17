@@ -110,6 +110,10 @@ describe("Public Student OS API", () => {
     assert.equal(data.quota.dailyLimit, 100);
     assert.equal(data.quota.monthlyLimit, 100);
     assert.equal(response.headers.get("set-cookie"), null);
+    assert.equal(response.headers.get("cache-control"), "no-store");
+    assert.equal(response.headers.get("x-content-type-options"), "nosniff");
+    assert.equal(response.headers.get("x-frame-options"), "DENY");
+    assert.match(response.headers.get("content-security-policy") || "", /frame-ancestors 'none'/);
   });
 
   it("runs public AI requests and records usage against the shared quota", async () => {
@@ -124,6 +128,23 @@ describe("Public Student OS API", () => {
     assert.equal(data.remaining, 99);
     assert.equal(aiRequests.length, 1);
     assert.equal(aiRequests[0].input[0].content[0].text.includes("Explain gravity."), true);
+  });
+
+  it("rejects invalid providers and oversized prompts", async () => {
+    const invalidProvider = new FormData();
+    invalidProvider.set("feature", "tutor");
+    invalidProvider.set("provider", "unknown");
+    invalidProvider.set("prompt", "Explain gravity.");
+    const invalidResponse = await fetch(`${baseUrl}/api/ai`, { method: "POST", body: invalidProvider });
+    assert.equal(invalidResponse.status, 400);
+
+    const oversizedPrompt = new FormData();
+    oversizedPrompt.set("feature", "tutor");
+    oversizedPrompt.set("provider", "openrouter");
+    oversizedPrompt.set("prompt", "x".repeat(12001));
+    const oversizedResponse = await fetch(`${baseUrl}/api/ai`, { method: "POST", body: oversizedPrompt });
+    assert.equal(oversizedResponse.status, 400);
+    assert.equal(aiRequests.length, 1);
   });
 
   it("does not expose authentication, task or library APIs", async () => {
