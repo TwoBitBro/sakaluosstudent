@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import type { Viewport } from "next";
+import StartupBranding from "@/components/StartupBranding";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -35,10 +36,7 @@ export const metadata: Metadata = {
     images: ["/opengraph-image"],
   },
   icons: {
-    icon: [
-      { url: "/icon.svg", type: "image/svg+xml" },
-      { url: "/favicon.ico" },
-    ],
+    icon: [{ url: "/branding/app-icon.png", type: "image/png", sizes: "1024x1024" }],
     apple: [{ url: "/apple-icon" }],
   },
 };
@@ -50,5 +48,5 @@ export const viewport: Viewport = {
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
-  return <html lang="en"><body>{children}</body></html>;
+  return <html lang="en"><body><StartupBranding/>{children}</body></html>;
 }

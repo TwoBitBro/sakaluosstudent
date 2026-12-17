@@ -3,23 +3,9 @@
 import { useEffect, useMemo, useRef, type CSSProperties } from "react";
 import {
   createThemeTransitionConfig,
-  type ThemeTransitionFrame,
   type ThemeTransitionRequest,
 } from "@/lib/theme-transitions";
-import ThemeCinematicScene from "@/components/ThemeCinematicScene";
-
-function resolveFrames(
-  keyframes: readonly ThemeTransitionFrame[],
-  x: number,
-  y: number,
-): Keyframe[] {
-  return keyframes.map((frame) => ({
-    ...frame,
-    ...(typeof frame.clipPath === "string"
-      ? { clipPath: frame.clipPath.replace(/\$x/g, `${x}%`).replace(/\$y/g, `${y}%`) }
-      : {}),
-  }));
-}
+import ThemeTransitionEffects from "@/components/ThemeTransitionEffects";
 
 export default function ThemeTransitionOverlay({
   transition,
@@ -35,17 +21,10 @@ export default function ThemeTransitionOverlay({
   );
   const firstFrame = config.frames[0];
   const initialClipPath = typeof firstFrame.clipPath === "string"
-    ? firstFrame.clipPath.replace(/\$x/g, "50%").replace(/\$y/g, "50%")
+    ? firstFrame.clipPath
     : "inset(0)";
-  const sceneStyle = {
+  const transitionStyle = {
     "--scene-duration": `${config.durationMs}ms`,
-    "--scene-from-background": transition.fromTheme.colors.background,
-    "--scene-from-surface": transition.fromTheme.colors.surface,
-    "--scene-primary": config.primaryColor,
-    "--scene-secondary": config.secondaryColor,
-    "--scene-background": transition.toTheme.colors.background,
-    "--scene-surface": transition.toTheme.colors.surface,
-    "--scene-text": transition.toTheme.colors.text,
   } as CSSProperties;
 
   useEffect(() => {
@@ -61,13 +40,8 @@ export default function ThemeTransitionOverlay({
     }
 
     const mobile = window.matchMedia("(max-width: 720px), (pointer: coarse)").matches;
-    const origin = config.pointerOrigin && transition.origin
-      ? transition.origin
-      : { x: window.innerWidth / 2, y: window.innerHeight / 2 };
-    const x = Math.max(0, Math.min(100, (origin.x / window.innerWidth) * 100));
-    const y = Math.max(0, Math.min(100, (origin.y / window.innerHeight) * 100));
     const keyframes = mobile ? config.mobileFrames : config.frames;
-    const animation = layer.animate(resolveFrames(keyframes, x, y), {
+    const animation = layer.animate([...keyframes], {
       duration: config.durationMs,
       easing: config.easing,
       fill: "forwards",
@@ -78,24 +52,29 @@ export default function ThemeTransitionOverlay({
       animation.onfinish = null;
       animation.cancel();
     };
-  }, [config, onComplete, transition.origin, transition.token]);
+  }, [config, onComplete, transition.token]);
 
   return (
     <div
       ref={layerRef}
       className="theme-transition-overlay"
       data-animation={config.animationType}
-      data-scene={config.sceneId}
       data-from-theme={transition.fromTheme.id}
+      data-to-theme={transition.toTheme.id}
       data-mobile-variant={config.mobileAnimationVariant}
       aria-hidden="true"
       style={{
         clipPath: initialClipPath,
         background: `linear-gradient(135deg, ${transition.fromTheme.colors.background}, ${transition.fromTheme.colors.surface})`,
-        ...sceneStyle,
+        ...transitionStyle,
       }}
     >
-      <ThemeCinematicScene themeId={config.sceneId} />
+      <ThemeTransitionEffects
+        previousColor={transition.fromTheme.colors.surface}
+        backgroundColor={transition.toTheme.colors.background}
+        primaryColor={config.primaryColor}
+        secondaryColor={config.secondaryColor}
+      />
     </div>
   );
 }

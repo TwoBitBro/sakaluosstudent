@@ -26,8 +26,8 @@ export default function AotThemeStickers({
         width={sticker.width}
         height={sticker.height}
         sizes="(max-width: 540px) 76px, 100px"
+        unoptimized
         loading="eager"
-        unoptimized={placement === "tutor-eren"}
       />
     </div>
   );

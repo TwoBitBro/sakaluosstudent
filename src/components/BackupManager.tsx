@@ -1,0 +1,362 @@
+"use client";
+
+import { Capacitor } from "@capacitor/core";
+import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  backupFileFromBase64,
+  blobToBase64,
+  exportBackup,
+  inspectBackup,
+  restoreBackup,
+  type BackupSummary,
+} from "@/lib/storage/backupService";
+import {
+  chooseBrowserBackupFolder,
+  getBrowserBackupFolderStatus,
+  listBrowserBackups,
+  readBrowserBackup,
+  writeBrowserBackup,
+  type BrowserBackupFile,
+} from "@/lib/device-storage";
+import { NativeBackup, type NativeBackupFile } from "@/lib/native-backup";
+import { NativeFocus } from "@/lib/native-focus";
+
+type BackupLocation = {
+  selected: boolean;
+  accessible: boolean;
+  supported: boolean;
+  folderName: string;
+  lastBackupAt: string | null;
+  lastBackupName: string | null;
+};
+
+type BackupHistoryItem = {
+  documentId?: string;
+  name: string;
+  size: number;
+  lastModified: number;
+  legacy: boolean;
+};
+
+type RestoreCandidate = {
+  file: File;
+  summary: BackupSummary;
+};
+
+const isAndroid = Capacitor.getPlatform() === "android";
+
+function formatBytes(bytes: number): string {
+  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+function errorMessage(error: unknown, fallback: string): string {
+  return error instanceof Error ? error.message : fallback;
+}
+
+export default function BackupManager({ onStatus }: { onStatus: (message: string) => void }) {
+  const fileInput = useRef<HTMLInputElement>(null);
+  const [location, setLocation] = useState<BackupLocation | null>(null);
+  const [history, setHistory] = useState<BackupHistoryItem[]>([]);
+  const [candidate, setCandidate] = useState<RestoreCandidate | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [progress, setProgress] = useState("");
+  const [error, setError] = useState("");
+
+  const refresh = useCallback(async () => {
+    if (isAndroid) {
+      const status = await NativeBackup.getStatus();
+      const current: BackupLocation = {
+        ...status,
+        supported: true,
+      };
+      setLocation(current);
+      if (!current.accessible) {
+        setHistory([]);
+        return;
+      }
+      const result = await NativeBackup.listBackups();
+      setHistory(result.backups.map((item: NativeBackupFile) => ({ ...item })));
+      return;
+    }
+
+    const status = await getBrowserBackupFolderStatus();
+    const current: BackupLocation = {
+      selected: Boolean(status.name),
+      accessible: status.accessible,
+      supported: status.supported,
+      folderName: status.name,
+      lastBackupAt: null,
+      lastBackupName: null,
+    };
+    setLocation(current);
+    if (!current.accessible) {
+      setHistory([]);
+      return;
+    }
+    const backups = await listBrowserBackups();
+    setHistory(backups.map((item: BrowserBackupFile) => ({ ...item })));
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    const timer = window.setTimeout(() => {
+      void refresh()
+        .catch((cause: unknown) => {
+          if (active) setError(errorMessage(cause, "Could not check the backup folder."));
+        });
+    }, 0);
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+    };
+  }, [refresh]);
+
+  async function chooseFolder() {
+    setBusy(true);
+    setError("");
+    try {
+      if (isAndroid) {
+        const status = await NativeBackup.selectFolder();
+        if (status.cancelled) return;
+        onStatus(`Backup folder selected: ${status.folderName}.`);
+      } else {
+        const status = await chooseBrowserBackupFolder();
+        onStatus(`Browser backup folder selected: ${status.name}.`);
+      }
+      await refresh();
+    } catch (cause) {
+      setError(errorMessage(cause, "Could not select the backup folder."));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function downloadBackup(blob: Blob, filename: string) {
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = filename;
+    link.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  async function createBackup() {
+    setBusy(true);
+    setError("");
+    setProgress("Collecting local data…");
+    try {
+      if (isAndroid && !location?.accessible) {
+        throw new Error("Select an Android backup folder and grant access before creating a backup.");
+      }
+      if (!isAndroid && location?.selected && !location.accessible) {
+        throw new Error("The browser can no longer access the selected folder. Re-select it or download the backup instead.");
+      }
+      const nativeFocusPreferences = isAndroid
+        ? await NativeFocus.getBackupPreferences()
+        : null;
+      const backup = await exportBackup({ nativeFocusPreferences });
+      if (isAndroid) {
+        setProgress("Writing and verifying the backup in Android storage…");
+        const base64 = await blobToBase64(backup.blob);
+        const written = await NativeBackup.writeBackup({ filename: backup.filename, base64 });
+        await refresh();
+        onStatus(written.statusSaved
+          ? `Backup created and verified: ${written.filename}.`
+          : `Backup created and verified: ${written.filename}. Android could not save the last-backup label.`);
+      } else if (location?.accessible) {
+        setProgress("Writing and verifying the backup in your selected folder…");
+        const written = await writeBrowserBackup(backup.blob, backup.filename);
+        await refresh();
+        onStatus(`Backup created and verified: ${written.name}.`);
+      } else {
+        downloadBackup(backup.blob, backup.filename);
+        onStatus("Backup prepared for download. Choose a download location in your browser.");
+      }
+    } catch (cause) {
+      setError(errorMessage(cause, "Could not create the backup."));
+    } finally {
+      setBusy(false);
+      setProgress("");
+    }
+  }
+
+  async function prepareRestore(file: File) {
+    setBusy(true);
+    setError("");
+    setProgress("Validating backup file…");
+    try {
+      const summary = await inspectBackup(file);
+      setCandidate({ file, summary });
+    } catch (cause) {
+      setError(errorMessage(cause, "The selected backup could not be validated."));
+    } finally {
+      setBusy(false);
+      setProgress("");
+    }
+  }
+
+  async function chooseRestoreFile() {
+    setError("");
+    if (!isAndroid) {
+      fileInput.current?.click();
+      return;
+    }
+    setBusy(true);
+    setProgress("Opening Android file picker…");
+    try {
+      const result = await NativeBackup.selectBackupFile();
+      if (result.cancelled) return;
+      if (!result.filename || !result.base64) throw new Error("Android did not return a readable backup file.");
+      const file = backupFileFromBase64(result.filename, result.base64);
+      const summary = await inspectBackup(file);
+      setCandidate({ file, summary });
+    } catch (cause) {
+      setError(errorMessage(cause, "Could not open the selected backup."));
+    } finally {
+      setBusy(false);
+      setProgress("");
+    }
+  }
+
+  async function prepareHistoryRestore(item: BackupHistoryItem) {
+    setBusy(true);
+    setError("");
+    setProgress("Reading backup from the selected folder…");
+    try {
+      let file: File;
+      if (isAndroid) {
+        if (!item.documentId) throw new Error("The selected backup has no Android document reference.");
+        const result = await NativeBackup.readBackupFromFolder({ documentId: item.documentId });
+        file = backupFileFromBase64(result.filename, result.base64);
+      } else {
+        file = await readBrowserBackup(item.name);
+      }
+      const summary = await inspectBackup(file);
+      setCandidate({ file, summary });
+    } catch (cause) {
+      setError(errorMessage(cause, "Could not read the selected backup."));
+    } finally {
+      setBusy(false);
+      setProgress("");
+    }
+  }
+
+  async function confirmRestore() {
+    if (!candidate) return;
+    setBusy(true);
+    setError("");
+    setProgress("Creating a safety copy…");
+    try {
+      let missingSelectedApps = 0;
+      const result = await restoreBackup(candidate.file, {
+        onProgress: (step) => {
+          setProgress(step === "validating" ? "Validating backup…"
+            : step === "safety-copy" ? "Creating a safety copy…"
+              : step === "restoring" ? "Restoring your data…"
+                : "Verifying restored data…");
+        },
+        ...(isAndroid ? {
+          getNativeFocusPreferences: async () => NativeFocus.getBackupPreferences(),
+          applyNativeFocusPreferences: async (preferences: {
+            dndEnabled: boolean;
+            blockingEnabled: boolean;
+            selectedPackages: string[];
+          }) => {
+            const restored = await NativeFocus.restoreBackupPreferences(preferences);
+            missingSelectedApps = restored.missingSelectedApps || 0;
+          },
+        } : {}),
+      });
+      setCandidate(null);
+      onStatus(`Backup restored. A safety copy was saved on this device (${result.safetyBackup.info.filename}).${missingSelectedApps ? ` ${missingSelectedApps} selected apps are not installed on this device.` : ""} Reloading Student OS.`);
+      window.location.reload();
+    } catch (cause) {
+      setError(errorMessage(cause, "Could not restore the backup."));
+    } finally {
+      setBusy(false);
+      setProgress("");
+    }
+  }
+
+  const lastBackup = location?.lastBackupAt
+    ? `${location.lastBackupName || "Backup"} · ${new Date(location.lastBackupAt).toLocaleString()}`
+    : history[0]
+      ? `${history[0].name} · ${new Date(history[0].lastModified).toLocaleString()}`
+      : "No backup created in this folder yet";
+
+  return (
+    <section className="surface backup-manager">
+      <div className="section-head">
+        <div><div className="section-kicker">PRIVATE DEVICE BACKUPS</div><h3>Backup and restore</h3></div>
+      </div>
+      <p className="backup-explanation">
+        Backups contain your locally stored study data and imported files, but exclude API keys and credentials.
+        Android saves through its system folder picker; browsers only access a folder after you grant permission.
+      </p>
+      <div className="backup-location">
+        <div>
+          <b>{location?.accessible ? "Backup folder ready" : location?.selected ? "Folder access needs attention" : "No backup folder selected"}</b>
+          <small>{location?.folderName || (location?.supported ? "Choose where Student OS should save backups." : "This browser does not support direct folder access.")}</small>
+          <small>Last backup: {lastBackup}</small>
+        </div>
+        <button className="subtle-button" type="button" onClick={() => void chooseFolder()} disabled={busy || (!isAndroid && location?.supported === false)}>
+          {location?.selected ? "Change folder" : "Select backup folder"}
+        </button>
+      </div>
+      <div className="backup-controls">
+        <button className="primary-btn" type="button" onClick={() => void createBackup()} disabled={busy}>
+          Create Backup Now
+        </button>
+        <button className="subtle-button" type="button" onClick={() => void chooseRestoreFile()} disabled={busy}>
+          Restore from file
+        </button>
+      </div>
+      {progress && <div className="backup-progress" role="status"><span className="spinner" />{progress}</div>}
+      {error && <div className="inline-error" role="alert">{error}</div>}
+      {history.length > 0 && (
+        <div className="backup-history">
+          <div className="section-kicker">BACKUP HISTORY · {history.length}</div>
+          {history.map((item) => (
+            <div className="backup-history-item" key={item.documentId || item.name}>
+              <span><b>{item.name}</b><small>{formatBytes(item.size)} · {new Date(item.lastModified).toLocaleString()}{item.legacy ? " · older backup" : ""}</small></span>
+              <button className="text-button" type="button" onClick={() => void prepareHistoryRestore(item)} disabled={busy}>Restore</button>
+            </div>
+          ))}
+        </div>
+      )}
+      {!isAndroid && <input
+        ref={fileInput}
+        type="file"
+        accept=".zip,.json,application/zip,application/json"
+        hidden
+        onChange={(event) => {
+          const file = event.target.files?.[0];
+          if (file) void prepareRestore(file);
+          event.target.value = "";
+        }}
+      />}
+
+      {candidate && (
+        <div className="backup-confirm-scrim" role="presentation">
+          <section className="surface backup-confirm" role="dialog" aria-modal="true" aria-labelledby="backup-confirm-title">
+            <div className="section-head">
+              <div><div className="section-kicker">RESTORE REVIEW</div><h3 id="backup-confirm-title">Replace local Student OS data?</h3></div>
+              <button className="icon-btn" type="button" aria-label="Cancel restore" onClick={() => setCandidate(null)} disabled={busy}>×</button>
+            </div>
+            <p><b>{candidate.file.name}</b> · version {candidate.summary.version} · created {new Date(candidate.summary.createdAt).toLocaleString()}</p>
+            <p>Current local data will be replaced. Student OS first creates a safety copy on this device. The backup will restore these categories:</p>
+            <ul>{candidate.summary.categories.map((category) => <li key={category}>{category}{candidate.summary.counts[category as keyof typeof candidate.summary.counts] !== undefined ? ` · ${candidate.summary.counts[category as keyof typeof candidate.summary.counts]} records` : ""}</li>)}</ul>
+            {candidate.summary.fileCount > 0 && <p>{candidate.summary.fileCount} imported file(s) are included.</p>}
+            {error && <div className="inline-error" role="alert">{error}</div>}
+            {progress && <div className="backup-progress" role="status"><span className="spinner" />{progress}</div>}
+            <div className="backup-controls">
+              <button className="subtle-button" type="button" onClick={() => setCandidate(null)} disabled={busy}>Cancel</button>
+              <button className="primary-btn" type="button" onClick={() => void confirmRestore()} disabled={busy}>Create safety copy and restore</button>
+            </div>
+          </section>
+        </div>
+      )}
+    </section>
+  );
+}

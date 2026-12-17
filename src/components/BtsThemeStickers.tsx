@@ -14,6 +14,7 @@ export default function BtsThemeStickers({ themeId }: { themeId: string }) {
         width={sticker.width}
         height={sticker.height}
         sizes="(max-width: 540px) 100px, 180px"
+        unoptimized
         loading="eager"
       />
     </div>

@@ -26,6 +26,7 @@ export default function DemonSlayerThemeStickers({
         width={sticker.width}
         height={sticker.height}
         sizes="(max-width: 540px) 84px, 110px"
+        unoptimized
         loading="eager"
       />
     </div>

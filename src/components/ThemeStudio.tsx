@@ -1,8 +1,6 @@
 "use client";
 
-import type { MouseEvent } from "react";
 import type { ThemeCategory, ThemeOption } from "@/lib/themes";
-import type { ThemeTransitionOrigin } from "@/lib/theme-transitions";
 
 const categories: { id: ThemeCategory; label: string }[] = [
   { id: "dark", label: "Dark Themes" },
@@ -22,12 +20,9 @@ export default function ThemeStudio({
   selectedId: string;
   category: ThemeCategory;
   onCategoryChange: (category: ThemeCategory) => void;
-  onSelect: (id: string, origin?: ThemeTransitionOrigin) => void;
+  onSelect: (id: string) => void;
 }) {
   const visibleThemes = themes.filter((theme) => theme.category === category);
-  const getOrigin = (event: MouseEvent<HTMLButtonElement>) => (
-    event.detail === 0 ? undefined : { x: event.clientX, y: event.clientY }
-  );
 
   return (
     <section id="theme-studio" className="theme-setting" aria-labelledby="theme-studio-title">
@@ -59,7 +54,7 @@ export default function ThemeStudio({
             className={`theme-card ${selectedId === item.id ? "active" : ""}`}
             data-theme-id={item.id}
             aria-pressed={selectedId === item.id}
-            onClick={(event) => onSelect(item.id, getOrigin(event))}
+            onClick={() => onSelect(item.id)}
           >
             <div className={`theme-dashboard-preview ${item.id}`} style={{ backgroundColor: item.colors.background, color: item.colors.text, borderColor: item.colors.border }} aria-hidden="true">
               <span className="theme-preview-sidebar" style={{ backgroundColor: item.colors.surface, borderColor: item.colors.border }}>

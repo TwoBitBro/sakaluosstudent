@@ -48,9 +48,93 @@ The API dynamically allows only `https://sakaluosstudent.vercel.app` and Capacit
 
 The Android package uses a separate `pnpm build:static` export in `out/`, with `NEXT_PUBLIC_API_BASE_URL` defaulting to the Vercel API origin. Do not use that static export as Vercel's Next.js output directory; the Vercel website build needs the Next.js server output for its dynamic API route.
 
-The app's built-in browser storage is specific to the current browser and device. Settings offers a download backup and, where supported, access to a user-selected folder. Folder selection is not supported consistently across mobile browsers; the local browser copy remains the default.
+## Android (Capacitor)
+
+The Android project loads the static frontend bundled in the APK. Keep `webDir: "out"` and `androidScheme: "https"` in the root `capacitor.config.ts`; do not set `server.url` for production builds. After building the static frontend, Capacitor sync copies it into `android/app/src/main/assets/public` and regenerates the Android Capacitor config:
+
+```sh
+pnpm build:static
+pnpm exec cap sync android
+```
+
+With a compatible JDK and Android SDK installed, build a debug APK from the repository root:
+
+```powershell
+cd android
+.\gradlew.bat assembleDebug
+```
+
+The APK is written to `android/app/build/outputs/apk/debug/app-debug.apk`. AI requests use the production API base URL configured by `scripts/static-build.mjs`; provider keys and the Supabase connection string remain server-side.
+
+### Private release signing
+
+The debug APK is for development only. Do not distribute it: it is debuggable and signed with Android's shared debug certificate. A release APK must use the dedicated Student OS release key and keep the same application ID, `app.vercel.sakaluosstudent`.
+
+Create a PKCS#12 keystore outside the repository, for example at `%LOCALAPPDATA%\StudentOS\signing\student-os-release.p12`, using a stable alias of `student-os-release`:
+
+```powershell
+$signingDirectory = Join-Path $env:LOCALAPPDATA 'StudentOS\signing'
+New-Item -ItemType Directory -Force $signingDirectory | Out-Null
+keytool -genkeypair -v `
+  -keystore (Join-Path $signingDirectory 'student-os-release.p12') `
+  -storetype PKCS12 -keyalg RSA -keysize 3072 -validity 10000 `
+  -alias student-os-release
+```
+
+`keytool` prompts locally for the keystore password; do not put passwords in command arguments, source files, or chat. Use a unique strong password, and press Enter at the key-password prompt to use the same password for this PKCS#12 key. The certificate identity fields are metadata; do not enter personal information unless you intend to publish it.
+
+Store the signing settings outside the repository in `%USERPROFILE%\.gradle\gradle.properties` (or use the equivalent local environment variables). Do not put credentials in the tracked `android\gradle.properties`:
+
+```properties
+studentOsReleaseStoreFile=C:/Users/<your-user>/AppData/Local/StudentOS/signing/student-os-release.p12
+studentOsReleaseStorePassword=<your-local-secret>
+studentOsReleaseKeyPassword=<same-local-secret>
+studentOsReleaseKeyAlias=student-os-release
+```
+
+Treat this Gradle properties file as a local secret: restrict access to your Windows account and do not sync it to a shared folder. Alternatively, set `STUDENT_OS_RELEASE_STORE_FILE`, `STUDENT_OS_RELEASE_STORE_PASSWORD`, `STUDENT_OS_RELEASE_KEY_PASSWORD`, and `STUDENT_OS_RELEASE_KEY_ALIAS` in the local build environment. The build reads these local values without printing them and fails rather than producing a release artifact when signing is not configured.
+
+Back up the `.p12` file to an offline removable drive or volume encrypted with BitLocker. Keep the password in a separate secure location; do not put it beside the keystore. Test that the backup can be read before relying on it. Losing the key prevents future in-place updates under the same application ID.
+
+After configuring the key, build and verify a release APK:
+
+```powershell
+pnpm build:static
+pnpm exec cap sync android
+Set-Location android
+.\gradlew.bat assembleRelease
+$buildTools = Get-ChildItem "$env:ANDROID_HOME\build-tools" -Directory |
+  Sort-Object { [version]$_.Name } -Descending | Select-Object -First 1
+$apk = 'app\build\outputs\apk\release\app-release.apk'
+& "$($buildTools.FullName)\aapt.exe" dump badging $apk |
+  Select-String 'package:|application-debuggable'
+& "$($buildTools.FullName)\apksigner.bat" verify --verbose --print-certs `
+  $apk
+```
+
+Confirm the reported certificate SHA-256 fingerprint is the expected one and that the package ID is still `app.vercel.sakaluosstudent`. Run the local malware scan and manifest/permission checks on that exact release APK before sharing it. Do not upload the APK to a third-party scanner without explicit approval. A new release key will not update an installed debug-signed APK; do not uninstall or install over the existing app without first protecting its local data and obtaining the user's approval.
+
+The app's built-in browser storage is specific to the current browser and device. Settings creates a versioned ZIP backup containing local study records, imported file blobs, user preferences, and Android focus preferences where available. Backup archives exclude credential-like fields, are validated before restore, and a safety copy is saved locally before existing data is replaced. Automatic backups are not enabled.
+
+On Android, the backup folder is selected with the native Storage Access Framework folder picker. Student OS persists the granted URI access and writes/verifies backups in that folder without broad storage permissions. The Android file picker also supports restoring a backup from another location. In browsers, direct folder access is used only when the browser supports and grants it; otherwise, users download or select a backup file through the browser's native picker. The 21 supplied sticker images are bundled under `public/images/` and are available offline; favorites and recent selections are stored locally.
+
+### Theme transition component attribution
+
+The reusable `AnimatedRays` component adapts [Vengeance UI's Animated Rays](https://www.vengenceui.com/components/animated-rays), installed in its registry with `npx shadcn@latest add https://raw.githubusercontent.com/Ashutoshx11/VengeanceUI/main/public/r/animated-rays.json`. It replaces the fixed rainbow/dark-mode observer with the current theme's accent colors, and removes blur/blend effects for a transform-only Android WebView sweep. The source repository is MIT-licensed; see `THIRD_PARTY_NOTICES.md`. No animation dependency is added.
 
 Tasks, saved notes and study materials, flashcards, focus history, and the timetable are stored locally in IndexedDB. The planner migrates its existing browser copy on first use and then keeps its schedule and generator settings on-device. Website browser storage and Android app storage are separate; installing the APK does not automatically copy data from the website.
+
+### Android Focus Mode permissions and limits
+
+The Android Focus Mode timer stores its absolute end time in local IndexedDB and native app preferences. It uses exact alarms when Android grants that access and falls back to inexact alarms otherwise, so the focus timer does not require Alarms & reminders access to start. Without exact-alarm access, Android may delay background session cleanup; the foreground countdown still follows the saved deadline. Active sessions are restored after app relaunch. A force-stopped app can delay cleanup until Android starts Student OS again.
+
+Automatic Do Not Disturb is optional and requires the user to grant Notification Policy Access in Android Settings. Student OS selects Priority mode for a focus session and records the previous interruption filter. At pause, cancellation, or session completion it restores that previous filter only if the current filter is still the one Student OS applied; if the user changes DND during the session, that manual change is preserved. If Notification Policy Access is revoked before restoration, Android prevents the app from restoring the filter; the pending restoration is surfaced in Focus Mode and can be retried after access is granted again.
+
+App blocking is optional and requires a separate in-app disclosure/consent plus the user enabling Student OS's Accessibility service in Android Settings. The service listens only for foreground window/package change events and compares the event's package name to the user's on-device selection. It does not retrieve window content or read messages, passwords, or keystrokes. When a selected app opens during an active focus session, Student OS displays a native accessibility overlay with an emergency exit that ends the session and unblocks apps. The user can disable the Accessibility service at any time; this is a focus aid, not tamper-proof device control.
+
+The app picker queries only user-installed apps with a launcher entry, using a `MAIN`/`LAUNCHER` `<queries>` declaration. Student OS and system apps are excluded. It does not request `QUERY_ALL_PACKAGES`, and the selected package names stay on-device.
+
+This build targets private/sideloaded APK distribution. A future Google Play release must review the [AccessibilityService policy](https://support.google.com/googleplay/android-developer/answer/10964491) and [package visibility policy](https://developer.android.com/training/package-visibility); Play may require declarations, prominent disclosure/consent, and review of the installed-app visibility use case. Do not claim app blocking, DND restoration, or background restart behavior is verified until those flows have been tested on a physical Android device.
 
 There is currently no authenticated study-data sync API. Supabase is used for server-side AI request accounting, not for syncing tasks or study materials. Local changes remain on-device when connectivity returns. Do not configure automatic cloud sync until account identity, explicit user consent, and conflict/deletion handling are implemented; a blind remote overwrite could lose local work. Restoring a ZIP backup currently replaces the local dataset after confirmation.
 

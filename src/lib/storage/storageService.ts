@@ -88,3 +88,20 @@ export async function replaceRecords<T extends StoredRecord>(
     for (const record of records) store.put({ ...record, updatedAt: record.updatedAt || now() });
   });
 }
+
+export async function replaceRecordsAtomically(
+  recordsByStore: Partial<Record<StorageStore, StoredRecord[]>>,
+): Promise<void> {
+  const storeNames = Object.keys(recordsByStore) as StorageStore[];
+  if (!storeNames.length) return;
+
+  await transaction(storeNames, "readwrite", (tx) => {
+    for (const storeName of storeNames) {
+      const store = tx.objectStore(storeName);
+      store.clear();
+      for (const record of recordsByStore[storeName] || []) {
+        store.put({ ...record, updatedAt: record.updatedAt || now() });
+      }
+    }
+  });
+}

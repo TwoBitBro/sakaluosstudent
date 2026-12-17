@@ -188,3 +188,39 @@ describe("AOT theme stickers", () => {
     );
   });
 });
+
+describe("Android-compatible theme sticker images", () => {
+  it("loads every theme sticker directly from the bundled public assets", async () => {
+    for (const component of [
+      "BtsThemeStickers.tsx",
+      "DemonSlayerThemeStickers.tsx",
+      "AotThemeStickers.tsx",
+    ]) {
+      const source = await readFile(
+        new URL(`../src/components/${component}`, import.meta.url),
+        "utf8",
+      );
+      assert.match(source, /unoptimized/);
+      assert.match(source, /loading="eager"/);
+    }
+
+    const stickerSources = [
+      ...btsThemeStickerIds.map((id) => getBtsThemeSticker(id)?.src),
+      ...demonSlayerStickerPlacements.map((placement) =>
+        getDemonSlayerThemeSticker("demon-slayer-tanjiro", placement)?.src,
+      ),
+      ...aotStickerPlacements.map((placement) =>
+        getAotThemeSticker("aot", placement)?.src,
+      ),
+    ];
+    assert.ok(stickerSources.every((src) => src?.startsWith("/images/")));
+  });
+
+  it("does not expose the accidental sticker library in app navigation or code", async () => {
+    const page = await readFile(new URL("../src/app/page.tsx", import.meta.url), "utf8");
+    assert.doesNotMatch(page, /Sticker Library|StickerLibrary/);
+    await assert.rejects(
+      readFile(new URL("../src/components/StickerLibrary.tsx", import.meta.url)),
+    );
+  });
+});

@@ -1,5 +1,19 @@
 apply plugin: 'com.android.application'
 
+def localSigningSetting = { propertyName, environmentVariable ->
+    providers.gradleProperty(propertyName).orNull ?: System.getenv(environmentVariable)
+}
+
+def releaseStoreFile = localSigningSetting('studentOsReleaseStoreFile', 'STUDENT_OS_RELEASE_STORE_FILE')
+def releaseStorePassword = localSigningSetting('studentOsReleaseStorePassword', 'STUDENT_OS_RELEASE_STORE_PASSWORD')
+def releaseKeyAlias = localSigningSetting('studentOsReleaseKeyAlias', 'STUDENT_OS_RELEASE_KEY_ALIAS') ?: 'student-os-release'
+def releaseKeyPassword = localSigningSetting('studentOsReleaseKeyPassword', 'STUDENT_OS_RELEASE_KEY_PASSWORD') ?: releaseStorePassword
+def releaseSigningConfigured = releaseStoreFile && releaseStorePassword && releaseKeyPassword
+
+if (releaseSigningConfigured && releaseKeyAlias != 'student-os-release') {
+    throw new GradleException('The Student OS release key alias must be student-os-release.')
+}
+
 android {
     namespace "app.vercel.sakaluosstudent"
     compileSdk rootProject.ext.compileSdkVersion
@@ -16,9 +30,23 @@ android {
             ignoreAssetsPattern '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        if (releaseSigningConfigured) {
+            release {
+                storeFile file(releaseStoreFile)
+                storePassword releaseStorePassword
+                keyAlias releaseKeyAlias
+                keyPassword releaseKeyPassword
+            }
+        }
+    }
     buildTypes {
         release {
             minifyEnabled false
+            debuggable false
+            if (releaseSigningConfigured) {
+                signingConfig signingConfigs.release
+            }
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }
     }
@@ -43,6 +71,21 @@ dependencies {
 }
 
 apply from: 'capacitor.build.gradle'
+
+def releaseSigningValidation = tasks.register('verifyReleaseSigning') {
+    doLast {
+        if (!releaseSigningConfigured) {
+            throw new GradleException('Release builds require signing credentials in private Gradle properties or local environment variables.')
+        }
+    }
+}
+
+tasks.configureEach { task ->
+    def taskName = task.name.toLowerCase()
+    if (taskName.contains('release') && (taskName.startsWith('package') || taskName.startsWith('sign'))) {
+        task.dependsOn(releaseSigningValidation)
+    }
+}
 
 try {
     def servicesJSON = file('google-services.json')
