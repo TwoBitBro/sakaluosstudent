@@ -162,8 +162,6 @@ export default function Home() {
   const [aiBusy, setAiBusy] = useState(false);
   const [aiError, setAiError] = useState("");
   const [aiAnswer, setAiAnswer] = useState("");
-  const [aiRemaining, setAiRemaining] = useState(20);
-  const [aiLimit, setAiLimit] = useState(20);
   const [aiMonthlyRemaining, setAiMonthlyRemaining] = useState(400);
   const [aiMonthlyLimit, setAiMonthlyLimit] = useState(400);
   const [aiProvider, setAiProvider] = useState<Provider["id"] | "">("");
@@ -212,13 +210,13 @@ export default function Home() {
 
   useEffect(() => {
     fetch("/api/ai").then(async (res) => {
-      const result = await readAPIResponse<{ providers: Provider[]; quota: { dailyRemaining: number; dailyLimit: number; monthlyRemaining: number; monthlyLimit: number } }>(res);
+      const result = await readAPIResponse<{ providers: Provider[]; quota: { monthlyRemaining: number; monthlyLimit: number } }>(res);
       return result.ok ? result.data : null;
     }).then((data) => {
       if (!data) return;
       const available = data.providers as Provider[];
       setAiProvider((current) => available.some((provider) => provider.id === current) ? current : available[0]?.id || "");
-      if (data.quota) { setAiRemaining(data.quota.dailyRemaining); setAiLimit(data.quota.dailyLimit); setAiMonthlyRemaining(data.quota.monthlyRemaining); setAiMonthlyLimit(data.quota.monthlyLimit); }
+      if (data.quota) { setAiMonthlyRemaining(data.quota.monthlyRemaining); setAiMonthlyLimit(data.quota.monthlyLimit); }
     }).catch(() => undefined);
   }, []);
 
@@ -364,12 +362,10 @@ export default function Home() {
     const form = new FormData(); form.set("feature", aiFeature); form.set("prompt", aiPrompt); form.set("provider", aiProvider); if (aiFile) form.set("file", aiFile);
     try {
       const response = await fetch("/api/ai", { method: "POST", body: form });
-      const result = await readAPIResponse<{ answer: string; provider: string; model: string; remaining: number; limit?: number; monthlyRemaining?: number; monthlyLimit?: number }>(response);
+      const result = await readAPIResponse<{ answer: string; provider: string; model: string; monthlyRemaining?: number; monthlyLimit?: number }>(response);
       if (!result.ok) { setAiError(result.error); return; }
       setAiAnswer(result.data.answer);
       setAnswerProvider(`AI study assistant · ${result.data.model || "server-selected model"}`);
-      setAiRemaining(result.data.remaining);
-      if (result.data.limit !== undefined) setAiLimit(result.data.limit);
       if (result.data.monthlyRemaining !== undefined) setAiMonthlyRemaining(result.data.monthlyRemaining);
       if (result.data.monthlyLimit !== undefined) setAiMonthlyLimit(result.data.monthlyLimit);
     } catch {
@@ -519,7 +515,7 @@ export default function Home() {
       <div className="workspace-label">YOUR WORKSPACE <span className="workspace-dot"/></div>
       <label className="nav-search"><Icon name="search" size={16}/><input placeholder="Find a tool…" value={query} onChange={(e) => setQuery(e.target.value)}/><kbd>⌘ K</kbd></label>
       <nav className="main-nav">{[...new Set(visibleNav.map((item) => item.group))].map((group) => <div className="nav-group" key={group}><div className="nav-caption">{group}</div>{visibleNav.filter((item) => item.group === group).map((item) => <button key={item.title} className={`nav-link ${view === item.title ? "active" : ""}`} data-tooltip={item.title} aria-label={item.title} onClick={() => { setView(item.title); setDistractionFree(false); const nextFeature=featureFor[item.title]; if(nextFeature)setAiFeature(nextFeature); if(item.title==="Exam Mode"||item.title==="Revision Centre")setAiFeature("questions"); setMenuOpen(false); setStatus(""); }}>{view === item.title && <i/>}<Icon name={item.icon}/><span>{item.title}</span>{["AI Question Generator", "Focus Mode"].includes(item.title) && <span className="nav-shortcut">↵</span>}</button>)}</div>)}</nav>
-      <div className="sidebar-bottom"><div className="credit-card"><div className="credit-top"><span><Icon name="spark" size={15}/> AI STUDY CREDITS</span><span className="credit-value">{aiRemaining}<small> / {aiLimit}</small></span></div><div className="credit-track"><i style={{ width: `${Math.max(4, aiLimit ? aiRemaining / aiLimit * 100 : 0)}%` }}/></div><p>Shared credits reset every day</p></div>
+      <div className="sidebar-bottom">
         <button className="profile-chip" onClick={() => setView("Profile and Settings")}><span className="avatar">S</span><span className="profile-text"><b>This device</b><small>Private workspace</small></span><Icon name="settings" size={16}/></button></div>
     </aside>
     <main className="main-area">
@@ -552,7 +548,7 @@ export default function Home() {
             <div className="welcome-cube"><Icon name="book" size={30}/><span>{isArmyTheme ? "♡ · 7 · ♡" : "LET’S LEARN"}</span></div>
             {isArmyTheme && <div className="army-welcome-mark" aria-hidden="true"><span>♡</span><span className="army-member-dots">{Array.from({ length: 7 }, (_, index) => <i key={index}/>)}</span><span>✦ 7 ✦ ♡</span></div>}
           </section>
-          <div className="stats-grid"><article className="stat-card"><div className="stat-label">TASKS COMPLETED <span className="stat-icon violet"><Icon name="check" size={17}/></span></div><div className="stat-number">{completeCount}<small>/{tasks.length}</small></div><div className="stat-foot"><div className="mini-track"><i style={{ width: `${progress}%` }}/></div><span>{tasks.length ? `${progress}% done` : "Add your first task"}</span></div></article><article className="stat-card"><div className="stat-label">FOCUS THIS WEEK <span className="stat-icon blue"><Icon name="timer" size={17}/></span></div><div className="stat-number">{Math.floor(focusTotal / 60)}<small>h</small> {focusTotal % 60}<small>m</small></div><div className="stat-foot"><span>Tracked on this device</span></div></article><article className="stat-card"><div className="stat-label">SAVED MATERIALS <span className="stat-icon teal"><Icon name="folder" size={17}/></span></div><div className="stat-number">{items.length}<small> items</small></div><div className="stat-foot"><button className="text-button" onClick={() => setView("Document Library")}>Open library <Icon name="arrow" size={13}/></button></div></article><article className="stat-card"><div className="stat-label">DAILY AI CREDITS <span className="stat-icon pink"><Icon name="spark" size={17}/></span></div><div className="stat-number">{aiRemaining}<small>/{aiLimit}</small></div><div className="stat-foot"><span>Available to explore</span></div></article></div>
+          <div className="stats-grid"><article className="stat-card"><div className="stat-label">TASKS COMPLETED <span className="stat-icon violet"><Icon name="check" size={17}/></span></div><div className="stat-number">{completeCount}<small>/{tasks.length}</small></div><div className="stat-foot"><div className="mini-track"><i style={{ width: `${progress}%` }}/></div><span>{tasks.length ? `${progress}% done` : "Add your first task"}</span></div></article><article className="stat-card"><div className="stat-label">FOCUS THIS WEEK <span className="stat-icon blue"><Icon name="timer" size={17}/></span></div><div className="stat-number">{Math.floor(focusTotal / 60)}<small>h</small> {focusTotal % 60}<small>m</small></div><div className="stat-foot"><span>Tracked on this device</span></div></article><article className="stat-card"><div className="stat-label">SAVED MATERIALS <span className="stat-icon teal"><Icon name="folder" size={17}/></span></div><div className="stat-number">{items.length}<small> items</small></div><div className="stat-foot"><button className="text-button" onClick={() => setView("Document Library")}>Open library <Icon name="arrow" size={13}/></button></div></article></div>
           <div className="dashboard-grid">
             <section className="surface schedule-card">
               <div className="section-head">
@@ -616,7 +612,7 @@ export default function Home() {
           <footer className="page-footer"><span>STUDENT OS <i>·</i> A LITTLE PROGRESS GOES A LONG WAY</span><button onClick={() => setView("Profile and Settings")}>Privacy &amp; settings</button><DemonSlayerThemeStickers themeId={theme} placement="giyu"/></footer>
         </div>}
 
-        {isAiView && <div className="page-content tool-page"><div className="page-heading tool-heading"><div><div className="eyebrow"><span className="live-dot"/> AI STUDY SPACE</div><h1>{view}</h1><p>{aiDesc[feature] || "A little support for the next step in your learning."}</p></div><div className="credits-inline"><Icon name="spark" size={15}/>{aiRemaining} free credits</div></div>
+        {isAiView && <div className="page-content tool-page"><div className="page-heading tool-heading"><div><div className="eyebrow"><span className="live-dot"/> AI STUDY SPACE</div><h1>{view}</h1><p>{aiDesc[feature] || "A little support for the next step in your learning."}</p></div></div>
           <div className="ai-layout"><section className="surface ai-panel"><div className="panel-top"><div className="panel-avatar"><Icon name="spark" size={18}/></div><div><b>{aiTitle[aiFeature]}</b><small>Grounded in what you share</small></div><span className="secure-label"><i/> NOT SAVED</span></div>
             {view === "AI Personal Tutor" && <AotThemeStickers themeId={theme} placement="tutor-levi"/>}
             {(view === "Exam Mode" || view === "Revision Centre") && <AotThemeStickers themeId={theme} placement="exam-eren"/>}
@@ -734,8 +730,8 @@ export default function Home() {
                 </div>
                 <AotThemeStickers themeId={theme} placement="profile-eren"/>
                 <div className="settings-row">
-                  <span><b>AI assistance</b><small>Everyone shares the server’s daily and monthly AI allowance. Provider keys stay on the server.</small></span>
-                  <span className="pill-tag">{aiRemaining} of {aiLimit} today · {aiMonthlyRemaining} of {aiMonthlyLimit} this month</span>
+                  <span><b>Monthly AI allowance</b><small>Everyone shares the server’s monthly AI allowance. Provider keys stay on the server.</small></span>
+                  <span className="pill-tag">{aiMonthlyRemaining} of {aiMonthlyLimit} remaining this month</span>
                 </div>
                 <div className="settings-row">
                   <span><b>Saved notes</b><small>Private to this browser and included in your device backup.</small></span>
