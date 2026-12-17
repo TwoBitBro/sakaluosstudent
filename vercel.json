@@ -1,6 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "framework": "nextjs",
+  "framework": null,
   "buildCommand": "STATIC_EXPORT=1 NEXT_PUBLIC_API_BASE_URL=https://sakaluosstudent.vercel.app pnpm build",
   "outputDirectory": "out",
   "functions": {

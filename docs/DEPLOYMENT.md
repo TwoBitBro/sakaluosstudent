@@ -30,9 +30,10 @@ These are request limits, not currency spend limits. Set provider-side budgets a
 
 1. Import the public GitHub repository into Vercel and select the repository root.
 2. Set `DATABASE_URL`, the desired AI provider key(s), and request caps as production environment variables.
-3. Keep the Vercel build command from `vercel.json` (`STATIC_EXPORT=1 NEXT_PUBLIC_API_BASE_URL=https://sakaluosstudent.vercel.app pnpm build`) and deploy the latest `main` commit.
-4. Visit the assigned HTTPS URL and confirm the dashboard and local task/note workflow work.
-5. Verify the API preflight from the website and the locally bundled Android origin before testing an AI request:
+3. Keep the Vercel build command from `vercel.json` (`STATIC_EXPORT=1 NEXT_PUBLIC_API_BASE_URL=https://sakaluosstudent.vercel.app pnpm build`). The project uses Vercel's `Other` framework mode so the static `out/` export and the separate `api/ai.ts` function are deployed together; the Next.js framework builder expects a `.next` routes manifest and fails when pointed at the static export directory.
+4. Deploy the latest `main` commit.
+5. Visit the assigned HTTPS URL and confirm the dashboard and local task/note workflow work.
+6. Verify the API preflight from the website and the locally bundled Android origin before testing an AI request:
 
    ```sh
    curl -i -X OPTIONS https://sakaluosstudent.vercel.app/api/ai \
