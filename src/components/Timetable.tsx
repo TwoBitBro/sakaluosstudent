@@ -3,6 +3,8 @@
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { readAPIResponse } from "@/lib/api-client";
 import { apiUrl } from "@/lib/api-url";
+import { getRecord, putRecord, type StoredRecord } from "@/lib/storage/storageService";
+import { OFFLINE_AI_MESSAGE } from "@/lib/ai-offline";
 
 const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 const CATEGORIES = ["Class/Lecture", "Deep Study", "Revision", "Practice", "Break"] as const;
@@ -100,7 +102,7 @@ function normalizeSchedule(value: unknown): ScheduleSession[] {
     const endMinutes = parseTime(end);
     if (day === null || startMinutes === null || endMinutes === null || endMinutes <= startMinutes) return [];
     return [{
-      id: makeId(),
+      id: readString(row, "id") || makeId(),
       day,
       start: formatTime(startMinutes),
       end: formatTime(endMinutes),
@@ -111,6 +113,22 @@ function normalizeSchedule(value: unknown): ScheduleSession[] {
     }];
   });
 }
+
+const DEFAULT_SETTINGS: GeneratorSettings = {
+  subjects: [],
+  wakeStart: "07:00",
+  dayEnd: "22:00",
+  busyHours: [],
+  sessionLength: 50,
+  breakDuration: 10,
+  peakFocus: "Morning",
+  extraNotes: "",
+};
+
+type TimetableRecord = StoredRecord & {
+  schedule: ScheduleSession[];
+  settings: GeneratorSettings;
+};
 
 function extractJSON(answer: string): unknown {
   const cleaned = answer.replace(/```(?:json)?/gi, "").trim();
@@ -219,6 +237,7 @@ function sessionPosition(session: ScheduleSession): { top: number; height: numbe
 export default function Timetable() {
   const [schedule, setSchedule] = useState<ScheduleSession[]>([]);
   const [scheduleLoaded, setScheduleLoaded] = useState(false);
+  const [scheduleLoadError, setScheduleLoadError] = useState("");
   const [viewMode, setViewMode] = useState<"week" | "day">("week");
   const [selectedDay, setSelectedDay] = useState(0);
   const [clockNow, setClockNow] = useState(0);
@@ -237,41 +256,56 @@ export default function Timetable() {
   const [busyStart, setBusyStart] = useState("09:00");
   const [busyEnd, setBusyEnd] = useState("10:00");
   const sessionTargetRef = useRef<HTMLButtonElement | null>(null);
-  const [settings, setSettings] = useState<GeneratorSettings>({
-    subjects: [],
-    wakeStart: "07:00",
-    dayEnd: "22:00",
-    busyHours: [],
-    sessionLength: 50,
-    breakDuration: 10,
-    peakFocus: "Morning",
-    extraNotes: "",
-  });
+  const [settings, setSettings] = useState<GeneratorSettings>(DEFAULT_SETTINGS);
 
   useEffect(() => {
-    const timer = window.setTimeout(() => {
+    let active = true;
+    void (async () => {
       try {
-        const saved = localStorage.getItem(STORAGE_KEY);
-        if (saved) setSchedule(normalizeSchedule(JSON.parse(saved) as unknown));
-      } catch (error) {
-        setStatus(error instanceof Error ? `Could not read saved timetable: ${error.message}` : "Could not read saved timetable.");
-      } finally {
+        const saved = await getRecord<TimetableRecord>("timetable", "weekly-schedule");
+        if (!active) return;
+        if (saved) {
+          if (!Array.isArray(saved.schedule) || !isRecord(saved.settings)) {
+            throw new Error("The saved timetable has an unsupported format. Its data was left unchanged.");
+          }
+          setSchedule(normalizeSchedule(saved.schedule));
+          setSettings({ ...DEFAULT_SETTINGS, ...saved.settings });
+        } else {
+          const legacy = localStorage.getItem(STORAGE_KEY);
+          if (legacy) {
+            setSchedule(normalizeSchedule(JSON.parse(legacy) as unknown));
+          }
+        }
         setScheduleLoaded(true);
+      } catch (error) {
+        if (active) {
+          setScheduleLoadError(error instanceof Error
+            ? `Could not read saved timetable: ${error.message}`
+            : "Could not read saved timetable.");
+        }
       }
-    }, 0);
-    return () => window.clearTimeout(timer);
+    })();
+    return () => { active = false; };
   }, []);
 
   useEffect(() => {
     if (!scheduleLoaded) return;
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(schedule));
-    } catch (error) {
-      window.setTimeout(() => setStatus(
-        error instanceof Error ? `Could not save timetable: ${error.message}` : "Could not save timetable.",
-      ), 0);
-    }
-  }, [schedule, scheduleLoaded]);
+    void putRecord("timetable", {
+      id: "weekly-schedule",
+      schedule,
+      settings,
+    }).then(() => {
+      try {
+        localStorage.removeItem(STORAGE_KEY);
+      } catch (error) {
+        setStatus(error instanceof Error
+          ? `Timetable saved, but its old browser copy could not be removed: ${error.message}`
+          : "Timetable saved, but its old browser copy could not be removed.");
+      }
+    }).catch((error: unknown) => {
+      setStatus(error instanceof Error ? `Could not save timetable: ${error.message}` : "Could not save timetable.");
+    });
+  }, [schedule, scheduleLoaded, settings]);
 
   useEffect(() => {
     const update = () => setClockNow(Date.now());
@@ -321,6 +355,17 @@ export default function Timetable() {
   const todaySessions = schedule.filter((session) => session.day === currentDay);
   const todayDone = todaySessions.filter((session) => session.done).length;
   const todayCompletion = todaySessions.length ? Math.round((todayDone / todaySessions.length) * 100) : 0;
+
+  if (!scheduleLoaded) {
+    return <section className="surface module-placeholder">
+      <div className="section-kicker">LOCAL STUDY PLANNER</div>
+      <h2>{scheduleLoadError ? "Your saved timetable was not changed" : "Loading your saved timetable…"}</h2>
+      <p>{scheduleLoadError || "Opening the planner and its settings from this device."}</p>
+      {scheduleLoadError && <button className="primary-btn" onClick={() => window.location.reload()}>
+        Retry loading
+      </button>}
+    </section>;
+  }
 
   function openAdd(day = selectedDay) {
     setEditError("");
@@ -441,6 +486,13 @@ export default function Timetable() {
     setGenerating(true);
     setAiError("");
     setFallbackUsed(false);
+    if (typeof navigator !== "undefined" && !navigator.onLine) {
+      setPreviewSchedule(generateFallback(settings));
+      setFallbackUsed(true);
+      setAiError(`${OFFLINE_AI_MESSAGE} An offline timetable was created instead.`);
+      setGenerating(false);
+      return;
+    }
     try {
       const form = new FormData();
       form.set("feature", "tutor");
@@ -454,7 +506,13 @@ export default function Timetable() {
     } catch (error) {
       setPreviewSchedule(generateFallback(settings));
       setFallbackUsed(true);
-      setAiError(error instanceof Error ? `AI unavailable — offline timetable created: ${error.message}` : "AI unavailable — offline timetable created.");
+      const online = typeof navigator === "undefined" || navigator.onLine;
+      const offlineMessage = !online || error instanceof TypeError
+        ? `${OFFLINE_AI_MESSAGE} An offline timetable was created instead.`
+        : error instanceof Error
+          ? `AI unavailable — offline timetable created: ${error.message}`
+          : "AI unavailable — offline timetable created.";
+      setAiError(offlineMessage);
     } finally {
       setGenerating(false);
     }

@@ -31,6 +31,11 @@ async function readBody(request) {
   return Buffer.concat(chunks).toString("utf8");
 }
 
+function assertVaryIncludesOrigin(response) {
+  const values = (response.headers.get("vary") || "").split(",").map((value) => value.trim().toLowerCase());
+  assert.ok(values.includes("origin"), `Expected Vary to include Origin, received: ${values.join(", ")}`);
+}
+
 async function freePort() {
   const listener = net.createServer();
   await new Promise((resolve, reject) => listener.listen(0, "127.0.0.1", (error) => error ? reject(error) : resolve()));
@@ -103,7 +108,9 @@ describe("Public Student OS API", () => {
   });
 
   it("offers AI configuration and shared quota without an account", async () => {
-    const response = await fetch(`${baseUrl}/api/ai`);
+    const response = await fetch(`${baseUrl}/api/ai`, {
+      headers: { Origin: "https://sakaluosstudent.vercel.app" },
+    });
     const data = await response.json();
     assert.equal(response.status, 200);
     assert.deepEqual(data.providers.map((provider) => provider.id), ["openrouter"]);
@@ -114,6 +121,52 @@ describe("Public Student OS API", () => {
     assert.equal(response.headers.get("x-content-type-options"), "nosniff");
     assert.equal(response.headers.get("x-frame-options"), "DENY");
     assert.match(response.headers.get("content-security-policy") || "", /frame-ancestors 'none'/);
+    assert.equal(response.headers.get("access-control-allow-origin"), "https://sakaluosstudent.vercel.app");
+    assertVaryIncludesOrigin(response);
+  });
+
+  it("allows preflight only from the website and configured Android origin", async () => {
+    for (const origin of ["https://sakaluosstudent.vercel.app", "https://localhost"]) {
+      const response = await fetch(`${baseUrl}/api/ai`, {
+        method: "OPTIONS",
+        headers: {
+          Origin: origin,
+          "Access-Control-Request-Method": "POST",
+          "Access-Control-Request-Headers": "content-type",
+        },
+      });
+      assert.equal(response.status, 204);
+      assert.equal(response.headers.get("access-control-allow-origin"), origin);
+      assert.equal(response.headers.get("access-control-allow-methods"), "GET, POST, OPTIONS");
+      assert.equal(response.headers.get("access-control-allow-headers"), "Content-Type");
+      assertVaryIncludesOrigin(response);
+      assert.equal(response.headers.get("cross-origin-resource-policy"), "cross-origin");
+    }
+
+    const rejected = await fetch(`${baseUrl}/api/ai`, {
+      method: "OPTIONS",
+      headers: {
+        Origin: "https://unknown.example",
+        "Access-Control-Request-Method": "POST",
+      },
+    });
+    assert.equal(rejected.status, 204);
+    assert.equal(rejected.headers.get("access-control-allow-origin"), null);
+    assertVaryIncludesOrigin(rejected);
+  });
+
+  it("does not grant CORS to missing or invalid origins", async () => {
+    for (const headers of [
+      {},
+      { Origin: "null" },
+      { Origin: "https://sakaluosstudent.vercel.app.evil.example" },
+      { Origin: "capacitor://localhost" },
+    ]) {
+      const response = await fetch(`${baseUrl}/api/ai`, { headers });
+      assert.equal(response.status, 200);
+      assert.equal(response.headers.get("access-control-allow-origin"), null);
+      assertVaryIncludesOrigin(response);
+    }
   });
 
   it("runs public AI requests and records usage against the shared quota", async () => {
@@ -121,10 +174,15 @@ describe("Public Student OS API", () => {
     form.set("feature", "tutor");
     form.set("provider", "openrouter");
     form.set("prompt", "Explain gravity.");
-    const response = await fetch(`${baseUrl}/api/ai`, { method: "POST", body: form });
+    const response = await fetch(`${baseUrl}/api/ai`, {
+      method: "POST",
+      headers: { Origin: "https://localhost" },
+      body: form,
+    });
     const data = await response.json();
     assert.equal(response.status, 200, data.error);
     assert.equal(data.answer, "Test provider contract response.");
+    assert.equal(response.headers.get("access-control-allow-origin"), "https://localhost");
     assert.equal(data.remaining, 99);
     assert.equal(aiRequests.length, 1);
     assert.equal(aiRequests[0].input[0].content[0].text.includes("Explain gravity."), true);
@@ -135,8 +193,13 @@ describe("Public Student OS API", () => {
     invalidProvider.set("feature", "tutor");
     invalidProvider.set("provider", "unknown");
     invalidProvider.set("prompt", "Explain gravity.");
-    const invalidResponse = await fetch(`${baseUrl}/api/ai`, { method: "POST", body: invalidProvider });
+    const invalidResponse = await fetch(`${baseUrl}/api/ai`, {
+      method: "POST",
+      headers: { Origin: "https://localhost" },
+      body: invalidProvider,
+    });
     assert.equal(invalidResponse.status, 400);
+    assert.equal(invalidResponse.headers.get("access-control-allow-origin"), "https://localhost");
 
     const oversizedPrompt = new FormData();
     oversizedPrompt.set("feature", "tutor");

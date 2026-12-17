@@ -7,10 +7,7 @@ const MAX_REQUEST_BYTES = 16 * 1024 * 1024 + 64 * 1024;
 const MAX_PROMPT_LENGTH = 12000;
 const ALLOWED_ORIGINS = new Set([
   "https://sakaluosstudent.vercel.app",
-  "http://localhost",
   "https://localhost",
-  "capacitor://localhost",
-  "ionic://localhost",
 ]);
 
 const tasks: Record<string, string> = {
@@ -33,6 +30,7 @@ function corsHeaders(request: Request) {
     ...(allowedOrigin ? { "Access-Control-Allow-Origin": allowedOrigin } : {}),
     "Access-Control-Allow-Headers": "Content-Type",
     "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+    "Cross-Origin-Resource-Policy": "cross-origin",
     "Vary": "Origin",
   };
 }

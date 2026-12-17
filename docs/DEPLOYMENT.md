@@ -30,9 +30,25 @@ These are request limits, not currency spend limits. Set provider-side budgets a
 
 1. Import the public GitHub repository into Vercel and select the repository root.
 2. Set `DATABASE_URL`, the desired AI provider key(s), and request caps as production environment variables.
-3. Deploy and visit the assigned HTTPS URL.
-4. Confirm the dashboard and local task/note workflow work, then make one non-sensitive AI request to validate provider configuration.
+3. Keep the Vercel build command from `vercel.json` (`STATIC_EXPORT=1 NEXT_PUBLIC_API_BASE_URL=https://sakaluosstudent.vercel.app pnpm build`) and deploy the latest `main` commit.
+4. Visit the assigned HTTPS URL and confirm the dashboard and local task/note workflow work.
+5. Verify the API preflight from the website and the locally bundled Android origin before testing an AI request:
+
+   ```sh
+   curl -i -X OPTIONS https://sakaluosstudent.vercel.app/api/ai \
+     -H "Origin: https://localhost" \
+     -H "Access-Control-Request-Method: POST" \
+     -H "Access-Control-Request-Headers: content-type"
+   ```
+
+   The response should be `204` and include `Access-Control-Allow-Origin: https://localhost`, `Access-Control-Allow-Methods: GET, POST, OPTIONS`, `Access-Control-Allow-Headers: Content-Type`, `Vary: Origin`, and `Cross-Origin-Resource-Policy: cross-origin`. Repeat with `Origin: https://sakaluosstudent.vercel.app`. An unlisted origin must not receive `Access-Control-Allow-Origin`.
+
+The API dynamically allows only `https://sakaluosstudent.vercel.app` and Capacitor Android's configured local origin, `https://localhost`. Keep CORS changes in the API handler rather than adding a wildcard or exposing provider keys. The root Capacitor config explicitly sets the Android scheme to HTTPS; run Capacitor sync after changing that config so the native project's generated config reflects it.
 
 The app's built-in browser storage is specific to the current browser and device. Settings offers a download backup and, where supported, access to a user-selected folder. Folder selection is not supported consistently across mobile browsers; the local browser copy remains the default.
+
+Tasks, saved notes and study materials, flashcards, focus history, and the timetable are stored locally in IndexedDB. The planner migrates its existing browser copy on first use and then keeps its schedule and generator settings on-device. Website browser storage and Android app storage are separate; installing the APK does not automatically copy data from the website.
+
+There is currently no authenticated study-data sync API. Supabase is used for server-side AI request accounting, not for syncing tasks or study materials. Local changes remain on-device when connectivity returns. Do not configure automatic cloud sync until account identity, explicit user consent, and conflict/deletion handling are implemented; a blind remote overwrite could lose local work. Restoring a ZIP backup currently replaces the local dataset after confirmation.
 
 Before sharing publicly, review AI provider terms and configure provider-side spending safeguards. Uploaded files are processed by the selected provider for that request and are not saved by Student OS.

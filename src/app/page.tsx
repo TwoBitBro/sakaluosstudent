@@ -21,8 +21,9 @@ import {
   type ThemeTransitionRequest,
 } from "@/lib/theme-transitions";
 import { exportBackup, inspectBackup, restoreBackup } from "@/lib/storage/backupService";
-import { clearAllLocalData, initializeLocalStorage } from "@/lib/storage/storageManager";
+import { clearAllLocalData, initializeLocalStorage, requestPersistentStorage } from "@/lib/storage/storageManager";
 import { listRecords, putRecord, replaceRecords, type StoredRecord } from "@/lib/storage/storageService";
+import { aiNetworkErrorMessage, OFFLINE_AI_MESSAGE } from "@/lib/ai-offline";
 import { describeTaskDeadline } from "@/lib/task-deadlines";
 
 type Task = { id: string; title: string; subject: string; dueDate: string | null; priority: string; completed: boolean; [key: string]: unknown };
@@ -155,6 +156,8 @@ export default function Home() {
   const transitionTokenRef = useRef(0);
   const [themeCategory, setThemeCategory] = useState<ThemeCategory>("dark");
   const [localStateLoaded, setLocalStateLoaded] = useState(false);
+  const [localStateError, setLocalStateError] = useState("");
+  const [localStateAttempt, setLocalStateAttempt] = useState(0);
   const [clockNow, setClockNow] = useState(0);
   const [installPrompt, setInstallPrompt] = useState<Event | null>(null);
   const [aiPrompt, setAiPrompt] = useState("");
@@ -228,6 +231,11 @@ export default function Home() {
   }, []);
 
   useEffect(() => {
+    const timer = window.setTimeout(() => setClockNow(Date.now()), 0);
+    return () => window.clearTimeout(timer);
+  }, [flashcards]);
+
+  useEffect(() => {
     const timer = window.setTimeout(() => { void (async () => {
       try {
         await initializeLocalStorage();
@@ -238,18 +246,33 @@ export default function Home() {
           listRecords<StoredRecord>("performanceRecords"),
         ]);
         const focus = performance.find((record) => record.id === "legacy-focus");
+        const savedFocusMinutes = Number(focus?.focusMinutes);
+        const savedBreakMinutes = Number(focus?.breakMinutes);
         setTasks(savedTasks); setItems(savedItems);
         setFlashcards(savedFlashcards);
         setFocusTotal(Number(focus?.focusTotal) || 0);
         setFocusHistory((focus?.focusHistory as Record<string, number>) || {});
-      } catch (error) {
-        setStatus(error instanceof Error ? `Could not initialize local data: ${error.message}` : "Could not initialize local data.");
-      } finally {
+        if (savedFocusMinutes >= 1 && savedFocusMinutes <= 180) {
+          setFocusMinutes(savedFocusMinutes);
+          setSeconds(savedFocusMinutes * 60);
+        }
+        if ([5, 10, 15].includes(savedBreakMinutes)) setBreakMinutes(savedBreakMinutes);
+        setLocalStateError("");
         setLocalStateLoaded(true);
+        try {
+          if (!(await requestPersistentStorage())) {
+            setStatus("The browser may clear local data when storage is low. Export a backup from Settings to protect it.");
+          }
+        } catch {
+          setStatus("Could not request persistent browser storage. Export a backup from Settings to protect your data.");
+        }
+      } catch (error) {
+        const message = error instanceof Error ? error.message : "Could not initialize local data.";
+        setLocalStateError(message);
       }
     })(); }, 0);
     return () => window.clearTimeout(timer);
-  }, []);
+  }, [localStateAttempt]);
 
   useEffect(() => {
     if (!localStateLoaded) return;
@@ -263,11 +286,13 @@ export default function Home() {
         updatedAt: new Date().toISOString(),
         focusTotal,
         focusHistory,
+        focusMinutes,
+        breakMinutes,
       }),
     ]).catch((error: unknown) => {
       setStatus(error instanceof Error ? `Could not save local data: ${error.message}` : "Could not save local data.");
     });
-  }, [localStateLoaded, tasks, items, flashcards, focusTotal, focusHistory]);
+  }, [localStateLoaded, tasks, items, flashcards, focusTotal, focusHistory, focusMinutes, breakMinutes]);
 
   useEffect(() => {
     if (!timerRunning) return;
@@ -348,7 +373,13 @@ export default function Home() {
   }
 
   async function runAI(event: FormEvent) {
-    event.preventDefault(); setAiBusy(true); setAiError(""); setAiAnswer(""); setStatus("");
+    event.preventDefault();
+    setAiError(""); setAiAnswer(""); setStatus("");
+    if (!navigator.onLine) {
+      setAiError(OFFLINE_AI_MESSAGE);
+      return;
+    }
+    setAiBusy(true);
     if (aiFile) {
       const allowedTypes = ["application/pdf", "image/jpeg", "image/png", "image/webp", "image/gif"];
       if (!allowedTypes.includes(aiFile.type)) {
@@ -369,8 +400,8 @@ export default function Home() {
       setAnswerProvider(`AI study assistant · ${result.data.model || "server-selected model"}`);
       if (result.data.monthlyRemaining !== undefined) setAiMonthlyRemaining(result.data.monthlyRemaining);
       if (result.data.monthlyLimit !== undefined) setAiMonthlyLimit(result.data.monthlyLimit);
-    } catch {
-      setAiError("Unable to connect to the AI provider. Please try again.");
+    } catch (error) {
+      setAiError(aiNetworkErrorMessage(error, navigator.onLine));
     } finally {
       setAiBusy(false);
     }
@@ -509,6 +540,23 @@ export default function Home() {
   const aiDesc: Record<string, string> = { tutor: "Ask anything. We’ll take it one step at a time.", explain: "Upload a page, diagram or worksheet to unpack it together.", summarize: "Turn a dense chapter into focused revision notes.", questions: "Build a practice set from your class material.", notes: "Ask a question and get a grounded answer from the document you share.", doubt: "Show us where you got stuck. We’ll work through it together." };
   const isAiView = ["AI Study Companion", "AI Personal Tutor", "AI Question Generator", "AI Summarizer", "Ask My Notes", "AI Doubt Solver", "Exam Mode", "Revision Centre"].includes(view);
   const backupImport = (file: File) => importLocalBackup(file);
+
+  if (!localStateLoaded) {
+    return <main className="app-shell purple">
+      <section className="page-content tool-page">
+        <div className="surface module-placeholder">
+          <div className="section-kicker">PRIVATE DEVICE STORAGE</div>
+          <h2>{localStateError ? "Your local workspace could not be opened" : "Opening your local workspace…"}</h2>
+          <p>{localStateError
+            ? `${localStateError} Existing data has not been replaced.`
+            : "Your tasks, notes, planner, focus history and flashcards are being loaded from this device."}</p>
+          {localStateError && <button className="primary-btn" onClick={() => setLocalStateAttempt((attempt) => attempt + 1)}>
+            Try again <Icon name="refresh" size={15}/>
+          </button>}
+        </div>
+      </section>
+    </main>;
+  }
 
   return <div className={`app-shell ${theme}${activeTheme.category === "neutral" ? " light" : ""}${distractionFree && view === "Focus Mode" ? " distraction-free" : ""}`}>
     <aside className={`sidebar ${menuOpen ? "sidebar-open" : ""}${sidebarCollapsed ? " sidebar-collapsed" : ""}`}>
