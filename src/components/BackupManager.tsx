@@ -44,6 +44,8 @@ type RestoreCandidate = {
 };
 
 const isAndroid = Capacitor.getPlatform() === "android";
+const AUTO_BACKUP_KEY = "student-os-android-autobackup-v1";
+const AUTO_BACKUP_INTERVAL_MS = 24 * 60 * 60 * 1000;
 
 function formatBytes(bytes: number): string {
   if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
@@ -54,6 +56,15 @@ function errorMessage(error: unknown, fallback: string): string {
   return error instanceof Error ? error.message : fallback;
 }
 
+function readAutoBackupPreference(): { enabled: boolean; error: string } {
+  if (typeof window === "undefined") return { enabled: false, error: "" };
+  try {
+    return { enabled: localStorage.getItem(AUTO_BACKUP_KEY) === "1", error: "" };
+  } catch (cause) {
+    return { enabled: false, error: errorMessage(cause, "Could not read the auto-backup setting.") };
+  }
+}
+
 export default function BackupManager({ onStatus }: { onStatus: (message: string) => void }) {
   const fileInput = useRef<HTMLInputElement>(null);
   const [location, setLocation] = useState<BackupLocation | null>(null);
@@ -61,7 +72,10 @@ export default function BackupManager({ onStatus }: { onStatus: (message: string
   const [candidate, setCandidate] = useState<RestoreCandidate | null>(null);
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState("");
-  const [error, setError] = useState("");
+  const [autoBackupPreference, setAutoBackupPreference] = useState(readAutoBackupPreference);
+  const autoBackup = autoBackupPreference.enabled;
+  const [error, setError] = useState(autoBackupPreference.error);
+  const autoRanRef = useRef(false);
 
   const refresh = useCallback(async () => {
     if (isAndroid) {
@@ -141,10 +155,10 @@ export default function BackupManager({ onStatus }: { onStatus: (message: string
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
-  async function createBackup() {
+  const createBackup = useCallback(async (silent = false) => {
     setBusy(true);
     setError("");
-    setProgress("Collecting local data…");
+    if (!silent) setProgress("Collecting local data…");
     try {
       if (isAndroid && !location?.accessible) {
         throw new Error("Select an Android backup folder and grant access before creating a backup.");
@@ -157,29 +171,44 @@ export default function BackupManager({ onStatus }: { onStatus: (message: string
         : null;
       const backup = await exportBackup({ nativeFocusPreferences });
       if (isAndroid) {
-        setProgress("Writing and verifying the backup in Android storage…");
+        if (!silent) setProgress("Writing and verifying the backup in Android storage…");
         const base64 = await blobToBase64(backup.blob);
         const written = await NativeBackup.writeBackup({ filename: backup.filename, base64 });
         await refresh();
-        onStatus(written.statusSaved
-          ? `Backup created and verified: ${written.filename}.`
-          : `Backup created and verified: ${written.filename}. Android could not save the last-backup label.`);
+        if (!silent) {
+          onStatus(written.statusSaved
+            ? `Backup created and verified: ${written.filename}.`
+            : `Backup created and verified: ${written.filename}. Android could not save the last-backup label.`);
+        }
       } else if (location?.accessible) {
-        setProgress("Writing and verifying the backup in your selected folder…");
+        if (!silent) setProgress("Writing and verifying the backup in your selected folder…");
         const written = await writeBrowserBackup(backup.blob, backup.filename);
         await refresh();
-        onStatus(`Backup created and verified: ${written.name}.`);
+        if (!silent) onStatus(`Backup created and verified: ${written.name}.`);
       } else {
         downloadBackup(backup.blob, backup.filename);
-        onStatus("Backup prepared for download. Choose a download location in your browser.");
+        if (!silent) onStatus("Backup prepared for download. Choose a download location in your browser.");
       }
     } catch (cause) {
-      setError(errorMessage(cause, "Could not create the backup."));
+      const message = errorMessage(cause, "Could not create the backup.");
+      setError(silent ? `Automatic backup failed: ${message}` : message);
+      if (silent) onStatus(`Automatic backup failed: ${message}`);
     } finally {
       setBusy(false);
-      setProgress("");
+      if (!silent) setProgress("");
     }
-  }
+  }, [location, onStatus, refresh]);
+
+  useEffect(() => {
+    if (!isAndroid || !autoBackup || !location?.accessible || busy || autoRanRef.current) return;
+    const lastMs = location.lastBackupAt ? Date.parse(location.lastBackupAt) : 0;
+    if (Number.isFinite(lastMs) && Date.now() - lastMs < AUTO_BACKUP_INTERVAL_MS) return;
+    const timer = window.setTimeout(() => {
+      autoRanRef.current = true;
+      void createBackup(true);
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [autoBackup, busy, createBackup, location]);
 
   async function prepareRestore(file: File) {
     setBusy(true);
@@ -306,6 +335,32 @@ export default function BackupManager({ onStatus }: { onStatus: (message: string
           Restore from file
         </button>
       </div>
+      {isAndroid && (
+        <label className="backup-auto-row">
+          <input
+            type="checkbox"
+            checked={autoBackup}
+            onChange={(event) => {
+              const next = event.target.checked;
+              try {
+                localStorage.setItem(AUTO_BACKUP_KEY, next ? "1" : "0");
+              } catch (cause) {
+                setError(errorMessage(cause, "Could not save the auto-backup setting."));
+                return;
+              }
+              setError("");
+              setAutoBackupPreference({ enabled: next, error: "" });
+              onStatus(next
+                ? "Daily auto-backup enabled for your selected Android folder."
+                : "Daily auto-backup turned off. You can still back up manually anytime.");
+            }}
+          />
+          <span>
+            <b>Auto-backup daily (Android)</b>
+            <small>Automatically saves a verified backup to your chosen device folder once per day when you open Settings.</small>
+          </span>
+        </label>
+      )}
       {progress && <div className="backup-progress" role="status"><span className="spinner" />{progress}</div>}
       {error && <div className="inline-error" role="alert">{error}</div>}
       {history.length > 0 && (

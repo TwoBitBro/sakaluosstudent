@@ -1,22 +1,28 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { tapHaptic } from "@/lib/haptics";
 
 const POSITION_KEY = "student-os-sujo-pos";
-const ROBOT_SIZE = 60;
-const EDGE_MARGIN = 14;
+const EDGE_MARGIN = 12;
 const DRAG_THRESHOLD_PX = 6;
+
+function getRobotSize(): number {
+  if (typeof window === "undefined") return 56;
+  return window.innerWidth <= 600 ? 52 : 58;
+}
 
 type Position = { x: number; y: number };
 
 function clampPosition(pos: Position): Position {
   if (typeof window === "undefined") return pos;
-  const maxX = Math.max(EDGE_MARGIN, window.innerWidth - ROBOT_SIZE - EDGE_MARGIN);
-  const bottomSafe = window.innerWidth <= 780 ? 84 : 24;
-  const maxY = Math.max(72, window.innerHeight - ROBOT_SIZE - bottomSafe);
+  const size = getRobotSize();
+  const maxX = Math.max(EDGE_MARGIN, window.innerWidth - size - EDGE_MARGIN);
+  const bottomSafe = window.innerWidth <= 780 ? 104 : 26;
+  const maxY = Math.max(120, window.innerHeight - size - bottomSafe);
   return {
     x: Math.min(maxX, Math.max(EDGE_MARGIN, pos.x)),
-    y: Math.min(maxY, Math.max(72, pos.y)),
+    y: Math.min(maxY, Math.max(120, pos.y)),
   };
 }
 
@@ -33,10 +39,13 @@ export default function SujoRobot({
   const pointerStartRef = useRef<{ px: number; py: number; ox: number; oy: number; moved: boolean } | null>(null);
 
   useEffect(() => {
-    const fallback = (): Position => ({
-      x: window.innerWidth - ROBOT_SIZE - 20,
-      y: window.innerHeight - ROBOT_SIZE - (window.innerWidth <= 780 ? 92 : 28),
-    });
+    const fallback = (): Position => {
+      const size = getRobotSize();
+      return {
+        x: window.innerWidth - size - EDGE_MARGIN,
+        y: window.innerHeight - size - (window.innerWidth <= 780 ? 106 : 28),
+      };
+    };
     let initial = fallback();
     try {
       const saved = localStorage.getItem(POSITION_KEY);
@@ -110,15 +119,18 @@ export default function SujoRobot({
     if (!start) return;
 
     if (!start.moved) {
+      tapHaptic(10);
       onOpen();
       return;
     }
 
-    const snapLeft = position.x + ROBOT_SIZE / 2 < window.innerWidth / 2;
+    const size = getRobotSize();
+    const snapLeft = position.x + size / 2 < window.innerWidth / 2;
     const snapped = clampPosition({
-      x: snapLeft ? EDGE_MARGIN : window.innerWidth - ROBOT_SIZE - EDGE_MARGIN,
+      x: snapLeft ? EDGE_MARGIN : window.innerWidth - size - EDGE_MARGIN,
       y: position.y,
     });
+    tapHaptic(6);
     setPosition(snapped);
     try {
       localStorage.setItem(POSITION_KEY, JSON.stringify(snapped));

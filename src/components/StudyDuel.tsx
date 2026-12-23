@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useEffect, useMemo, useState } from "react";
+import P2PStudyChat from "@/components/P2PStudyChat";
 import { deleteRecord, listRecords, putRecord, type StoredRecord } from "@/lib/storage/storageService";
 
 type DuelSnapshot = {
@@ -273,6 +274,7 @@ export default function StudyDuel({ myName, focusMinutes, tasksDone, cardsReview
                 </div>
               )}
               <button type="button" className="text-button" onClick={() => void removeDuel(activeDuel.id)}>Remove match</button>
+              <P2PStudyChat roomCode={activeDuel.roomCode} myName={myName || "Student"} onStatus={onStatus} />
             </div>
           ) : (
             <div className="empty-state">

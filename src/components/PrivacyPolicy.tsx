@@ -53,19 +53,16 @@ export default function PrivacyPolicy({ onBack }: { onBack?: () => void }) {
         </section>
 
         <section>
-          <h2>3. Google Drive Backup (Optional)</h2>
+          <h2>3. Device Backups</h2>
           <p>
-            Student OS does not use Google as an account sign-in. If you choose to connect Google Drive backup,
-            it requests only the scopes needed to identify the connected account and access its private app folder:
+            Backups are created only when you choose to export them or select a device folder. Student OS does not
+            automatically sync your backup to a cloud account.
           </p>
           <ul>
-            <li><strong><code>openid email profile</code>:</strong> to identify the Google account connected for backup.</li>
-            <li><strong><code>https://www.googleapis.com/auth/drive.appdata</code>:</strong> to save and restore <code>student-os-backup.zip</code> inside a hidden, app-only folder in your own Google Drive. Student OS cannot view, edit, or delete any of your other Google Drive files.</li>
+            <li>Android saves to a folder you select using the Android system folder picker.</li>
+            <li>Browsers may save a download or, where supported, write to a folder you explicitly grant access to.</li>
+            <li>Backup archives include locally stored study data and imported files, but exclude API keys and credentials.</li>
           </ul>
-          <p>
-            You can disconnect Google Drive at any time from <strong>Profile and Settings</strong>. Disconnecting
-            stops syncing without deleting backups stored in your Drive.
-          </p>
         </section>
 
         <section>
@@ -78,16 +75,21 @@ export default function PrivacyPolicy({ onBack }: { onBack?: () => void }) {
             <li><strong>Do Not Disturb (<code>ACCESS_NOTIFICATION_POLICY</code>):</strong> silences notifications during active focus sessions and restores your previous setting when a session pauses or ends.</li>
             <li><strong>Exact Alarms (<code>SCHEDULE_EXACT_ALARM</code>):</strong> ensures focus sessions end accurately on time.</li>
             <li><strong>App blocking:</strong> not included in this Android release. The app does not request Accessibility access or query installed apps.</li>
-            <li><strong>Internet:</strong> used for AI study requests, optional Google Drive backup, and checking updates.</li>
+            <li><strong>Internet:</strong> used for AI study requests and checking updates.</li>
           </ul>
         </section>
 
         <section>
-          <h2>5. Study Duel (Peer-Code Challenges)</h2>
+          <h2>5. Study Duel &amp; Direct Chat</h2>
           <p>
             Study Duel connects two students using an invite code you choose to share directly. The encoded token
             contains only your display name, room ID, and summary study counts (focus minutes, completed tasks,
             and flashcards reviewed) to calculate XP. No personal notes, files, or emails are included.
+          </p>
+          <p>
+            Optional direct chat uses an encrypted WebRTC data channel and is not stored or relayed by Student OS.
+            Connection offer and answer codes contain network connection details; share them only with the intended
+            study partner. A public STUN service may be used to discover network addresses during connection setup.
           </p>
         </section>
 

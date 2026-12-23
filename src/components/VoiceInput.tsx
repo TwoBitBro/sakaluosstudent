@@ -41,7 +41,7 @@ function recognitionErrorMessage(error?: string) {
 export default function VoiceInput({ value, onChange }: { value: string; onChange: (value: string) => void }) {
   const [active, setActive] = useState(false);
   const [status, setStatus] = useState("");
-  const [language, setLanguage] = useState("bn-BD");
+  const [language, setLanguage] = useState("en-US");
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
   const latestValueRef = useRef(value);
   const baseValueRef = useRef(value);
@@ -92,7 +92,7 @@ export default function VoiceInput({ value, onChange }: { value: string; onChang
       return;
     }
 
-    if (!window.isSecureContext && window.location.hostname !== "localhost") {
+    if (!window.isSecureContext && window.location.hostname !== "localhost" && window.location.hostname !== "127.0.0.1") {
       setStatus("Microphone access requires a secure connection (HTTPS).");
       return;
     }
@@ -152,8 +152,9 @@ export default function VoiceInput({ value, onChange }: { value: string; onChang
           onChange={(event) => setLanguage(event.target.value)}
           aria-label="Voice input language"
         >
-          <option value="bn-BD">বাংলা</option>
           <option value="en-US">English</option>
+          <option value="bn-BD">বাংলা</option>
+          <option value="hi-IN">हिन्दी</option>
         </select>
       </label>
       <button

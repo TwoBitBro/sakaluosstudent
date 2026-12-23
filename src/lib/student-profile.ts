@@ -1,6 +1,8 @@
 export type StudentProfile = {
   username: string;
   email?: string;
+  googleName?: string;
+  picture?: string;
   createdAt: string;
 };
 
@@ -24,7 +26,9 @@ function isStudentProfile(value: unknown): value is StudentProfile {
     && getUsernameValidationError(value.username) === null
     && "createdAt" in value
     && typeof value.createdAt === "string"
-    && (!("email" in value) || typeof value.email === "string");
+    && (!("email" in value) || typeof value.email === "string")
+    && (!("googleName" in value) || typeof value.googleName === "string")
+    && (!("picture" in value) || typeof value.picture === "string");
 }
 
 function parseStoredJson(value: string, label: string): unknown {
@@ -84,6 +88,7 @@ export function loadStudentProfile(): StudentProfile | null {
 export function saveStudentProfile(
   username: string,
   previous: StudentProfile | null,
+  googleInfo?: { email: string; name?: string; picture?: string },
 ): StudentProfile {
   const normalized = username.trim();
   const validationError = getUsernameValidationError(normalized);
@@ -92,9 +97,15 @@ export function saveStudentProfile(
     throw new Error("Your username can only be saved in a browser or the Student OS app.");
   }
 
+  const email = googleInfo?.email || previous?.email;
+  const googleName = googleInfo?.name || previous?.googleName;
+  const picture = googleInfo?.picture || previous?.picture;
+
   const profile: StudentProfile = {
     username: normalized,
-    ...(previous?.email ? { email: previous.email } : {}),
+    ...(email ? { email } : {}),
+    ...(googleName ? { googleName } : {}),
+    ...(picture ? { picture } : {}),
     createdAt: previous?.createdAt || new Date().toISOString(),
   };
   try {
@@ -103,4 +114,14 @@ export function saveStudentProfile(
     throw new Error("Could not save your username on this device. Check available storage and try again.");
   }
   return profile;
+}
+
+export function clearStudentGoogleSession(): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.removeItem(PROFILE_STORAGE_KEY);
+    window.localStorage.removeItem(LEGACY_SESSION_STORAGE_KEY);
+  } catch {
+    // Ignore storage errors.
+  }
 }

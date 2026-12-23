@@ -198,15 +198,25 @@ export default function SujoAssistant({
 
   const speakText = useCallback((text: string) => {
     if (!ttsEnabled || typeof window === "undefined" || !("speechSynthesis" in window)) return;
-    window.speechSynthesis.cancel();
-    const cleaned = text.replace(/```[\s\S]*?```/g, " code block ").replace(/[#*_`$]/g, " ");
-    const utterance = new SpeechSynthesisUtterance(cleaned);
-    utterance.lang = /[\u0980-\u09FF]/.test(text) ? "bn-BD" : /[\u0900-\u097F]/.test(text) ? "hi-IN" : voiceLang;
-    utterance.rate = speechRate;
-    utterance.onend = () => setSpeaking(false);
-    utterance.onerror = () => setSpeaking(false);
-    setSpeaking(true);
-    window.speechSynthesis.speak(utterance);
+    try {
+      window.speechSynthesis.cancel();
+      window.speechSynthesis.resume?.();
+      const cleaned = text.replace(/```[\s\S]*?```/g, " code block ").replace(/[#*_`$]/g, " ").trim();
+      if (!cleaned) return;
+      const utterance = new SpeechSynthesisUtterance(cleaned);
+      const targetLang = /[\u0980-\u09FF]/.test(text) ? "bn-BD" : /[\u0900-\u097F]/.test(text) ? "hi-IN" : voiceLang;
+      utterance.lang = targetLang;
+      const voices = window.speechSynthesis.getVoices?.() || [];
+      const matchingVoice = voices.find((v) => v.lang.toLowerCase().startsWith(targetLang.slice(0, 2).toLowerCase()));
+      if (matchingVoice) utterance.voice = matchingVoice;
+      utterance.rate = speechRate;
+      utterance.onend = () => setSpeaking(false);
+      utterance.onerror = () => setSpeaking(false);
+      setSpeaking(true);
+      window.speechSynthesis.speak(utterance);
+    } catch {
+      setSpeaking(false);
+    }
   }, [ttsEnabled, voiceLang, speechRate]);
 
   const sendMessage = useCallback(async (
@@ -359,9 +369,10 @@ export default function SujoAssistant({
     onStatus?.("All Sujo chat history cleared from this device.");
   }
 
-  async function startVoiceListening() {
+  async function startVoiceListening(intoComposer = false) {
     setVoiceNotice("");
-    if (!voiceInputEnabled) {
+    setError("");
+    if (!voiceInputEnabled && !intoComposer) {
       setVoiceNotice("Voice input is turned off. Enable it below to speak to Sujo.");
       return;
     }
@@ -383,7 +394,11 @@ export default function SujoAssistant({
         }
         finalTranscriptRef.current = transcript;
         setLiveTranscript(transcript);
-        await sendMessage(transcript, "voice");
+        if (intoComposer) {
+          setComposer((cur) => (cur.trim() ? `${cur.trim()} ${transcript}` : transcript));
+        } else {
+          await sendMessage(transcript, "voice");
+        }
       } catch (reason) {
         setVoiceNotice(reason instanceof Error
           ? reason.message
@@ -394,12 +409,23 @@ export default function SujoAssistant({
       return;
     }
 
+    if (
+      typeof window !== "undefined"
+      && !window.isSecureContext
+      && window.location.hostname !== "localhost"
+      && window.location.hostname !== "127.0.0.1"
+    ) {
+      setVoiceNotice("Microphone access requires HTTPS or localhost.");
+      return;
+    }
+
     const Ctor = getSpeechRecognitionCtor();
     if (!Ctor) {
-      setVoiceNotice("Speech recognition is not supported in this browser or WebView. Switch to Text mode to chat with Sujo.");
+      setVoiceNotice("Speech recognition is not supported in this browser (try Chrome, Edge, or the Android app). You can still type to Sujo.");
       return;
     }
     stopSpeech();
+    let hadError = false;
     try {
       const recognition = new Ctor();
       recognition.lang = voiceLang;
@@ -411,19 +437,35 @@ export default function SujoAssistant({
         const transcript = composeVoiceTranscript("", event.results);
         finalTranscriptRef.current = transcript;
         setLiveTranscript(transcript);
+        if (intoComposer && transcript) {
+          setComposer(transcript);
+        }
       };
       recognition.onerror = (event) => {
+        hadError = true;
         setListening(false);
-        if (event.error === "not-allowed") {
-          setVoiceNotice("Microphone permission was denied. Allow microphone access in your browser/device settings.");
+        const code = event.error;
+        if (code === "not-allowed" || code === "service-not-allowed") {
+          setVoiceNotice("Microphone permission was denied. Allow microphone access in your browser/device settings and try again.");
+        } else if (code === "no-speech") {
+          setVoiceNotice("No speech was heard. Speak closer to your mic and try again.");
+        } else if (code === "audio-capture") {
+          setVoiceNotice("No microphone detected. Connect or enable a microphone and try again.");
+        } else if (code === "network") {
+          setVoiceNotice("Browser speech recognition needs an active internet connection (Chrome/Edge).");
+        } else if (code === "language-not-supported") {
+          setVoiceNotice("This voice language isn't supported in your browser. Try English.");
+        } else if (code === "aborted") {
+          setVoiceNotice("Voice input was cancelled.");
         } else {
-          setVoiceNotice("Could not capture speech. Try again or switch to Text mode.");
+          setVoiceNotice("Could not capture speech. Try again or type your message.");
         }
       };
       recognition.onend = () => {
         setListening(false);
+        recognitionRef.current = null;
         const captured = finalTranscriptRef.current.trim();
-        if (captured) {
+        if (!hadError && captured && !intoComposer) {
           setLiveTranscript(captured);
           void sendMessage(captured, "voice");
         }
@@ -433,6 +475,7 @@ export default function SujoAssistant({
       recognition.start();
     } catch {
       setListening(false);
+      recognitionRef.current = null;
       setVoiceNotice("Could not start microphone recognition on this device.");
     }
   }
@@ -676,7 +719,25 @@ export default function SujoAssistant({
               )}
               <div className="sujo-composer-row">
                 <input ref={fileRef} type="file" className="file-input" accept="application/pdf,image/jpeg,image/png,image/webp,image/gif" onChange={(e) => setAttachment(e.target.files?.[0] || null)} />
-                <button type="button" className="subtle-button" onClick={() => fileRef.current?.click()} aria-label="Attach file">📎</button>
+                <button type="button" className="subtle-button" onClick={() => fileRef.current?.click()} aria-label="Attach file" title="Attach PDF or image">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+                    <path d="m8 12.5 6.7-6.7a3 3 0 0 1 4.2 4.2l-8.5 8.5a5 5 0 0 1-7.1-7.1l8.5-8.5" />
+                  </svg>
+                </button>
+                <button
+                  type="button"
+                  className={`subtle-button sujo-mic-btn${listening ? " is-recording" : ""}`}
+                  onClick={() => { if (listening) stopVoiceListening(); else void startVoiceListening(true); }}
+                  aria-label={listening ? "Stop voice input" : "Speak message"}
+                  title={listening ? "Stop listening" : "Voice to text"}
+                >
+                  {listening
+                    ? <span aria-hidden="true">■</span>
+                    : <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+                      <rect x="9" y="3" width="6" height="12" rx="3" />
+                      <path d="M5 11a7 7 0 0 0 14 0M12 18v3m-4 0h8" />
+                    </svg>}
+                </button>
                 <textarea
                   rows={2}
                   value={composer}

@@ -26,7 +26,6 @@ import DashboardHeroAnalytics from "@/components/DashboardHeroAnalytics";
 import StudentProfileModal from "@/components/StudentProfileModal";
 import StudyDuel from "@/components/StudyDuel";
 import VisualStudyOutput from "@/components/VisualStudyOutput";
-import GoogleDriveSync from "@/components/GoogleDriveSync";
 import PrivacyPolicy from "@/components/PrivacyPolicy";
 import AmbientMotionBg from "@/components/AmbientMotionBg";
 import GsapReveal from "@/components/GsapReveal";
@@ -115,7 +114,7 @@ const pageDescriptions: Record<View, string> = {
   "Student Community": "Explore the Student OS workspace and its study tools.",
   "Document Library": "Browse and manage notes and study materials saved on this device.",
   Notifications: "Review Student OS status messages and keep your workspace up to date.",
-  "Privacy Policy": "Read how Student OS handles local-first storage, AI processing, Google Drive backup, and Android permissions.",
+  "Privacy Policy": "Read how Student OS handles local-first storage, AI processing, device backups, and Android permissions.",
   "Profile and Settings": "Manage your private device workspace, backups, and Student OS themes.",
 };
 
@@ -375,11 +374,9 @@ export default function Home() {
         setLocalStateError("");
         setLocalStateLoaded(true);
         try {
-          if (!(await requestPersistentStorage())) {
-            setStatus("The browser may clear local data when storage is low. Export a backup from Settings to protect it.");
-          }
+          await requestPersistentStorage();
         } catch {
-          setStatus("Could not request persistent browser storage. Export a backup from Settings to protect your data.");
+          // Persistent storage is best-effort; avoid nagging on every app launch.
         }
       } catch (error) {
         const message = error instanceof Error ? error.message : "Could not initialize local data.";
@@ -965,9 +962,9 @@ export default function Home() {
           <button className="icon-btn theme-btn" onClick={openThemeStudio} aria-label="Open Theme Studio" title="Theme Studio"><Icon name="palette"/></button>
           <button className="icon-btn notification-btn" onClick={() => setView("Notifications")} aria-label="Notifications" title="Notifications"><Icon name="bell"/></button>
           <button type="button" className="studio-login-btn" onClick={() => setProfileModalOpen(true)}>
-            {studentProfile ? `@${studentProfile.username}` : "Choose username"}
+            {studentProfile ? `@${studentProfile.username}` : "Set username"}
           </button>
-          <button className="top-avatar" onClick={() => setProfileModalOpen(true)} aria-label={studentProfile ? `Student username @${studentProfile.username}` : "Choose your username"} title={studentProfile ? `@${studentProfile.username}` : "Choose your username"}>{studentProfile?.username.slice(0, 1).toUpperCase() || "S"}</button>
+          <button className="top-avatar" onClick={() => setProfileModalOpen(true)} aria-label={studentProfile ? `Student username @${studentProfile.username}` : "Set your username"} title={studentProfile ? `@${studentProfile.username}` : "Set your username"}>{studentProfile?.username.slice(0, 1).toUpperCase() || "S"}</button>
         </div>
       </header>
       {cmdOpen && (
@@ -1595,8 +1592,8 @@ export default function Home() {
                 </div>
                   <div className="settings-profile">
                     <span className="avatar large-avatar">{studentProfile?.username.slice(0, 1).toUpperCase() || "S"}</span>
-                    <div><b>{studentProfile ? `@${studentProfile.username}` : "No username set"}</b><small>Saved privately on this device</small></div>
-                    <button type="button" className="subtle-button" style={{ marginLeft: "auto" }} onClick={() => setProfileModalOpen(true)}>{studentProfile ? "Change username" : "Choose username"}</button>
+                    <div><b>{studentProfile ? `@${studentProfile.username}` : "No username set"}</b><small>Saved privately on this device · no login required</small></div>
+                    <button type="button" className="subtle-button" style={{ marginLeft: "auto" }} onClick={() => setProfileModalOpen(true)}>{studentProfile ? "Change username" : "Set username"}</button>
                   </div>
                 <AotThemeStickers themeId={theme} placement="profile-eren"/>
                 <div className="settings-row">
@@ -1627,7 +1624,6 @@ export default function Home() {
                   <span className="pill-tag">{items.length} items</span>
                 </div>
                 <BackupManager onStatus={setStatus}/>
-                <GoogleDriveSync accountEmail={studentProfile?.email || null} onStatus={setStatus}/>
                 <ThemeStudio
                   themes={themes}
                   selectedId={selectedThemeId}

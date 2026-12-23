@@ -36,14 +36,18 @@ export default function StudentProfileModal({
   }
 
   return (
-    <div className="account-backdrop" role="presentation" onMouseDown={(event) => {
-      if (event.target === event.currentTarget) onClose();
-    }}>
+    <div
+      className="account-backdrop"
+      role="presentation"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
+    >
       <div className="account-modal" role="dialog" aria-modal="true" aria-labelledby="student-profile-title">
         <div className="account-head">
           <div>
-            <h2 id="student-profile-title">{profile ? "Change your username" : "Choose your username"}</h2>
-            <small>Your private Student OS profile</small>
+            <h2 id="student-profile-title">{profile ? "Change your username" : "Set your username"}</h2>
+            <small>No login required · saved privately on this device</small>
           </div>
           <button type="button" className="icon-btn" onClick={onClose} aria-label="Close">×</button>
         </div>
@@ -76,7 +80,7 @@ export default function StudentProfileModal({
             ? <div id="student-username-error" className="inline-error" role="alert">{error}</div>
             : <small id="student-username-help" className="account-username-help">3–24 letters, numbers, dots, underscores, or hyphens.</small>}
           <p className="account-note">
-            This username is saved only on this device. It is not a sign-in or a globally unique username; your study data stays private here.
+            Pick any display name for your dashboard and Study Duels. No account, email, or password needed — your study data stays private on this device.
           </p>
           <div className="account-actions">
             <button type="button" className="subtle-button" onClick={onClose}>Cancel</button>
