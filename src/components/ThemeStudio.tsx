@@ -57,12 +57,8 @@ export default function ThemeStudio({
             onClick={() => onSelect(item.id)}
           >
             <div className={`theme-dashboard-preview ${item.id}`} style={{ backgroundColor: item.colors.background, color: item.colors.text, borderColor: item.colors.border }} aria-hidden="true">
-              <span className="theme-preview-sidebar" style={{ backgroundColor: item.colors.surface, borderColor: item.colors.border }}>
-                <i style={{ backgroundColor: item.colors.accent }} />
-                <i /><i /><i />
-              </span>
               <span className="theme-preview-main">
-                <i className="theme-preview-top" style={{ borderColor: item.colors.border }} />
+                <i className="theme-preview-top" style={{ backgroundColor: item.colors.surface, borderColor: item.colors.border }} />
                 <i className="theme-preview-banner" style={{ background: item.category === "special" ? `linear-gradient(110deg, ${item.colors.accent}, ${item.colors.surface})` : item.colors.accent }} />
                 <i className="theme-preview-title" style={{ backgroundColor: item.colors.text }} />
                 <span className="theme-preview-stats">
@@ -81,7 +77,7 @@ export default function ThemeStudio({
                 </span>
               )}
             </div>
-            <span className="theme-card-label">{item.name}</span>
+            <span className="theme-card-label">{item.name}{selectedId === item.id ? " · Active" : ""}</span>
           </button>
         ))}
       </div>

@@ -1,0 +1,452 @@
+/* ==========================================================================
+   Student OS — Warm Editorial Paper Design System (editorial.css)
+   Guided by UI/UX Pro Max (colors.csv Row 7 Analytics + Row 1 SaaS + Row 30 KB)
+   Inspired by Things 3, Craft.do, Notion, and Vercel:
+   - Warm Alabaster Paper canvas (#F6F5F1) — NOT dark purple AI slop
+   - Crisp pure white elevated sheets (#FFFFFF) with hairline rules (#E5E2D9)
+   - Deep Carbon Ink (#161618) + Royal Cobalt accent (#1D4ED8)
+   - Clean underline active navigation (editorial, zero chunky pill soup)
+   - Applies ONLY when the default theme ("purple") is active; all 24 other
+     selectable themes keep their own authentic palettes & stickers intact.
+   ========================================================================== */
+
+.app-shell.sage-glass {
+  color-scheme: light;
+  --bg: #f6f5f1;
+  --sidebar: #ffffff;
+  --panel: #ffffff;
+  --panel-2: #f1efe9;
+  --surface: #faf9f6;
+  --surface-hover: #efede6;
+  --line: #d9d6cc;
+  --line-soft: #e6e3da;
+  --text: #161618;
+  --muted: #52525b;
+  --quiet: #71717a;
+  --purple: #1d4ed8;
+  --purple-hi: #1e40af;
+  --blue: #2563eb;
+  --teal: #0f766e;
+  --amber: #b45309;
+  --pink: #be185d;
+  --danger: #b91c1c;
+
+  --craft-accent: #1d4ed8;
+  --craft-accent-ink: #ffffff;
+  --craft-hairline: #e5e2d9;
+  --craft-surface-flat: #ffffff;
+  --craft-surface-subtle: #efede6;
+  --craft-hover: rgba(22, 22, 24, 0.045);
+  --craft-active: rgba(29, 78, 216, 0.08);
+  --accent-soft: rgba(29, 78, 216, 0.09);
+  --accent-softer: rgba(29, 78, 216, 0.04);
+  --accent-border: rgba(29, 78, 216, 0.28);
+  --accent-strong: #1e3a8a;
+  --shadow-card: 0 1px 2px rgba(22, 22, 24, 0.04), 0 4px 14px rgba(22, 22, 24, 0.03);
+}
+
+/* Crisp Editorial White Topbar with Underline Active Nav */
+.app-shell.sage-glass .studio-topbar {
+  background: #ffffff !important;
+  border-bottom: 1px solid #e5e2d9 !important;
+  backdrop-filter: none !important;
+}
+
+.app-shell.sage-glass .studio-brand .brand-mark {
+  background: #161618 !important;
+  color: #ffffff !important;
+  border-radius: 8px;
+}
+
+.app-shell.sage-glass .studio-brand b {
+  color: #1d4ed8 !important;
+}
+
+.app-shell.sage-glass .studio-nav {
+  background: transparent !important;
+  border: 0 !important;
+  padding: 0 !important;
+  gap: 4px !important;
+  height: 100%;
+}
+
+.app-shell.sage-glass .studio-nav-btn {
+  position: relative;
+  height: 100% !important;
+  border-radius: 0 !important;
+  padding: 0 12px !important;
+  color: #52525b !important;
+  font-weight: 500 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+.app-shell.sage-glass .studio-nav-btn:hover {
+  color: #161618 !important;
+  background: transparent !important;
+}
+
+.app-shell.sage-glass .studio-nav-btn.active {
+  color: #161618 !important;
+  font-weight: 650 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+.app-shell.sage-glass .studio-nav-btn.active::after {
+  content: "";
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 0;
+  height: 2px;
+  background: #1d4ed8;
+  border-radius: 2px 2px 0 0;
+}
+
+.app-shell.sage-glass .studio-popover {
+  background: #ffffff !important;
+  border-color: #d9d6cc !important;
+  box-shadow: 0 12px 32px rgba(22, 22, 24, 0.12) !important;
+}
+
+.app-shell.sage-glass .studio-search-trigger {
+  background: #f6f5f1 !important;
+  border-color: #e2dfd6 !important;
+  color: #52525b !important;
+}
+
+.app-shell.sage-glass .top-avatar {
+  background: #161618 !important;
+  color: #ffffff !important;
+  border-color: #161618 !important;
+}
+
+/* Primary Buttons — Deep Ink & Cobalt Contrast */
+.app-shell.sage-glass .primary-btn {
+  background: #1d4ed8 !important;
+  border-color: #1e40af !important;
+  color: #ffffff !important;
+}
+
+.app-shell.sage-glass .primary-btn:hover {
+  background: #1e40af !important;
+  opacity: 1 !important;
+}
+
+.app-shell.sage-glass .subtle-button {
+  background: #ffffff !important;
+  border-color: #d9d6cc !important;
+  color: #161618 !important;
+}
+
+.app-shell.sage-glass .subtle-button:hover {
+  background: #f1efe9 !important;
+}
+
+/* Editorial Sheets & Crisp Hairlines */
+.app-shell.sage-glass .surface,
+.app-shell.sage-glass .hero-analytics,
+.app-shell.sage-glass .dash-v2-kpis,
+.app-shell.sage-glass .dash-v2-panel,
+.app-shell.sage-glass .dash-v2-tool {
+  background: #ffffff !important;
+  border-color: #e5e2d9 !important;
+  box-shadow: 0 1px 2px rgba(22, 22, 24, 0.04) !important;
+}
+
+.app-shell.sage-glass .dash-v2-tool:hover {
+  border-color: #c5c0b3 !important;
+  background: #faf9f6 !important;
+}
+
+.app-shell.sage-glass .dash-v2-date {
+  color: #1d4ed8 !important;
+}
+
+.app-shell.sage-glass .dash-v2-greeting h1 {
+  color: #161618 !important;
+  font-size: clamp(28px, 3vw, 36px) !important;
+  letter-spacing: -0.035em !important;
+}
+
+.app-shell.sage-glass .dash-v2-kpi strong {
+  color: #161618 !important;
+}
+
+/* Clean Analytics Segmented Controls on Light Paper */
+.app-shell.sage-glass .ha-seg {
+  background: #f1efe9 !important;
+  border-color: #e5e2d9 !important;
+}
+
+.app-shell.sage-glass .ha-seg button.active {
+  background: #ffffff !important;
+  color: #161618 !important;
+  box-shadow: 0 1px 3px rgba(22, 22, 24, 0.08) !important;
+}
+
+.app-shell.sage-glass .hero-analytics__empty-overlay span {
+  background: #faf9f6 !important;
+  border-color: #e5e2d9 !important;
+  color: #52525b !important;
+}
+
+/* Quick-add task input */
+.app-shell.sage-glass .dash-v2-quickadd input {
+  background: #f6f5f1 !important;
+  border-color: #d9d6cc !important;
+  color: #161618 !important;
+}
+
+.app-shell.sage-glass .dash-v2-quickadd button {
+  background: #161618 !important;
+  color: #ffffff !important;
+}
+
+/* Clean Light Select & Form Inputs */
+.app-shell.sage-glass select,
+.app-shell.sage-glass input,
+.app-shell.sage-glass textarea {
+  color-scheme: light;
+}
+
+.app-shell.sage-glass .sujo-robot {
+  background: #161618 !important;
+  border-color: #161618 !important;
+  color: #ffffff !important;
+  box-shadow: 0 8px 24px rgba(22, 22, 24, 0.22) !important;
+}
+
+.app-shell.sage-glass .sujo-robot__head {
+  fill: #ffffff !important;
+  stroke: #ffffff !important;
+}
+
+.app-shell.sage-glass .sujo-robot__visor {
+  fill: #161618 !important;
+}
+
+.app-shell.sage-glass .sujo-robot__eye {
+  fill: #60a5fa !important;
+}
+
+.app-shell.sage-glass .sujo-robot__smile {
+  stroke: #2dd4bf !important;
+}
+
+.app-shell.sage-glass .sujo-robot__ear,
+.app-shell.sage-glass .sujo-robot__spark {
+  fill: #60a5fa !important;
+}
+
+.app-shell.sage-glass .sujo-robot__body {
+  fill: #27272a !important;
+  stroke: #3f3f46 !important;
+}
+
+.app-shell.sage-glass .sujo-robot__tag {
+  background: #1d4ed8 !important;
+  color: #ffffff !important;
+}
+
+/* Crisp White Bottom Nav on Mobile / APK */
+@media (max-width: 780px) {
+  .app-shell.sage-glass .mobile-bottom-nav {
+    background: #ffffff !important;
+    border-top: 1px solid #e5e2d9 !important;
+  }
+
+  .app-shell.sage-glass .mobile-bottom-nav button {
+    color: #71717a !important;
+  }
+
+  .app-shell.sage-glass .mobile-bottom-nav button.on {
+    color: #1d4ed8 !important;
+  }
+}
+
+/* Clean Theme Swatch color for default Light Paper */
+.app-shell.sage-glass .studio-nav-group {
+  height: 100%;
+  display: flex;
+  align-items: center;
+}
+
+/* Ensure Sujo drawer matches crisp light paper too */
+.app-shell.sage-glass .sujo-drawer {
+  background: #f6f5f1 !important;
+  border-left: 1px solid #d9d6cc !important;
+}
+
+.app-shell.sage-glass .sujo-drawer-header,
+.app-shell.sage-glass .sujo-history,
+.app-shell.sage-glass .sujo-composer {
+  background: #ffffff !important;
+  border-color: #e5e2d9 !important;
+}
+
+.app-shell.sage-glass .sujo-main {
+  background: #f6f5f1 !important;
+}
+
+.app-shell.sage-glass .sujo-msg {
+  background: #ffffff !important;
+  border-color: #e5e2d9 !important;
+}
+
+.app-shell.sage-glass .sujo-msg-user {
+  background: #eff6ff !important;
+  border-color: #bfdbfe !important;
+}
+
+.app-shell.sage-glass .sujo-mode-switch button.active {
+  background: #161618 !important;
+  color: #ffffff !important;
+}
+
+/* ==========================================================================
+   Scrollable Tool Strip + Refined Warm Linen × Forest Teal × Amber Palette
+   ========================================================================== */
+.app-shell.sage-glass {
+  --bg: #f5f2ec;
+  --sidebar: #ffffff;
+  --panel: #ffffff;
+  --panel-2: #efebe3;
+  --surface: #faf8f4;
+  --surface-hover: #ebe6dc;
+  --line: #d6d0c4;
+  --line-soft: #e6e1d7;
+  --text: #14161a;
+  --muted: #4e535f;
+  --quiet: #6e7482;
+
+  /* Cohesive 3-color editorial palette: Forest Teal + Warm Amber + Deep Indigo */
+  --purple: #0f766e;
+  --purple-hi: #115e59;
+  --blue: #3730a3;
+  --teal: #0f766e;
+  --amber: #c2410c;
+  --pink: #be185d;
+  --danger: #b91c1c;
+
+  --craft-accent: #0f766e;
+  --craft-accent-ink: #ffffff;
+  --craft-hairline: #e2ddd3;
+  --craft-surface-subtle: #ede9e0;
+  --craft-active: rgba(15, 118, 110, 0.1);
+  --accent-soft: rgba(15, 118, 110, 0.1);
+  --accent-border: rgba(15, 118, 110, 0.3);
+  --accent-strong: #115e59;
+}
+
+.app-shell.sage-glass .studio-topbar {
+  background: #ffffff !important;
+  border-bottom: 1px solid #e6e1d7 !important;
+}
+
+.app-shell.sage-glass .studio-brand b,
+.app-shell.sage-glass .dash-v2-date {
+  color: #0f766e !important;
+}
+
+.app-shell.sage-glass .studio-nav-btn.active::after {
+  background: #0f766e !important;
+}
+
+.app-shell.sage-glass .primary-btn {
+  background: #0f766e !important;
+  border-color: #115e59 !important;
+  color: #ffffff !important;
+}
+
+.app-shell.sage-glass .primary-btn:hover {
+  background: #115e59 !important;
+}
+
+.app-shell.sage-glass .sujo-robot__eye,
+.app-shell.sage-glass .sujo-robot__ear,
+.app-shell.sage-glass .sujo-robot__spark {
+  fill: #2dd4bf !important;
+}
+
+.app-shell.sage-glass .sujo-robot__tag {
+  background: #0f766e !important;
+}
+
+@media (max-width: 780px) {
+  .app-shell.sage-glass .mobile-bottom-nav button.on {
+    color: #0f766e !important;
+  }
+
+  .round-tracker-legend {
+    padding-right: 4px;
+  }
+}
+
+/* Horizontal Scrollable Toolbar (ALL themes) */
+.studio-toolstrip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  padding: 8px clamp(14px, 3vw, 36px);
+  background: var(--surface);
+  border-bottom: 1px solid var(--craft-hairline);
+}
+
+.studio-toolstrip::-webkit-scrollbar {
+  display: none;
+}
+
+.studio-tool-pill {
+  flex: none;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 9999px;
+  border: 1px solid var(--craft-hairline);
+  background: var(--panel);
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 520;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: background 120ms ease, color 120ms ease, border-color 120ms ease;
+}
+
+.studio-tool-pill:hover {
+  color: var(--text);
+  border-color: var(--line);
+  background: var(--surface-hover);
+}
+
+.studio-tool-pill.active {
+  background: var(--craft-accent);
+  border-color: var(--craft-accent);
+  color: var(--craft-accent-ink);
+  font-weight: 600;
+}
+
+.studio-tool-pill svg {
+  flex: none;
+  opacity: 0.85;
+}
+
+/* Crisp KPI accent hints on the unified ledger */
+.app-shell.sage-glass .dash-v2-kpi:nth-child(2) strong {
+  color: #0f766e !important;
+}
+
+.app-shell.sage-glass .dash-v2-kpi:nth-child(3) strong {
+  color: #3730a3 !important;
+}
+
+.app-shell.sage-glass .dash-v2-kpi:nth-child(4) strong {
+  color: #c2410c !important;
+}

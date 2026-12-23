@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { composeVoiceTranscript, type SpeechRecognitionResultLike } from "@/lib/voice-transcript";
 
-type SpeechRecognitionEventLike = Event & { results: ArrayLike<{ 0: { transcript: string }; isFinal: boolean }> };
+type SpeechRecognitionEventLike = Event & { results: ArrayLike<SpeechRecognitionResultLike> };
 type SpeechRecognitionLike = {
   lang: string;
   continuous: boolean;
@@ -10,6 +11,7 @@ type SpeechRecognitionLike = {
   start: () => void;
   stop: () => void;
   abort: () => void;
+  onstart: (() => void) | null;
   onresult: ((event: SpeechRecognitionEventLike) => void) | null;
   onend: (() => void) | null;
   onerror: ((event: Event & { error?: string }) => void) | null;
@@ -23,58 +25,118 @@ declare global {
   }
 }
 
+function recognitionErrorMessage(error?: string) {
+  if (error === "not-allowed" || error === "service-not-allowed") {
+    return "Microphone access was blocked. Allow microphone access in your browser or device settings, then try again.";
+  }
+  if (error === "audio-capture") return "No microphone was found. Connect or enable a microphone, then try again.";
+  if (error === "no-speech") return "No speech was heard. Check your microphone and try again.";
+  if (error === "language-not-supported") return "Voice input does not support this language in your browser.";
+  if (error === "network") return "Voice recognition needs a network connection in this browser.";
+  if (error === "aborted") return "Voice input was cancelled.";
+  return "Voice recognition stopped unexpectedly. You can type or try again.";
+}
+
 export default function VoiceInput({ value, onChange }: { value: string; onChange: (value: string) => void }) {
   const [active, setActive] = useState(false);
   const [status, setStatus] = useState("");
   const [language, setLanguage] = useState("bn-BD");
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
+  const latestValueRef = useRef(value);
+  const baseValueRef = useRef(value);
 
-  useEffect(() => () => recognitionRef.current?.abort(), []);
+  useEffect(() => {
+    if (!active) latestValueRef.current = value;
+  }, [active, value]);
+
+  useEffect(() => () => {
+    const recognition = recognitionRef.current;
+    if (!recognition) return;
+    recognition.onstart = null;
+    recognition.onresult = null;
+    recognition.onend = null;
+    recognition.onerror = null;
+    recognition.abort();
+  }, []);
 
   function stop() {
+    setStatus("Finishing voice input…");
     recognitionRef.current?.stop();
   }
 
   function start() {
-    const Constructor = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!Constructor) {
-      setStatus("Voice input is not supported by this browser.");
+    if (!window.isSecureContext && window.location.hostname !== "localhost") {
+      setStatus("Microphone access requires a secure connection (HTTPS).");
       return;
     }
+
+    const Constructor = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!Constructor) {
+      setStatus("Voice input is not supported by this browser. You can still type your question.");
+      return;
+    }
+
     const recognition = new Constructor();
     recognitionRef.current = recognition;
+    baseValueRef.current = latestValueRef.current;
     recognition.lang = language;
     recognition.continuous = true;
     recognition.interimResults = true;
+    recognition.onstart = () => {
+      setActive(true);
+      setStatus("Listening… Speak your question, then stop when you’re done.");
+    };
     recognition.onresult = (event) => {
-      let transcript = "";
-      for (let i = 0; i < event.results.length; i += 1) transcript += event.results[i][0].transcript;
-      onChange(`${value.trim()}${value.trim() && transcript ? " " : ""}${transcript}`.trim());
+      onChange(composeVoiceTranscript(baseValueRef.current, event.results));
     };
     recognition.onerror = (event) => {
       setActive(false);
-      setStatus(event.error === "not-allowed" ? "Microphone permission was denied." : "Voice recognition stopped. You can type or try again.");
+      setStatus(recognitionErrorMessage(event.error));
     };
-    recognition.onend = () => { setActive(false); };
+    recognition.onend = () => {
+      setActive(false);
+      setStatus((current) => current.startsWith("Listening") || current.startsWith("Finishing") || current.startsWith("Starting")
+        ? "Voice input finished. You can edit your question or start again."
+        : current);
+      recognitionRef.current = null;
+    };
+
     try {
+      setStatus("Starting microphone…");
       recognition.start();
-      setActive(true);
-      setStatus("Listening… Tap stop when finished.");
-    } catch {
-      setStatus("Could not start voice input.");
+    } catch (error) {
+      recognitionRef.current = null;
+      const name = error instanceof DOMException ? error.name : "";
+      setStatus(name === "NotAllowedError" || name === "SecurityError"
+        ? recognitionErrorMessage("not-allowed")
+        : "Could not start voice input. Check microphone access and try again.");
     }
   }
 
   return (
     <div className="voice-input">
-      <select className="voice-language" value={language} onChange={(event) => setLanguage(event.target.value)} aria-label="Voice input language">
-        <option value="bn-BD">বাংলা</option>
-        <option value="en-US">English</option>
-      </select>
-      <button type="button" className={`voice-button ${active ? "active" : ""}`} onClick={active ? stop : start} aria-pressed={active}>
-        {active ? "■ Stop" : "● Voice"}
+      <label className="voice-language-label">
+        <span>Voice language</span>
+        <select
+          className="voice-language"
+          value={language}
+          disabled={active}
+          onChange={(event) => setLanguage(event.target.value)}
+          aria-label="Voice input language"
+        >
+          <option value="bn-BD">বাংলা</option>
+          <option value="en-US">English</option>
+        </select>
+      </label>
+      <button
+        type="button"
+        className={`voice-button ${active ? "active" : ""}`}
+        onClick={active ? stop : start}
+        aria-pressed={active}
+      >
+        {active ? "Stop listening" : "Speak your question"}
       </button>
-      {status && <small className="voice-status">{status}</small>}
+      {status && <small className="voice-status" role="status" aria-live="polite">{status}</small>}
     </div>
   );
 }

@@ -1,0 +1,398 @@
+/* ==========================================================================
+   Student OS — Final Peak Polish (polish-final.css)
+   - Sleek compact horizontal Launcher Tiles (fixes tall stretched bars)
+   - Clean balanced Today's Tasks & Weekly Rhythm cards (Desktop + Phone)
+   - Cohesive Studio polish across ALL AI pages (Tutor, Exam, Summarizer, Notes)
+   - Refined Mobile/APK spacing, touch targets, and bottom-dock clearance
+   - Respects prefers-reduced-motion
+   ========================================================================== */
+
+/* 1. Compact Horizontal Launcher Tiles (replaces stretched flat boxes) */
+.dash-v2-launcher {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 12px !important;
+}
+
+.dash-v2-tool {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  gap: 14px !important;
+  padding: 14px 16px !important;
+  min-height: 70px !important;
+}
+
+.dvt-icon {
+  width: 40px;
+  height: 40px;
+  flex: none;
+  border-radius: 12px;
+  background: var(--craft-surface-subtle);
+  border: 1px solid var(--craft-hairline);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.dvt-copy {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.dvt-copy b {
+  font-size: 14px;
+  font-weight: 640;
+  color: var(--text);
+}
+
+.dvt-copy small {
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dvt-arrow {
+  color: var(--quiet);
+  font-size: 16px;
+  transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1), color 160ms ease;
+}
+
+.dash-v2-tool:hover .dvt-arrow {
+  transform: translateX(3px);
+  color: var(--craft-accent);
+}
+
+/* 2. Today's Tasks & Weekly Rhythm — Balanced Heights & Crisp Empty State */
+.dash-v2-panel {
+  padding: 18px 20px !important;
+}
+
+.dash-v2-quickadd {
+  align-items: stretch !important;
+  gap: 8px !important;
+}
+
+.dash-v2-quickadd input {
+  height: 40px !important;
+  border-radius: 10px !important;
+}
+
+.dash-v2-quickadd button {
+  height: 40px !important;
+  border-radius: 10px !important;
+  padding: 0 18px !important;
+  font-weight: 650 !important;
+}
+
+.dash-v2-empty {
+  padding: 14px 10px 6px !important;
+  border-radius: 10px;
+  background: var(--craft-surface-subtle);
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+.dash-v2-panel .chart-area {
+  height: 112px !important;
+  padding-top: 8px !important;
+}
+
+/* 3. Clean, Uncluttered AI Pages (Tutor, Exam, Summarizer, Ask My Notes, Questions, Doubt) */
+.tool-page {
+  padding-top: 22px !important;
+}
+
+.tool-heading {
+  margin-bottom: 18px !important;
+}
+
+.ai-layout {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1.6fr) minmax(260px, 0.72fr) !important;
+  gap: 18px !important;
+  align-items: start !important;
+}
+
+.ai-panel {
+  border-radius: 20px !important;
+  overflow: hidden;
+}
+
+.ai-form {
+  padding: 20px !important;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.ai-options-bar {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fit, minmax(125px, 1fr)) !important;
+  gap: 10px !important;
+  padding: 14px !important;
+  border-radius: 14px !important;
+  margin-bottom: 2px !important;
+}
+
+.ai-options-bar label {
+  min-width: 0 !important;
+  gap: 5px !important;
+}
+
+.ai-options-bar select {
+  height: 38px !important;
+  border-radius: 10px !important;
+}
+
+.ai-form textarea {
+  min-height: 120px !important;
+  border-radius: 14px !important;
+  padding: 14px !important;
+  line-height: 1.6 !important;
+}
+
+.upload-zone {
+  border-radius: 14px !important;
+  padding: 14px 16px !important;
+  border-style: dashed !important;
+}
+
+.ai-actions {
+  display: flex !important;
+  flex-wrap: wrap;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 12px !important;
+  padding-top: 4px;
+}
+
+.ai-side {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 14px !important;
+}
+
+.ai-tip,
+.ai-mode-list {
+  padding: 18px !important;
+  border-radius: 18px !important;
+}
+
+.ai-mode-list > button {
+  height: 40px !important;
+  border-radius: 10px !important;
+  padding: 0 10px !important;
+}
+
+.answer-panel {
+  border-radius: 20px !important;
+  padding: 20px 22px !important;
+  margin-top: 18px !important;
+}
+
+/* 4. Focus Mode — Clean DND (Always) & App Blocking (Optional) Cards */
+.focus-device-controls {
+  margin-top: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.focus-device-options {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)) !important;
+  gap: 10px !important;
+}
+
+.focus-option-row {
+  padding: 14px 16px !important;
+  border-radius: 14px !important;
+  border: 1px solid var(--craft-hairline) !important;
+  background: var(--panel) !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 12px !important;
+}
+
+.focus-option-row input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--craft-accent);
+  flex: none;
+  cursor: pointer;
+}
+
+/* 5. Phone / Mobile APK Polish (<= 780px) */
+@media (max-width: 900px) {
+  .ai-layout {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+@media (max-width: 780px) {
+  .dash-v2-launcher {
+    grid-template-columns: 1fr !important;
+    gap: 10px !important;
+  }
+
+  .dash-v2-tool {
+    min-height: 62px !important;
+    padding: 12px 14px !important;
+  }
+
+  .page-content {
+    padding: 16px 12px calc(92px + env(safe-area-inset-bottom)) !important;
+  }
+
+  .ai-form {
+    padding: 14px !important;
+  }
+
+  .ai-options-bar {
+    grid-template-columns: 1fr 1fr !important;
+    padding: 10px !important;
+  }
+
+  .ai-actions .primary-btn {
+    width: 100%;
+    min-height: 44px;
+    justify-content: center;
+  }
+
+  .sujo-robot {
+    width: 46px !important;
+    height: 46px !important;
+  }
+}
+
+/* Smooth Theme Switch Animation Enhancement */
+.theme-transition-dissolve {
+  animation: theme-transition-dissolve var(--scene-duration, 850ms) cubic-bezier(0.22, 1, 0.36, 1) both !important;
+}
+
+.animated-rays__overlay {
+  animation: theme-transition-ray-sweep var(--scene-duration, 850ms) cubic-bezier(0.22, 1, 0.36, 1) both !important;
+}
+
+/* Google Drive Auto-Sync Backup Card */
+.gdrive-sync-card {
+  margin-top: 14px;
+  padding: 16px;
+  border-radius: 14px;
+  border: 1px solid var(--craft-hairline);
+  background: var(--panel-2);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.gdrive-sync-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.gdrive-sync-head b {
+  display: block;
+  font-size: 14px;
+}
+
+.gdrive-sync-head small {
+  display: block;
+  margin-top: 3px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.gdrive-autosync-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.gdrive-autosync-row input {
+  width: 17px;
+  height: 17px;
+  accent-color: var(--craft-accent);
+}
+
+.gdrive-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.pill-tag.is-connected {
+  border-color: var(--teal) !important;
+  color: var(--teal) !important;
+}
+
+/* Privacy Policy Page */
+.footer-links {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.privacy-article {
+  padding: clamp(20px, 3vw, 32px);
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  max-width: 880px;
+}
+
+.privacy-article section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--craft-hairline);
+}
+
+.privacy-article section:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+
+.privacy-article h2 {
+  margin: 0;
+  font-size: 16.5px;
+  font-weight: 680;
+  color: var(--text);
+}
+
+.privacy-article p,
+.privacy-article li {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.68;
+  color: var(--muted);
+}
+
+.privacy-article ul {
+  margin: 4px 0 0;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.privacy-article code {
+  font-size: 12.5px;
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: var(--craft-surface-subtle);
+  color: var(--text);
+}

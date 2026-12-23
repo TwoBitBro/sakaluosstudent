@@ -225,12 +225,12 @@ function durationMinutes(session: ScheduleSession): number {
   return start === null || end === null ? 0 : Math.max(0, end - start);
 }
 
-function sessionPosition(session: ScheduleSession): { top: number; height: number } {
+function sessionPosition(session: ScheduleSession, hourHeight: number): { top: number; height: number } {
   const start = parseTime(session.start) ?? START_MINUTE;
   const end = parseTime(session.end) ?? start;
   return {
-    top: ((Math.max(START_MINUTE, start) - START_MINUTE) / 60) * HOUR_HEIGHT,
-    height: Math.max(28, ((Math.max(start + 30, end) - Math.max(START_MINUTE, start)) / 60) * HOUR_HEIGHT),
+    top: ((Math.max(START_MINUTE, start) - START_MINUTE) / 60) * hourHeight,
+    height: Math.max(30, ((Math.max(start + 30, end) - Math.max(START_MINUTE, start)) / 60) * hourHeight),
   };
 }
 
@@ -239,6 +239,7 @@ export default function Timetable() {
   const [scheduleLoaded, setScheduleLoaded] = useState(false);
   const [scheduleLoadError, setScheduleLoadError] = useState("");
   const [viewMode, setViewMode] = useState<"week" | "day">("week");
+  const [zoomHeight, setZoomHeight] = useState<48 | 64 | 80>(HOUR_HEIGHT);
   const [selectedDay, setSelectedDay] = useState(0);
   const [clockNow, setClockNow] = useState(0);
   const [editing, setEditing] = useState<SessionDraft | null>(null);
@@ -355,6 +356,26 @@ export default function Timetable() {
   const todaySessions = schedule.filter((session) => session.day === currentDay);
   const todayDone = todaySessions.filter((session) => session.done).length;
   const todayCompletion = todaySessions.length ? Math.round((todayDone / todaySessions.length) * 100) : 0;
+  const conflictingIds = useMemo(() => {
+    const conflicts = new Set<string>();
+    for (let i = 0; i < schedule.length; i += 1) {
+      const a = schedule[i];
+      const aStart = parseTime(a.start);
+      const aEnd = parseTime(a.end);
+      if (aStart === null || aEnd === null) continue;
+      for (let j = i + 1; j < schedule.length; j += 1) {
+        const b = schedule[j];
+        if (a.day !== b.day) continue;
+        const bStart = parseTime(b.start);
+        const bEnd = parseTime(b.end);
+        if (bStart !== null && bEnd !== null && overlaps(aStart, aEnd, bStart, bEnd)) {
+          conflicts.add(a.id);
+          conflicts.add(b.id);
+        }
+      }
+    }
+    return conflicts;
+  }, [schedule]);
 
   if (!scheduleLoaded) {
     return <section className="surface module-placeholder">
@@ -526,9 +547,10 @@ export default function Timetable() {
   }
 
   function renderSession(session: ScheduleSession) {
-    const position = sessionPosition(session);
+    const position = sessionPosition(session, zoomHeight);
     const active = activeSession?.id === session.id;
     const next = nextSession?.id === session.id;
+    const hasConflict = conflictingIds.has(session.id);
     return (
       <button
         key={session.id}
@@ -539,9 +561,9 @@ export default function Timetable() {
         draggable
         onDragStart={() => setDraggedId(session.id)}
         onClick={() => openEdit(session)}
-        className={`timetable-session category-${session.category.toLowerCase().replace(/[^a-z]+/g, "-")} ${session.done ? "done" : ""} ${active ? "active" : ""} ${next ? "next" : ""}`}
+        className={`timetable-session category-${session.category.toLowerCase().replace(/[^a-z]+/g, "-")} ${session.done ? "done" : ""} ${active ? "active" : ""} ${next ? "next" : ""} ${hasConflict ? "conflict" : ""}`}
         style={{ top: position.top, height: position.height }}
-        aria-label={`${session.title}, ${displayTime(session.start)} to ${displayTime(session.end)}`}
+        aria-label={`${session.title}, ${displayTime(session.start)} to ${displayTime(session.end)}${hasConflict ? ", time conflict" : ""}`}
       >
         <span className="timetable-session-top">
           <b>{session.title}</b>
@@ -562,12 +584,13 @@ export default function Timetable() {
         </span>
         <small>{displayTime(session.start)} – {displayTime(session.end)}</small>
         <span className="timetable-category">{session.category}</span>
+        {hasConflict && <span className="timetable-conflict-flag">Conflict</span>}
       </button>
     );
   }
 
   const nowTop = currentMinutes >= START_MINUTE && currentMinutes <= END_MINUTE
-    ? ((currentMinutes - START_MINUTE) / 60) * HOUR_HEIGHT
+    ? ((currentMinutes - START_MINUTE) / 60) * zoomHeight
     : -1;
 
   return (
@@ -626,6 +649,16 @@ export default function Timetable() {
             <button className={viewMode === "day" ? "active" : ""} onClick={() => setViewMode("day")}>Daily timeline</button>
           </div>
           <div className="timetable-toolbar-actions">
+            {conflictingIds.size > 0 && (
+              <span className="timetable-conflict-pill" role="status">
+                {conflictingIds.size} overlapping
+              </span>
+            )}
+            <div className="timetable-zoom-control" role="group" aria-label="Grid density">
+              <button type="button" className={zoomHeight === 48 ? "active" : ""} onClick={() => setZoomHeight(48)}>Compact</button>
+              <button type="button" className={zoomHeight === 64 ? "active" : ""} onClick={() => setZoomHeight(64)}>Standard</button>
+              <button type="button" className={zoomHeight === 80 ? "active" : ""} onClick={() => setZoomHeight(80)}>Spacious</button>
+            </div>
             <button className="subtle-button" onClick={() => sessionTargetRef.current?.scrollIntoView({
               behavior: "smooth",
               block: "center",
@@ -648,9 +681,9 @@ export default function Timetable() {
                   </button>
                 ))}
               </div>
-              <div className="timetable-week-body">
+              <div className="timetable-week-body" style={{ height: 18 * zoomHeight }}>
                 <div className="timetable-time-gutter">
-                  {Array.from({ length: 18 }, (_, index) => <span key={index} style={{ top: index * HOUR_HEIGHT }}>{displayTime(`${index + 6}:00`)}</span>)}
+                  {Array.from({ length: 18 }, (_, index) => <span key={index} style={{ top: index * zoomHeight }}>{displayTime(`${index + 6}:00`)}</span>)}
                 </div>
                 {DAYS.map((day, dayIndexValue) => (
                   <div
@@ -680,9 +713,9 @@ export default function Timetable() {
                 </button>
               ))}
             </div>
-            <div className="timetable-daily-canvas">
+            <div className="timetable-daily-canvas" style={{ height: 18 * zoomHeight }}>
               <div className="timetable-daily-hours">
-                {Array.from({ length: 18 }, (_, index) => <span key={index} style={{ top: index * HOUR_HEIGHT }}>{displayTime(`${index + 6}:00`)}</span>)}
+                {Array.from({ length: 18 }, (_, index) => <span key={index} style={{ top: index * zoomHeight }}>{displayTime(`${index + 6}:00`)}</span>)}
               </div>
               <div className="timetable-daily-column" onDoubleClick={() => openAdd(selectedDay)}>
                 {schedule.filter((session) => session.day === selectedDay).map(renderSession)}

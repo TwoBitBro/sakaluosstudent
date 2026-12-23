@@ -1,0 +1,630 @@
+/* ==========================================================================
+   Student OS — Anti-Slop Craft Design System (craft.css)
+   Inspired by Linear, Craft.do, and Things 3:
+   - Flat, quiet, high-contrast surfaces separated by crisp 1px hairlines
+   - ZERO dot grids, ZERO radial purple glows, ZERO neon borders, ZERO rainbow stripes
+   - Disciplined typography: crisp sans-serif hierarchy + tabular-nums metrics
+   - Restrained chrome: theme accent appears ONLY on active states, primary CTA & data
+   - Preserves all 25 themes & special theme stickers cleanly
+   ========================================================================== */
+
+/* 1. Reset noisy backgrounds & glows globally */
+.page-scroll {
+  background-image: none !important;
+  background: var(--bg);
+}
+
+.app-shell {
+  --craft-accent: var(--purple);
+  --craft-accent-ink: #ffffff;
+  --craft-hairline: color-mix(in srgb, var(--line) 85%, transparent);
+  --craft-surface-flat: var(--panel);
+  --craft-surface-subtle: color-mix(in srgb, var(--panel) 55%, var(--bg));
+  --craft-hover: color-mix(in srgb, var(--text) 5%, transparent);
+  --craft-active: color-mix(in srgb, var(--text) 8%, transparent);
+  --craft-radius: 10px;
+  --craft-radius-lg: 14px;
+}
+
+.app-shell.light {
+  --craft-hairline: color-mix(in srgb, var(--text) 10%, transparent);
+  --craft-hover: color-mix(in srgb, var(--text) 4%, transparent);
+  --craft-active: color-mix(in srgb, var(--text) 7%, transparent);
+}
+
+/* 2. Cohesive, disciplined typography (remove mismatched serif) */
+.editorial-heading,
+.page-heading h1,
+.hero-analytics h2,
+.section-head h3 {
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif !important;
+  letter-spacing: -0.028em !important;
+}
+
+.page-heading h1 {
+  font-size: clamp(24px, 2.4vw, 28px) !important;
+  font-weight: 640 !important;
+  line-height: 1.2 !important;
+}
+
+.page-heading p {
+  font-size: 13.5px !important;
+  color: var(--muted) !important;
+}
+
+.eyebrow,
+.section-kicker {
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.06em !important;
+  color: var(--quiet) !important;
+}
+
+.live-dot {
+  box-shadow: none !important;
+  width: 6px;
+  height: 6px;
+}
+
+/* 3. Quiet, flat Sidebar (no glowing blobs or loud gradients) */
+.sidebar {
+  width: 248px;
+  background: var(--sidebar);
+  border-right: 1px solid var(--craft-hairline);
+}
+
+.side-brand {
+  height: 60px;
+  font-size: 16px;
+  font-weight: 680;
+  letter-spacing: -0.03em;
+}
+
+.brand-mark {
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  background: var(--craft-accent) !important;
+  box-shadow: none !important;
+}
+
+.nav-search {
+  height: 34px;
+  border-radius: 8px;
+  border: 1px solid var(--craft-hairline);
+  background: var(--craft-surface-subtle);
+  box-shadow: none !important;
+}
+
+.nav-search:focus-within {
+  border-color: var(--craft-accent);
+  box-shadow: none !important;
+}
+
+.nav-link {
+  height: 34px;
+  border-radius: 7px;
+  font-size: 13px;
+  font-weight: 480;
+  color: var(--muted);
+}
+
+.nav-link:hover {
+  background: var(--craft-hover);
+  color: var(--text);
+}
+
+.nav-link.active {
+  background: var(--craft-active) !important;
+  color: var(--text) !important;
+  font-weight: 580;
+}
+
+.nav-link.active i {
+  width: 2.5px;
+  height: 16px;
+  top: 9px;
+  background: var(--craft-accent);
+  border-radius: 2px;
+}
+
+.nav-link.active svg {
+  color: var(--craft-accent);
+}
+
+/* 4. Crisp minimal Topbar */
+.topbar {
+  height: 54px;
+  background: var(--bg) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border-bottom: 1px solid var(--craft-hairline);
+}
+
+.breadcrumbs {
+  font-size: 13px;
+}
+
+.install-button {
+  height: 32px;
+  border-radius: 7px;
+  border: 1px solid var(--craft-hairline);
+  background: transparent;
+  font-size: 12.5px;
+}
+
+.top-avatar {
+  background: var(--craft-active) !important;
+  border: 1px solid var(--craft-hairline) !important;
+  color: var(--text) !important;
+  width: 30px;
+  height: 30px;
+}
+
+/* 5. Clean, solid buttons (zero gradient/shadow slop) */
+.app-shell .primary-btn {
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: 8px;
+  background: var(--craft-accent) !important;
+  border: 1px solid color-mix(in srgb, var(--craft-accent) 88%, #000) !important;
+  color: var(--craft-accent-ink) !important;
+  font-size: 13px;
+  font-weight: 580;
+  box-shadow: none !important;
+  text-shadow: none !important;
+  transition: opacity 120ms ease, transform 120ms ease;
+}
+
+.app-shell .primary-btn:hover {
+  opacity: 0.9;
+  transform: none !important;
+  filter: none !important;
+}
+
+.app-shell .primary-btn:active {
+  transform: scale(0.985);
+}
+
+.app-shell .subtle-button {
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid var(--craft-hairline);
+  background: transparent;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 500;
+  box-shadow: none !important;
+}
+
+.app-shell .subtle-button:hover {
+  background: var(--craft-hover);
+  border-color: var(--line);
+}
+
+/* 6. Flat, razor-sharp Surfaces & Cards (no neon shadows / no left rainbow bars) */
+.surface,
+.stat-card,
+.quick-card,
+.recent-card,
+.hero-analytics {
+  background: var(--panel) !important;
+  border: 1px solid var(--craft-hairline) !important;
+  border-radius: var(--craft-radius-lg) !important;
+  box-shadow: none !important;
+}
+
+.stat-card::before {
+  display: none !important;
+}
+
+.stat-card:hover,
+.quick-card:hover {
+  background: var(--surface) !important;
+  border-color: var(--line) !important;
+  transform: none !important;
+}
+
+.stat-card {
+  padding: 16px 18px;
+}
+
+.stat-number {
+  font-size: 26px !important;
+  font-weight: 620 !important;
+  letter-spacing: -0.03em !important;
+  font-variant-numeric: tabular-nums;
+}
+
+.stat-icon {
+  background: var(--craft-surface-subtle) !important;
+  border: 1px solid var(--craft-hairline);
+  color: var(--muted) !important;
+}
+
+.quick-icon {
+  background: var(--craft-surface-subtle) !important;
+  border: 1px solid var(--craft-hairline);
+}
+
+/* 7. Clean Hero Analytics (Desktop Peak Graph + Mobile Round Tracker) */
+.hero-analytics {
+  padding: 20px 22px 16px !important;
+}
+
+.ha-seg {
+  border-radius: 8px;
+  border: 1px solid var(--craft-hairline);
+  background: var(--craft-surface-subtle);
+  padding: 2px;
+}
+
+.ha-seg button {
+  min-height: 28px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 540;
+}
+
+.ha-seg button.active {
+  background: var(--panel);
+  color: var(--text);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.14);
+}
+
+.hero-analytics__empty-overlay span {
+  background: var(--bg);
+  border: 1px solid var(--craft-hairline);
+  font-size: 12.5px;
+}
+
+.hero-analytics__footer {
+  border-top: 1px solid var(--craft-hairline);
+}
+
+.ha-kpis b {
+  font-weight: 600;
+}
+
+/* 8. Quiet, refined Sujo Floating Robot (crisp minimal pill, no loud neon halo) */
+.sujo-robot {
+  width: 52px !important;
+  height: 52px !important;
+  border: 1px solid var(--craft-hairline) !important;
+  background: var(--panel) !important;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.24) !important;
+}
+
+.sujo-robot:hover {
+  border-color: var(--craft-accent) !important;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.3) !important;
+}
+
+.sujo-robot__tag {
+  background: var(--text) !important;
+  color: var(--bg) !important;
+  font-size: 10px;
+  font-weight: 650;
+  box-shadow: none !important;
+}
+
+.sujo-drawer {
+  border-left: 1px solid var(--craft-hairline);
+  box-shadow: -12px 0 36px rgba(0, 0, 0, 0.28);
+}
+
+.sujo-drawer-dot {
+  box-shadow: none !important;
+}
+
+.sujo-voice-orb {
+  box-shadow: none !important;
+  border-width: 1.5px;
+  background: var(--panel-2) !important;
+}
+
+/* 9. Clean Settings / Daily Focus Goal selector */
+.goal-pill-group {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.goal-pill-group button {
+  min-height: 32px;
+  padding: 0 12px;
+  border-radius: 7px;
+  border: 1px solid var(--craft-hairline);
+  background: transparent;
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 540;
+}
+
+.goal-pill-group button.active {
+  border-color: var(--craft-accent);
+  background: var(--craft-active);
+  color: var(--text);
+  font-weight: 600;
+}
+
+/* 10. Clean Dashboard Header Row */
+.dashboard-heading {
+  align-items: center !important;
+  margin-bottom: 18px !important;
+}
+
+.wave {
+  display: none !important;
+}
+
+/* 11. Android APK & Mobile Polish */
+@media (max-width: 780px) {
+  .mobile-bottom-nav {
+    background: var(--bg) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    border-top: 1px solid var(--craft-hairline) !important;
+    box-shadow: none !important;
+  }
+
+  .mobile-bottom-nav button.on {
+    background: transparent !important;
+    color: var(--craft-accent) !important;
+  }
+
+  .app-shell .primary-btn,
+  .app-shell .subtle-button {
+    min-height: 42px;
+  }
+
+  .dashboard-heading {
+    align-items: flex-start !important;
+  }
+
+  .sujo-robot {
+    width: 48px !important;
+    height: 48px !important;
+  }
+}
+
+/* 12. Clean Status Pills & Focus Ring */
+.focus-ring {
+  box-shadow: none !important;
+}
+
+.focus-panel {
+  background: var(--panel) !important;
+}
+
+.timetable-week-header {
+  background: var(--panel) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+.pill-tag,
+.count-pill {
+  border-color: var(--craft-hairline) !important;
+  background: var(--craft-surface-subtle) !important;
+  color: var(--muted) !important;
+}
+
+.count-pill {
+  color: var(--text) !important;
+}
+
+/* 13. Ensure high-contrast primary ink on bright-accent themes */
+.app-shell.purple,
+.app-shell.amoled,
+.app-shell.midnight,
+.app-shell.emerald,
+.app-shell.sunset,
+.app-shell.army,
+.app-shell.army-love-yourself,
+.app-shell.army-map-soul,
+.app-shell.army-spring-day,
+.app-shell.army-dynamite {
+  --craft-accent-ink: #0f1117;
+}
+
+/* ==========================================================================
+   14. Clean Text Input, Select & Focus Hitboxes (Zero Ugly Double-Outlines)
+   ========================================================================== */
+.app-shell {
+  color-scheme: dark;
+}
+
+.app-shell.light {
+  color-scheme: light;
+}
+
+/* Remove harsh offset browser/purple rectangle outlines on wrapped inputs */
+.app-shell .nav-search input,
+.app-shell .nav-search input:focus,
+.app-shell .nav-search input:focus-visible,
+.app-shell .notes-title-input,
+.app-shell .notes-title-input:focus,
+.app-shell .notes-title-input:focus-visible,
+.app-shell .sujo-composer-row textarea:focus,
+.app-shell .sujo-composer-row textarea:focus-visible {
+  outline: none !important;
+  box-shadow: none !important;
+  border-color: transparent;
+}
+
+/* Make the entire sidebar search box one clean clickable hitbox */
+.app-shell .nav-search {
+  cursor: text;
+  padding: 0 10px;
+}
+
+.app-shell .nav-search input {
+  flex: 1;
+  height: 100%;
+  cursor: text;
+}
+
+.app-shell .nav-search:focus-within {
+  border-color: var(--craft-accent) !important;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--craft-accent) 18%, transparent) !important;
+}
+
+/* Crisp, subtle focus ring on standalone inputs, textareas, and selects */
+.app-shell :is(input, textarea, select):not(.nav-search input):not(.notes-title-input):focus-visible,
+.app-shell :is(input, textarea, select):not(.nav-search input):not(.notes-title-input):focus {
+  outline: none !important;
+  border-color: var(--craft-accent) !important;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--craft-accent) 18%, transparent) !important;
+}
+
+/* Clean themed select dropdowns */
+.app-shell select {
+  cursor: pointer;
+  padding-right: 28px;
+  border-radius: 8px;
+  background-color: var(--panel-2);
+  color: var(--text);
+  border: 1px solid var(--craft-hairline);
+}
+
+.app-shell select option {
+  background: var(--panel);
+  color: var(--text);
+}
+
+/* Subtle focus ring on buttons (no jagged offset outlines) */
+.app-shell button:focus-visible {
+  outline: none !important;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--craft-accent) 32%, transparent) !important;
+}
+
+/* Smooth text caret & clean selection */
+.app-shell input,
+.app-shell textarea {
+  caret-color: var(--craft-accent);
+}
+
+/* ==========================================================================
+   15. UI/UX Pro Max — Productivity Swiss Layout & Clean Sticker Placement
+   (Source: colors.csv Row 16 Productivity Tool + ui-reasoning.csv Row 16/30)
+   - Default theme uses neutral carbon dark + crisp teal accent (zero AI purple slop)
+   - BTS stickers sit in a dedicated header slot — NEVER overlapping charts
+   - Unified Swiss KPI strip instead of 3 disconnected rounded boxes
+   - Header action buttons stay on one crisp horizontal row
+   ========================================================================== */
+
+/* Keep Original Purple Dark authentic (moved Sage Glass to .sage-glass) */
+
+/* Keep Start focus + Plan your day on one crisp horizontal row on desktop */
+.dashboard-heading {
+  display: flex;
+  align-items: center !important;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.dashboard-heading-main {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  min-width: 0;
+}
+
+.heading-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: nowrap;
+  flex: none;
+}
+
+.heading-actions button {
+  white-space: nowrap;
+}
+
+/* Dedicated non-overlapping BTS sticker badge in the header */
+.bts-header-badge {
+  position: relative;
+  flex: none;
+  width: 68px;
+  height: 54px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  border: 1px solid var(--craft-hairline);
+  background: var(--panel);
+  overflow: hidden;
+  padding: 4px;
+}
+
+.bts-header-badge .bts-sticker-layer {
+  position: static !important;
+  inset: auto !important;
+  transform: none !important;
+  opacity: 0.96 !important;
+  width: 100% !important;
+  height: 100% !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  pointer-events: none;
+}
+
+.bts-header-badge .bts-sticker-image {
+  position: static !important;
+  max-width: 100% !important;
+  max-height: 46px !important;
+  width: auto !important;
+  height: auto !important;
+  object-fit: contain !important;
+  filter: none !important;
+}
+
+/* Unified Swiss KPI strip (replaces 3 disconnected boxes) */
+.dashboard-page .stats-grid {
+  gap: 0 !important;
+  border: 1px solid var(--craft-hairline);
+  border-radius: 14px;
+  background: var(--panel);
+  overflow: hidden;
+}
+
+.dashboard-page .stats-grid .stat-card {
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  padding: 16px 20px !important;
+}
+
+.dashboard-page .stats-grid .stat-card + .stat-card {
+  border-left: 1px solid var(--craft-hairline) !important;
+}
+
+.dashboard-page .stats-grid .stat-card:hover {
+  background: var(--craft-hover) !important;
+}
+
+@media (max-width: 780px) {
+  .dashboard-heading {
+    flex-direction: column;
+    align-items: flex-start !important;
+  }
+
+  .heading-actions {
+    width: 100%;
+    flex-wrap: nowrap;
+  }
+
+  .bts-header-badge {
+    width: 56px;
+    height: 46px;
+  }
+
+  .dashboard-page .stats-grid .stat-card + .stat-card {
+    border-left: 0 !important;
+    border-top: 1px solid var(--craft-hairline) !important;
+  }
+}

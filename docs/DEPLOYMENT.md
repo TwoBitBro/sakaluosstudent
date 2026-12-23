@@ -28,7 +28,7 @@ These are request limits, not currency spend limits. Set provider-side budgets a
 
 ## Vercel
 
-1. Import the public GitHub repository into Vercel and select the repository root.
+1. Import the GitHub repository into Vercel and select the repository root. Private repositories work when the Vercel GitHub App has access to that repository; the deployed website remains publicly accessible unless deployment protection is configured separately.
 2. Set `DATABASE_URL`, the desired AI provider key(s), and request caps as production environment variables.
 3. Keep the Vercel Next.js framework and build command from `vercel.json` (`pnpm build`); do not override the output directory. Vercel deploys the dynamic `/api/ai` Route Handler with the website.
 4. Deploy the latest `main` commit.

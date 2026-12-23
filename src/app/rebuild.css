@@ -1,0 +1,621 @@
+/* ==========================================================================
+   Student OS — Ground-Up UI/UX Rebuild (rebuild.css)
+   - Completely replaces the generic left-sidebar SaaS template
+   - Sleek horizontal top navigation bar with clean dropdown popovers
+   - Asymmetric 2-column editorial Dashboard workspace (Main + Live Agenda Rail)
+   - Zero AI slop: calm surfaces, crisp hairlines, generous breathing room
+   - Preserves all 25 themes, BTS/Tanjiro/AOT stickers, and Sujo floating robot
+   ========================================================================== */
+
+/* Shell switches from horizontal flex(sidebar + main) to vertical studio frame */
+.app-shell {
+  display: flex !important;
+  flex-direction: column !important;
+  min-height: 100dvh;
+  background: var(--bg);
+  color: var(--text);
+}
+
+/* Hide legacy left sidebar on desktop (keep only for mobile drawer) */
+@media (min-width: 781px) {
+  .app-shell > .sidebar {
+    display: none !important;
+  }
+}
+
+.app-shell > .main-area {
+  width: 100% !important;
+  height: 100dvh !important;
+  display: flex !important;
+  flex-direction: column !important;
+  min-width: 0;
+}
+
+/* ==========================================================================
+   New Studio Horizontal Topbar (Desktop & Mobile)
+   ========================================================================== */
+.studio-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  height: 60px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 0 clamp(16px, 3vw, 36px);
+  background: color-mix(in srgb, var(--bg) 92%, transparent);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--craft-hairline);
+}
+
+.studio-brand {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  border: 0;
+  background: transparent;
+  padding: 4px 6px 4px 2px;
+  border-radius: 8px;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  color: var(--text);
+  white-space: nowrap;
+}
+
+.studio-brand .brand-mark {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: var(--craft-accent);
+  color: var(--craft-accent-ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.studio-brand b {
+  color: var(--craft-accent);
+  font-weight: 700;
+}
+
+/* Centered Horizontal Primary Nav Pills */
+.studio-nav {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--craft-surface-subtle);
+  border: 1px solid var(--craft-hairline);
+}
+
+.studio-nav-btn {
+  height: 32px;
+  padding: 0 13px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 520;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  transition: background 120ms ease, color 120ms ease;
+}
+
+.studio-nav-btn:hover {
+  color: var(--text);
+  background: var(--craft-hover);
+}
+
+.studio-nav-btn.active {
+  background: var(--panel);
+  color: var(--text);
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.16);
+}
+
+.studio-nav-group {
+  position: relative;
+}
+
+/* Popover Mega-Menu for AI Tools & More */
+.studio-popover {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: 264px;
+  padding: 6px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.32);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  z-index: 60;
+  animation: sos-view-enter 140ms ease-out both;
+}
+
+.studio-popover-caption {
+  padding: 6px 10px 4px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--quiet);
+  text-transform: uppercase;
+}
+
+.studio-popover button {
+  width: 100%;
+  height: 36px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  transition: background 110ms ease, color 110ms ease;
+}
+
+.studio-popover button:hover {
+  background: var(--craft-hover);
+  color: var(--text);
+}
+
+.studio-popover button.active {
+  background: var(--craft-active);
+  color: var(--text);
+  font-weight: 600;
+}
+
+.studio-popover button svg {
+  color: var(--quiet);
+  flex: none;
+}
+
+.studio-popover button.active svg {
+  color: var(--craft-accent);
+}
+
+.studio-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.studio-search-trigger {
+  height: 34px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid var(--craft-hairline);
+  background: var(--craft-surface-subtle);
+  color: var(--muted);
+  font-size: 12.5px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  white-space: nowrap;
+}
+
+.studio-search-trigger:hover {
+  color: var(--text);
+  border-color: var(--line);
+}
+
+.studio-search-trigger kbd {
+  font-size: 10.5px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  border: 1px solid var(--craft-hairline);
+  color: var(--quiet);
+}
+
+/* Quick Command Search Overlay */
+.studio-cmd-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  background: rgba(0, 0, 0, 0.52);
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 12vh 16px 20px;
+}
+
+.studio-cmd-dialog {
+  width: min(520px, 100%);
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.45);
+  overflow: hidden;
+}
+
+.studio-cmd-input-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--craft-hairline);
+}
+
+.studio-cmd-input-row input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font-size: 15px;
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+.studio-cmd-results {
+  max-height: 340px;
+  overflow: auto;
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.studio-cmd-results button {
+  width: 100%;
+  height: 40px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text);
+  font-size: 13.5px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+}
+
+.studio-cmd-results button:hover {
+  background: var(--craft-hover);
+}
+
+.studio-cmd-results button small {
+  margin-left: auto;
+  font-size: 11px;
+  color: var(--quiet);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+/* ==========================================================================
+   New Asymmetric 2-Column Editorial Dashboard
+   ========================================================================== */
+.page-content {
+  width: min(100%, 1320px) !important;
+  margin: 0 auto;
+  padding: 26px clamp(16px, 3vw, 36px) 52px !important;
+}
+
+.dash-v2-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 22px;
+}
+
+.dash-v2-greeting {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+}
+
+.dash-v2-date {
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: var(--craft-accent);
+  text-transform: uppercase;
+  margin-bottom: 4px;
+}
+
+.dash-v2-greeting h1 {
+  margin: 0;
+  font-size: clamp(24px, 2.5vw, 30px);
+  font-weight: 680;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+}
+
+.dash-v2-greeting p {
+  margin: 4px 0 0;
+  font-size: 13.5px;
+  color: var(--muted);
+}
+
+.dash-v2-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.62fr) minmax(300px, 0.92fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.dash-v2-main {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.dash-v2-rail {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+/* Unified 4-metric Swiss KPI Strip */
+.dash-v2-kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border: 1px solid var(--craft-hairline);
+  border-radius: 14px;
+  background: var(--panel);
+  overflow: hidden;
+}
+
+.dash-v2-kpi {
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  text-align: left;
+  border: 0;
+  background: transparent;
+}
+
+.dash-v2-kpi + .dash-v2-kpi {
+  border-left: 1px solid var(--craft-hairline);
+}
+
+button.dash-v2-kpi:hover {
+  background: var(--craft-hover);
+}
+
+.dash-v2-kpi span {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: var(--quiet);
+  text-transform: uppercase;
+}
+
+.dash-v2-kpi strong {
+  font-size: 26px;
+  font-weight: 640;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+
+.dash-v2-kpi small {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* Compact 4-tile Studio Launcher */
+.dash-v2-launcher {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.dash-v2-tool {
+  padding: 14px;
+  border-radius: 12px;
+  border: 1px solid var(--craft-hairline);
+  background: var(--panel);
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  transition: background 120ms ease, border-color 120ms ease;
+}
+
+.dash-v2-tool:hover {
+  background: var(--surface);
+  border-color: var(--line);
+}
+
+.dash-v2-tool svg {
+  color: var(--craft-accent);
+}
+
+.dash-v2-tool b {
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.dash-v2-tool small {
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.35;
+}
+
+/* Right Rail: Live Agenda + Inline Quick-Add Task */
+.dash-v2-panel {
+  padding: 18px;
+  border-radius: 14px;
+  border: 1px solid var(--craft-hairline);
+  background: var(--panel);
+}
+
+.dash-v2-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.dash-v2-panel-head h3 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 640;
+  letter-spacing: -0.02em;
+}
+
+.dash-v2-quickadd {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.dash-v2-quickadd input {
+  flex: 1;
+  min-width: 0;
+  height: 36px;
+  padding: 0 11px;
+  border-radius: 8px;
+  border: 1px solid var(--craft-hairline);
+  background: var(--craft-surface-subtle);
+  color: var(--text);
+  font-size: 13px;
+}
+
+.dash-v2-quickadd button {
+  height: 36px;
+  align-self: stretch;
+  padding: 0 14px;
+  border-radius: 8px;
+  border: 0;
+  background: var(--craft-accent);
+  color: var(--craft-accent-ink);
+  font-size: 13px;
+  font-weight: 620;
+  white-space: nowrap;
+}
+
+.dash-v2-task-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 4px;
+  border: 0;
+  border-top: 1px solid var(--craft-hairline);
+  background: transparent;
+  text-align: left;
+  color: var(--text);
+}
+
+.dash-v2-task-row:hover {
+  background: var(--craft-hover);
+  border-radius: 6px;
+}
+
+.dash-v2-task-row b {
+  display: block;
+  font-size: 13.5px;
+  font-weight: 520;
+}
+
+.dash-v2-task-row small {
+  display: block;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+.dash-v2-empty {
+  padding: 16px 4px 6px;
+  font-size: 13px;
+  color: var(--muted);
+  text-align: center;
+}
+
+/* Compact Theme Swatch Strip inside Right Rail */
+.dash-v2-swatches {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.dash-v2-swatch-dots {
+  display: flex;
+  gap: 6px;
+}
+
+.dash-v2-swatch-dots button {
+  width: 24px;
+  height: 24px;
+  border-radius: 9999px;
+  border: 2px solid var(--craft-hairline);
+  padding: 0;
+  cursor: pointer;
+}
+
+.dash-v2-swatch-dots button.active {
+  border-color: var(--text);
+  transform: scale(1.1);
+}
+
+/* Responsive Breakpoints */
+@media (max-width: 1060px) {
+  .dash-v2-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .dash-v2-launcher {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 860px) {
+  .studio-nav,
+  .studio-search-trigger {
+    display: none;
+  }
+}
+
+@media (max-width: 780px) {
+  .studio-topbar {
+    height: 56px;
+    padding: 0 14px;
+  }
+
+  .dash-v2-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .dash-v2-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .dash-v2-kpi:nth-child(3) {
+    border-left: 0;
+    border-top: 1px solid var(--craft-hairline);
+  }
+
+  .dash-v2-kpi:nth-child(4) {
+    border-top: 1px solid var(--craft-hairline);
+  }
+
+  .page-content {
+    padding: 18px 14px calc(86px + env(safe-area-inset-bottom)) !important;
+  }
+}

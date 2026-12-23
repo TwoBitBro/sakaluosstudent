@@ -69,6 +69,7 @@ async function postAI(request: Request, cors: Record<string, string>) {
     }
     const form = await request.formData();
     const feature = String(form.get("feature") ?? "");
+    const persona = String(form.get("persona") ?? "").trim().toLowerCase() === "sujo" ? "sujo" : undefined;
     const basePrompt = tasks[feature];
     if (!basePrompt) return json({ error: "Choose an AI study action." }, 400, cors);
 
@@ -127,7 +128,7 @@ async function postAI(request: Request, cors: Record<string, string>) {
 
     let result;
     try {
-      result = await generateWithProvider(selectedProvider.id, basePrompt, prompt, file);
+      result = await generateWithProvider(selectedProvider.id, basePrompt, prompt, file, persona);
     } catch (error) {
       await db().query("UPDATE ai_usage SET status='failed' WHERE id=? AND user_id=?", [reservationId, userId]);
       const message = error instanceof Error ? error.message : "";

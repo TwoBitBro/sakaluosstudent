@@ -2,6 +2,13 @@ import type { Metadata } from "next";
 import type { Viewport } from "next";
 import StartupBranding from "@/components/StartupBranding";
 import "./globals.css";
+import "./redesign.css";
+import "./craft.css";
+import "./rebuild.css";
+import "./editorial.css";
+import "./studio-final.css";
+import "./edukids-peak.css";
+import "./polish-final.css";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://sakaluosstudent.vercel.app"),

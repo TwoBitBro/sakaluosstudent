@@ -1,0 +1,672 @@
+"use client";
+
+import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import AIAnswer from "@/components/AIAnswer";
+import VisualStudyOutput from "@/components/VisualStudyOutput";
+import { readAPIResponse } from "@/lib/api-client";
+import { apiUrl } from "@/lib/api-url";
+import { aiNetworkErrorMessage, OFFLINE_AI_MESSAGE } from "@/lib/ai-offline";
+import { deleteRecord, listRecords, putRecord, type StoredRecord } from "@/lib/storage/storageService";
+import { composeVoiceTranscript } from "@/lib/voice-transcript";
+
+type SujoMessage = {
+  id: string;
+  role: "user" | "assistant";
+  content: string;
+  mode: "text" | "voice";
+  visualMode?: VisualOutputMode;
+  createdAt: string;
+  attachmentName?: string;
+};
+
+type SujoConversation = StoredRecord & {
+  title: string;
+  pinned?: boolean;
+  messages: SujoMessage[];
+};
+
+type VisualOutputMode = "text" | "diagram" | "mindmap" | "graph" | "summary";
+
+type RecognitionAlternative = { transcript: string };
+type RecognitionResult = { isFinal: boolean; 0: RecognitionAlternative };
+type RecognitionEvent = { resultIndex: number; results: ArrayLike<RecognitionResult> };
+type BrowserSpeechRecognition = {
+  lang: string;
+  continuous: boolean;
+  interimResults: boolean;
+  onresult: ((event: RecognitionEvent) => void) | null;
+  onerror: ((event: { error?: string }) => void) | null;
+  onend: (() => void) | null;
+  start: () => void;
+  stop: () => void;
+};
+
+const VISUAL_MODES: { id: VisualOutputMode; label: string; hint: string }[] = [
+  { id: "text", label: "Text", hint: "Clear step-by-step explanation" },
+  { id: "diagram", label: "Diagram", hint: "Structured flow/concept diagram in text & blocks" },
+  { id: "mindmap", label: "Mind map", hint: "Indented visual concept hierarchy" },
+  { id: "graph", label: "Graph", hint: "Equation table & relationship breakdown" },
+  { id: "summary", label: "Visual summary", hint: "Key points, formulas & comparison table" },
+];
+
+const LANGUAGES = [
+  { value: "en-US", label: "English" },
+  { value: "bn-BD", label: "বাংলা (Bengali)" },
+  { value: "hi-IN", label: "हिन्दी (Hindi)" },
+];
+
+function getSpeechRecognitionCtor(): (new () => BrowserSpeechRecognition) | null {
+  if (typeof window === "undefined") return null;
+  const w = window as unknown as {
+    SpeechRecognition?: new () => BrowserSpeechRecognition;
+    webkitSpeechRecognition?: new () => BrowserSpeechRecognition;
+  };
+  return w.SpeechRecognition || w.webkitSpeechRecognition || null;
+}
+
+function buildVisualInstruction(mode: VisualOutputMode): string {
+  if (mode === "diagram") {
+    return "\n\nFormat your answer with a clear ASCII/Unicode concept flow diagram inside a code block plus brief labeled explanation of each step.";
+  }
+  if (mode === "mindmap") {
+    return "\n\nPresent a structured hierarchical mind map using nested bullet levels (Main Topic → Branches → Sub-points → Key facts), followed by a concise takeaway.";
+  }
+  if (mode === "graph") {
+    return "\n\nExplain the mathematical/scientific relationship clearly with a Markdown data table of sample points derived from the actual equation/data provided (never fabricate experimental data), axes labels, trend, and key intercepts.";
+  }
+  if (mode === "summary") {
+    return "\n\nProvide a crisp visual summary: **Core Idea**, **Key Terms Table**, **Formulas / Rules**, and **Quick Recall Checklist**.";
+  }
+  return "";
+}
+
+function buildContextPrompt(messages: SujoMessage[], nextText: string, visualMode: VisualOutputMode): string {
+  const recent = messages.slice(-6).map((m) => `${m.role === "user" ? "Student" : "Sujo"}: ${m.content.slice(0, 600)}`).join("\n");
+  const contextBlock = recent ? `Recent conversation context:\n${recent}\n\n` : "";
+  return `${contextBlock}Student's new message:\n${nextText}${buildVisualInstruction(visualMode)}`;
+}
+
+function makeTitle(text: string): string {
+  const clean = text.replace(/\s+/g, " ").trim();
+  if (!clean) return "New conversation";
+  return clean.length > 42 ? `${clean.slice(0, 42)}…` : clean;
+}
+
+export default function SujoAssistant({
+  isOpen,
+  onClose,
+  initialPrompt = "",
+  onConsumeInitialPrompt,
+  onSaveToLibrary,
+  onStatus,
+}: {
+  isOpen: boolean;
+  onClose: () => void;
+  initialPrompt?: string;
+  onConsumeInitialPrompt?: () => void;
+  onSaveToLibrary?: (title: string, content: string, kind: string) => void;
+  onStatus?: (message: string) => void;
+}) {
+  const [mode, setMode] = useState<"text" | "voice">("text");
+  const [conversations, setConversations] = useState<SujoConversation[]>([]);
+  const [activeId, setActiveId] = useState<string>("");
+  const [loaded, setLoaded] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [composer, setComposer] = useState("");
+  const [visualMode, setVisualMode] = useState<VisualOutputMode>("text");
+  const [attachment, setAttachment] = useState<File | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [renamingId, setRenamingId] = useState<string | null>(null);
+  const [renameValue, setRenameValue] = useState("");
+
+  // Voice conversation state (separate mode)
+  const [voiceInputEnabled, setVoiceInputEnabled] = useState(true);
+  const [ttsEnabled, setTtsEnabled] = useState(true);
+  const [voiceLang, setVoiceLang] = useState("en-US");
+  const [speechRate, setSpeechRate] = useState(0.96);
+  const [listening, setListening] = useState(false);
+  const [speaking, setSpeaking] = useState(false);
+  const [liveTranscript, setLiveTranscript] = useState("");
+  const [voiceNotice, setVoiceNotice] = useState("");
+
+  const abortRef = useRef<AbortController | null>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const recognitionRef = useRef<BrowserSpeechRecognition | null>(null);
+  const finalTranscriptRef = useRef("");
+  const scrollEndRef = useRef<HTMLDivElement>(null);
+
+  const speechRecognitionSupported = typeof window !== "undefined" && Boolean(getSpeechRecognitionCtor());
+  const ttsSupported = typeof window !== "undefined" && "speechSynthesis" in window;
+
+  useEffect(() => {
+    let active = true;
+    void listRecords<SujoConversation>("aiStudyMaterials")
+      .then((records) => {
+        if (!active) return;
+        const convos = records
+          .filter((r) => r.kind === "sujo-conversation" && Array.isArray(r.messages))
+          .sort((a, b) => (b.updatedAt || "").localeCompare(a.updatedAt || ""));
+        setConversations(convos);
+        if (convos.length) setActiveId(convos[0].id);
+        setLoaded(true);
+      })
+      .catch(() => {
+        if (active) setLoaded(true);
+      });
+    return () => { active = false; };
+  }, []);
+
+  const activeConversation = useMemo(
+    () => conversations.find((c) => c.id === activeId) || null,
+    [conversations, activeId],
+  );
+
+  const filteredConversations = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return [...conversations]
+      .sort((a, b) => Number(Boolean(b.pinned)) - Number(Boolean(a.pinned)) || (b.updatedAt || "").localeCompare(a.updatedAt || ""))
+      .filter((c) => !q || c.title.toLowerCase().includes(q) || c.messages.some((m) => m.content.toLowerCase().includes(q)));
+  }, [conversations, searchQuery]);
+
+  const persistConversation = useCallback(async (convo: SujoConversation) => {
+    const saved = await putRecord<SujoConversation>("aiStudyMaterials", {
+      ...convo,
+      kind: "sujo-conversation",
+      updatedAt: new Date().toISOString(),
+    });
+    setConversations((current) => {
+      const exists = current.some((c) => c.id === saved.id);
+      return exists ? current.map((c) => (c.id === saved.id ? saved : c)) : [saved, ...current];
+    });
+    return saved;
+  }, []);
+
+  useEffect(() => {
+    scrollEndRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+  }, [activeConversation?.messages.length, busy]);
+
+  const stopSpeech = useCallback(() => {
+    if (typeof window !== "undefined" && "speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+    }
+    setSpeaking(false);
+  }, []);
+
+  const speakText = useCallback((text: string) => {
+    if (!ttsEnabled || typeof window === "undefined" || !("speechSynthesis" in window)) return;
+    window.speechSynthesis.cancel();
+    const cleaned = text.replace(/```[\s\S]*?```/g, " code block ").replace(/[#*_`$]/g, " ");
+    const utterance = new SpeechSynthesisUtterance(cleaned);
+    utterance.lang = /[\u0980-\u09FF]/.test(text) ? "bn-BD" : /[\u0900-\u097F]/.test(text) ? "hi-IN" : voiceLang;
+    utterance.rate = speechRate;
+    utterance.onend = () => setSpeaking(false);
+    utterance.onerror = () => setSpeaking(false);
+    setSpeaking(true);
+    window.speechSynthesis.speak(utterance);
+  }, [ttsEnabled, voiceLang, speechRate]);
+
+  const sendMessage = useCallback(async (
+    rawText: string,
+    viaMode: "text" | "voice",
+    attachedFile?: File | null,
+  ) => {
+    const text = rawText.trim();
+    if (!text && !attachedFile) return;
+    setError("");
+    if (typeof navigator !== "undefined" && !navigator.onLine) {
+      setError(OFFLINE_AI_MESSAGE);
+      return;
+    }
+    if (attachedFile) {
+      const allowed = ["application/pdf", "image/jpeg", "image/png", "image/webp", "image/gif"];
+      if (!allowed.includes(attachedFile.type)) {
+        setError("Choose a PDF or supported image (JPG, PNG, WebP, GIF).");
+        return;
+      }
+      if (attachedFile.size > 15 * 1024 * 1024) {
+        setError("Choose a file smaller than 15 MB.");
+        return;
+      }
+    }
+
+    const now = new Date().toISOString();
+    const userMsg: SujoMessage = {
+      id: crypto.randomUUID(),
+      role: "user",
+      content: text || `Attached: ${attachedFile?.name}`,
+      mode: viaMode,
+      visualMode: viaMode === "text" ? visualMode : "text",
+      createdAt: now,
+      ...(attachedFile ? { attachmentName: attachedFile.name } : {}),
+    };
+
+    let target: SujoConversation = activeConversation
+      ? { ...activeConversation, messages: [...activeConversation.messages, userMsg] }
+      : {
+          id: crypto.randomUUID(),
+          kind: "sujo-conversation",
+          title: makeTitle(text || attachedFile?.name || "New conversation"),
+          pinned: false,
+          messages: [userMsg],
+          createdAt: now,
+          updatedAt: now,
+        };
+
+    setActiveId(target.id);
+    if (viaMode === "text") {
+      setComposer("");
+      setAttachment(null);
+      if (fileRef.current) fileRef.current.value = "";
+    }
+    setBusy(true);
+    try {
+      await persistConversation(target);
+      const controller = new AbortController();
+      abortRef.current = controller;
+      const form = new FormData();
+      form.set("feature", "tutor");
+      form.set("persona", "sujo");
+      form.set("prompt", buildContextPrompt(activeConversation?.messages || [], text || "Please explain this attachment.", viaMode === "text" ? visualMode : "text"));
+      if (attachedFile) form.set("file", attachedFile);
+
+      const response = await fetch(apiUrl("/api/ai"), { method: "POST", body: form, signal: controller.signal });
+      const result = await readAPIResponse<{ answer: string }>(response);
+      if (!result.ok) {
+        setError(result.error);
+        return;
+      }
+      const assistantMsg: SujoMessage = {
+        id: crypto.randomUUID(),
+        role: "assistant",
+        content: result.data.answer,
+        mode: viaMode,
+        visualMode: viaMode === "text" ? visualMode : "text",
+        createdAt: new Date().toISOString(),
+      };
+      target = { ...target, messages: [...target.messages, assistantMsg] };
+      await persistConversation(target);
+      if (viaMode === "voice") speakText(result.data.answer);
+    } catch (err) {
+      if (err instanceof DOMException && err.name === "AbortError") {
+        setError("Generation stopped.");
+      } else {
+        setError(aiNetworkErrorMessage(err, typeof navigator === "undefined" ? true : navigator.onLine));
+      }
+    } finally {
+      abortRef.current = null;
+      setBusy(false);
+    }
+  }, [activeConversation, persistConversation, speakText, visualMode]);
+
+  useEffect(() => {
+    if (!isOpen || !loaded || !initialPrompt.trim()) return;
+    const prompt = initialPrompt.trim();
+    onConsumeInitialPrompt?.();
+    const timer = window.setTimeout(() => {
+      void sendMessage(prompt, "text");
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [isOpen, loaded, initialPrompt, onConsumeInitialPrompt, sendMessage]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [isOpen, onClose]);
+
+  function startNewChat() {
+    abortRef.current?.abort();
+    stopSpeech();
+    setActiveId("");
+    setError("");
+    setComposer("");
+    setAttachment(null);
+    setSidebarOpen(false);
+  }
+
+  async function togglePin(convo: SujoConversation) {
+    await persistConversation({ ...convo, pinned: !convo.pinned });
+  }
+
+  async function submitRename(convo: SujoConversation) {
+    const clean = renameValue.trim();
+    setRenamingId(null);
+    if (!clean) return;
+    await persistConversation({ ...convo, title: clean });
+  }
+
+  async function removeConversation(convo: SujoConversation) {
+    if (!window.confirm(`Delete "${convo.title}" from this device?`)) return;
+    await deleteRecord("aiStudyMaterials", convo.id);
+    setConversations((current) => current.filter((c) => c.id !== convo.id));
+    if (activeId === convo.id) setActiveId("");
+    onStatus?.("Conversation removed from this device.");
+  }
+
+  async function clearAllHistory() {
+    if (!conversations.length) return;
+    if (!window.confirm("Delete ALL Sujo conversations saved on this device? This cannot be undone.")) return;
+    await Promise.all(conversations.map((c) => deleteRecord("aiStudyMaterials", c.id)));
+    setConversations([]);
+    setActiveId("");
+    onStatus?.("All Sujo chat history cleared from this device.");
+  }
+
+  function startVoiceListening() {
+    setVoiceNotice("");
+    if (!voiceInputEnabled) {
+      setVoiceNotice("Voice input is turned off. Enable it below to speak to Sujo.");
+      return;
+    }
+    const Ctor = getSpeechRecognitionCtor();
+    if (!Ctor) {
+      setVoiceNotice("Speech recognition is not supported in this browser or WebView. Switch to Text mode to chat with Sujo.");
+      return;
+    }
+    stopSpeech();
+    try {
+      const recognition = new Ctor();
+      recognition.lang = voiceLang;
+      recognition.continuous = false;
+      recognition.interimResults = true;
+      finalTranscriptRef.current = "";
+      setLiveTranscript("");
+      recognition.onresult = (event) => {
+        const transcript = composeVoiceTranscript("", event.results);
+        finalTranscriptRef.current = transcript;
+        setLiveTranscript(transcript);
+      };
+      recognition.onerror = (event) => {
+        setListening(false);
+        if (event.error === "not-allowed") {
+          setVoiceNotice("Microphone permission was denied. Allow microphone access in your browser/device settings.");
+        } else {
+          setVoiceNotice("Could not capture speech. Try again or switch to Text mode.");
+        }
+      };
+      recognition.onend = () => {
+        setListening(false);
+        const captured = finalTranscriptRef.current.trim();
+        if (captured) {
+          setLiveTranscript(captured);
+          void sendMessage(captured, "voice");
+        }
+      };
+      recognitionRef.current = recognition;
+      setListening(true);
+      recognition.start();
+    } catch {
+      setListening(false);
+      setVoiceNotice("Could not start microphone recognition on this device.");
+    }
+  }
+
+  function stopVoiceListening() {
+    recognitionRef.current?.stop();
+    setListening(false);
+  }
+
+  function handleFormSubmit(event: FormEvent) {
+    event.preventDefault();
+    void sendMessage(composer, "text", attachment);
+  }
+
+  if (!isOpen) return null;
+
+  return (
+    <div className="sujo-drawer-backdrop" role="presentation" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+      <div className="sujo-drawer" role="dialog" aria-modal="true" aria-label="Sujo AI Assistant">
+      <div className="sujo-drawer-header">
+        <div className="sujo-drawer-brand">
+          <span className="sujo-drawer-dot" aria-hidden="true" />
+          <div>
+            <b>Sujo</b>
+            <small>Floating AI Assistant · saved locally</small>
+          </div>
+        </div>
+        <div className="sujo-mode-switch" role="tablist" aria-label="Sujo conversation mode">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mode === "text"}
+            className={mode === "text" ? "active" : ""}
+            onClick={() => { stopVoiceListening(); setMode("text"); }}
+          >
+            Text
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mode === "voice"}
+            className={mode === "voice" ? "active" : ""}
+            onClick={() => setMode("voice")}
+          >
+            Voice
+          </button>
+        </div>
+        <button type="button" className="icon-btn" onClick={() => { stopVoiceListening(); stopSpeech(); onClose(); }} aria-label="Close Sujo">×</button>
+      </div>
+
+      <div className="sujo-workspace">
+        <aside className={`surface sujo-history${sidebarOpen ? " is-open" : ""}`}>
+          <div className="sujo-history-top">
+            <button type="button" className="primary-btn sujo-new-btn" onClick={startNewChat}>+ New chat</button>
+            <button type="button" className="subtle-button sujo-history-close" onClick={() => setSidebarOpen(false)}>Close</button>
+          </div>
+          <input
+            className="sujo-search"
+            placeholder="Search chats…"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            aria-label="Search conversations"
+          />
+          <div className="sujo-history-list">
+            {filteredConversations.length ? filteredConversations.map((convo) => (
+              <div key={convo.id} className={`sujo-history-item${convo.id === activeId ? " active" : ""}`}>
+                {renamingId === convo.id ? (
+                  <form onSubmit={(e) => { e.preventDefault(); void submitRename(convo); }} className="sujo-rename-form">
+                    <input value={renameValue} onChange={(e) => setRenameValue(e.target.value)} autoFocus />
+                    <button type="submit" className="subtle-button">Save</button>
+                  </form>
+                ) : (
+                  <>
+                    <button
+                      type="button"
+                      className="sujo-history-select"
+                      onClick={() => { setActiveId(convo.id); setSidebarOpen(false); }}
+                    >
+                      <b>{convo.pinned ? "📌 " : ""}{convo.title}</b>
+                      <small>{convo.messages.length} msgs</small>
+                    </button>
+                    <div className="sujo-history-actions">
+                      <button type="button" aria-label={convo.pinned ? "Unpin" : "Pin"} title="Pin" onClick={() => void togglePin(convo)}>•</button>
+                      <button type="button" aria-label="Rename" title="Rename" onClick={() => { setRenamingId(convo.id); setRenameValue(convo.title); }}>✎</button>
+                      <button type="button" aria-label="Delete" title="Delete" onClick={() => void removeConversation(convo)}>×</button>
+                    </div>
+                  </>
+                )}
+              </div>
+            )) : (
+              <div className="sujo-history-empty">No saved chats yet. Your history stays on this device.</div>
+            )}
+          </div>
+          {conversations.length > 0 && (
+            <button type="button" className="text-button sujo-clear-all" onClick={() => void clearAllHistory()}>
+              Clear local history
+            </button>
+          )}
+        </aside>
+
+        <section className="surface sujo-main">
+          <div className="sujo-main-top">
+            <button type="button" className="subtle-button sujo-history-toggle" onClick={() => setSidebarOpen(true)}>
+              Chats ({conversations.length})
+            </button>
+            <div className="sujo-thread-meta">
+              <b>{activeConversation?.title || "New conversation"}</b>
+              <small>Stored locally on this device · private</small>
+            </div>
+            <span className="pill-tag">{mode === "voice" ? "Voice mode" : "Text mode"}</span>
+          </div>
+
+          {mode === "voice" ? (
+            <div className="sujo-voice-stage">
+              <div className={`sujo-voice-orb${listening ? " is-listening" : ""}${speaking ? " is-speaking" : ""}`}>
+                <span>{listening ? "Listening…" : speaking ? "Speaking…" : busy ? "Thinking…" : "Ready"}</span>
+              </div>
+              <p className="sujo-voice-sub">
+                {speechRecognitionSupported
+                  ? "Tap the mic button to speak naturally. Your transcript is saved right in this chat."
+                  : "Speech recognition isn’t supported in this browser/WebView. You can still listen to replies or switch to Text mode."}
+              </p>
+              {liveTranscript && (
+                <div className="sujo-voice-transcript">
+                  <small>Transcript</small>
+                  <p>{liveTranscript}</p>
+                </div>
+              )}
+              {voiceNotice && <div className="inline-error">{voiceNotice}</div>}
+              <div className="sujo-voice-controls">
+                <button
+                  type="button"
+                  className={`primary-btn${listening ? " is-recording" : ""}`}
+                  onClick={listening ? stopVoiceListening : startVoiceListening}
+                  disabled={busy}
+                >
+                  {listening ? "Stop listening" : "Start speaking"}
+                </button>
+                {speaking && (
+                  <button type="button" className="subtle-button" onClick={stopSpeech}>Stop voice reply</button>
+                )}
+                {activeConversation?.messages.some((m) => m.role === "assistant") && !speaking && ttsSupported && (
+                  <button
+                    type="button"
+                    className="subtle-button"
+                    onClick={() => {
+                      const last = [...(activeConversation?.messages || [])].reverse().find((m) => m.role === "assistant");
+                      if (last) speakText(last.content);
+                    }}
+                  >
+                    Replay last reply
+                  </button>
+                )}
+              </div>
+              <div className="sujo-voice-settings">
+                <label>
+                  <input type="checkbox" checked={voiceInputEnabled} onChange={(e) => setVoiceInputEnabled(e.target.checked)} />
+                  Voice input
+                </label>
+                <label>
+                  <input type="checkbox" checked={ttsEnabled} onChange={(e) => { setTtsEnabled(e.target.checked); if (!e.target.checked) stopSpeech(); }} />
+                  Spoken replies (TTS)
+                </label>
+                <label className="sujo-inline-select">
+                  Language
+                  <select value={voiceLang} onChange={(e) => setVoiceLang(e.target.value)}>
+                    {LANGUAGES.map((l) => <option key={l.value} value={l.value}>{l.label}</option>)}
+                  </select>
+                </label>
+                <label className="sujo-inline-select">
+                  Speed ({speechRate.toFixed(2)}×)
+                  <input type="range" min="0.7" max="1.35" step="0.05" value={speechRate} onChange={(e) => setSpeechRate(Number(e.target.value))} />
+                </label>
+              </div>
+            </div>
+          ) : (
+            <div className="sujo-messages">
+              {activeConversation?.messages.length ? activeConversation.messages.map((msg) => (
+                <article key={msg.id} className={`sujo-msg sujo-msg-${msg.role}`}>
+                  <div className="sujo-msg-meta">
+                    <b>{msg.role === "user" ? "You" : "Sujo"}</b>
+                    <span>{msg.mode === "voice" ? "Voice" : "Text"}{msg.visualMode && msg.visualMode !== "text" ? ` · ${msg.visualMode}` : ""}</span>
+                  </div>
+                  {msg.attachmentName && <div className="sujo-msg-attachment">📎 {msg.attachmentName}</div>}
+                  <div className="sujo-msg-body">
+                    {msg.role === "assistant" ? (
+                      <>
+                        <VisualStudyOutput content={msg.content} visualMode={msg.visualMode} />
+                        <AIAnswer content={msg.content} />
+                      </>
+                    ) : <p>{msg.content}</p>}
+                  </div>
+                  {msg.role === "assistant" && (
+                    <div className="sujo-msg-actions">
+                      <button type="button" onClick={() => { void navigator.clipboard?.writeText(msg.content); onStatus?.("Copied Sujo's reply."); }}>Copy</button>
+                      {ttsSupported && <button type="button" onClick={() => speaking ? stopSpeech() : speakText(msg.content)}>{speaking ? "Stop audio" : "Listen"}</button>}
+                      {onSaveToLibrary && <button type="button" onClick={() => onSaveToLibrary(activeConversation.title, msg.content, "sujo-note")}>Save to library</button>}
+                    </div>
+                  )}
+                </article>
+              )) : (
+                <div className="sujo-empty">
+                  <h3>Ask Sujo anything.</h3>
+                  <p>Get step-by-step explanations, structured mind maps, diagrams, or relationship tables. Raster image generation is not configured on the server yet.</p>
+                  <div className="command-chips">
+                    <button type="button" onClick={() => void sendMessage("Explain Newton's three laws with everyday examples.", "text")}>Newton&apos;s laws</button>
+                    <button type="button" onClick={() => { setVisualMode("mindmap"); void sendMessage("Create a mind map for photosynthesis.", "text"); }}>Photosynthesis mind map</button>
+                    <button type="button" onClick={() => { setVisualMode("graph"); void sendMessage("Explain y = 2x + 1 with a value table and slope intuition.", "text"); }}>Graph y = 2x + 1</button>
+                  </div>
+                </div>
+              )}
+              {busy && <div className="sujo-thinking"><span className="spinner" /> Sujo is thinking…</div>}
+              <div ref={scrollEndRef} />
+            </div>
+          )}
+
+          {error && <div className="inline-error sujo-error">{error}</div>}
+
+          {mode === "text" && (
+            <form className="sujo-composer" onSubmit={handleFormSubmit}>
+              <div className="sujo-visual-modes" role="group" aria-label="Answer format">
+                {VISUAL_MODES.map((vm) => (
+                  <button
+                    key={vm.id}
+                    type="button"
+                    title={vm.hint}
+                    className={visualMode === vm.id ? "active" : ""}
+                    onClick={() => setVisualMode(vm.id)}
+                  >
+                    {vm.label}
+                  </button>
+                ))}
+              </div>
+              {attachment && (
+                <div className="sujo-attached-chip">
+                  <span>📎 {attachment.name}</span>
+                  <button type="button" onClick={() => { setAttachment(null); if (fileRef.current) fileRef.current.value = ""; }}>×</button>
+                </div>
+              )}
+              <div className="sujo-composer-row">
+                <input ref={fileRef} type="file" className="file-input" accept="application/pdf,image/jpeg,image/png,image/webp,image/gif" onChange={(e) => setAttachment(e.target.files?.[0] || null)} />
+                <button type="button" className="subtle-button" onClick={() => fileRef.current?.click()} aria-label="Attach file">📎</button>
+                <textarea
+                  rows={2}
+                  value={composer}
+                  onChange={(e) => setComposer(e.target.value)}
+                  placeholder="Ask Sujo anything… (Enter to send, Shift+Enter for new line)"
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && !e.shiftKey) {
+                      e.preventDefault();
+                      void sendMessage(composer, "text", attachment);
+                    }
+                  }}
+                />
+                {busy ? (
+                  <button type="button" className="danger-button" onClick={() => abortRef.current?.abort()}>Stop</button>
+                ) : (
+                  <button type="submit" className="primary-btn" disabled={!composer.trim() && !attachment}>Send</button>
+                )}
+              </div>
+            </form>
+          )}
+        </section>
+      </div>
+      </div>
+    </div>
+  );
+}

@@ -2,6 +2,10 @@
 
 A responsive Next.js study workspace with no login or account setup. Tasks, saved AI notes, flashcards, focus history and imported documents use a versioned IndexedDB database in the current browser and origin. Existing browser copies are migrated once when the app opens. Settings can download a ZIP backup containing structured records and imported file blobs, or restore a validated Student OS backup. In supported browsers, Settings can also create a `StudentOS` folder in a folder the visitor selects and keep a JSON copy there. Browser folder access varies, especially on phones; IndexedDB and ZIP backup do not require it.
 
+Smart Flashcards can import CSV, TSV, JSON, Anki-style tab-separated text, or pasted content. The import preview validates front/back fields, detects exact duplicates, and saves confirmed cards locally for offline review.
+
+AI study tools offer browser-supported voice dictation in Bengali or English. Performance Analytics charts daily focus time, completed tasks, and reviewed flashcards across 7-, 30-, or 90-day ranges using activity recorded on this device.
+
 Settings' Theme Studio includes five dark themes, eight light themes, five original BTS / ARMY-inspired visual styles, the DemonSlayer Tanjiro special edition, and AOT. Each theme card is a one-click selection: its cinematic scene reveals the newly applied palette, which is saved in the current browser when the transition completes. The header palette button and the dashboard's “Explore Themes” shortcut both open the same Theme Studio.
 
 Scholarship Finder screens the official West Bengal OASIS and National Scholarship Portal listings reviewed on December 14, 2026. Matching runs in the current page only; profile details are neither saved nor sent to Student OS or scholarship portals. Scheme amounts or closing dates omitted by an official notice are identified as not stated rather than estimated. Results are screening suggestions, not approval.

@@ -7,20 +7,38 @@ import BackupManager from "@/components/BackupManager";
 import ScholarshipFinder from "@/components/ScholarshipFinder";
 import FocusDeviceControls from "@/components/FocusDeviceControls";
 import VoiceInput from "@/components/VoiceInput";
+import ProgressAnalytics from "@/components/ProgressAnalytics";
 import ThemeStudio from "@/components/ThemeStudio";
+import FlashcardImport, { type FlashcardImportDeck } from "@/components/FlashcardImport";
 import ThemeTransitionOverlay from "@/components/ThemeTransitionOverlay";
 import BtsThemeStickers from "@/components/BtsThemeStickers";
 import DemonSlayerThemeStickers from "@/components/DemonSlayerThemeStickers";
 import AotThemeStickers from "@/components/AotThemeStickers";
 import DocumentLibrary, { type LibraryItem } from "@/components/DocumentLibrary";
 import Timetable from "@/components/Timetable";
+import SujoRobot from "@/components/SujoRobot";
+import SujoAssistant from "@/components/SujoAssistant";
+import SyllabusTracker from "@/components/SyllabusTracker";
+import NotesEditor from "@/components/NotesEditor";
+import MistakeNotebook from "@/components/MistakeNotebook";
+import VocabularyBuilder from "@/components/VocabularyBuilder";
+import DashboardHeroAnalytics from "@/components/DashboardHeroAnalytics";
+import AccountModal, { loadActiveAccount, type LocalAccount } from "@/components/AccountModal";
+import StudyDuel from "@/components/StudyDuel";
+import VisualStudyOutput from "@/components/VisualStudyOutput";
+import GoogleDriveSync from "@/components/GoogleDriveSync";
+import PrivacyPolicy from "@/components/PrivacyPolicy";
+import AmbientMotionBg from "@/components/AmbientMotionBg";
+import GsapReveal from "@/components/GsapReveal";
+import MagicSpotlight from "@/components/MagicSpotlight";
+import { MotionConfig } from "motion/react";
 import { readAPIResponse } from "@/lib/api-client";
 import { apiUrl } from "@/lib/api-url";
 import { hasBtsThemeStickers } from "@/lib/bts-theme-stickers";
 import { themes, type ThemeCategory } from "@/lib/themes";
 import type { ThemeTransitionRequest } from "@/lib/theme-transitions";
 import { clearAllLocalData, initializeLocalStorage, requestPersistentStorage } from "@/lib/storage/storageManager";
-import { listRecords, putRecord, replaceRecords, type StoredRecord } from "@/lib/storage/storageService";
+import { listRecords, putRecord, replaceRecords, replaceRecordsAtomically, type StoredRecord } from "@/lib/storage/storageService";
 import { aiNetworkErrorMessage, OFFLINE_AI_MESSAGE } from "@/lib/ai-offline";
 import { describeTaskDeadline } from "@/lib/task-deadlines";
 import { NativeFocus } from "@/lib/native-focus";
@@ -36,14 +54,22 @@ import {
 } from "@/lib/focus-session";
 
 type Task = { id: string; title: string; subject: string; dueDate: string | null; priority: string; completed: boolean; [key: string]: unknown };
-type Flashcard = { id: string; q: string; a: string; dueAt: number; interval: number; [key: string]: unknown };
-type FocusRecord = StoredRecord & { focusTotal?: number; focusHistory?: Record<string, number>; focusMinutes?: number; breakMinutes?: number; activeFocusSession?: unknown };
+type Flashcard = { id: string; q: string; a: string; dueAt: number; interval: number; deckId?: string; [key: string]: unknown };
+type FocusRecord = StoredRecord & {
+  focusTotal?: number;
+  focusHistory?: Record<string, number>;
+  completedTaskHistory?: Record<string, number>;
+  flashcardReviewHistory?: Record<string, number>;
+  focusMinutes?: number;
+  breakMinutes?: number;
+  activeFocusSession?: unknown;
+};
 type Provider = { id: "gemini" | "openrouter"; name: string; model: string; supportsFiles: boolean; note: string };
-type View = "Dashboard" | "AI Study Companion" | "AI Personal Tutor" | "Study Planner" | "To-do List" | "Focus Mode" | "AI Question Generator" | "AI Summarizer" | "Ask My Notes" | "Smart Flashcards" | "Exam Mode" | "Syllabus Tracker" | "Performance Analytics" | "AI Doubt Solver" | "Revision Centre" | "Scholarship Finder" | "Student Community" | "Document Library" | "Notifications" | "Profile and Settings";
+type View = "Dashboard" | "AI Personal Tutor" | "Study Planner" | "To-do List" | "Focus Mode" | "Notes Editor" | "AI Question Generator" | "AI Summarizer" | "Ask My Notes" | "Smart Flashcards" | "Vocabulary Builder" | "Mistake Notebook" | "Exam Mode" | "Syllabus Tracker" | "Performance Analytics" | "Scholarship Finder" | "AI Doubt Solver" | "Revision Centre" | "Student Community" | "Document Library" | "Notifications" | "Privacy Policy" | "Profile and Settings";
 
 const nav: { title: View; icon: string; group: string }[] = [
   { title: "Dashboard", icon: "grid", group: "LEARN" },
-  { title: "AI Study Companion", icon: "spark", group: "LEARN" },
+  { title: "Notes Editor", icon: "file", group: "LEARN" },
   { title: "AI Personal Tutor", icon: "book", group: "LEARN" },
   { title: "Study Planner", icon: "calendar", group: "PLAN" },
   { title: "To-do List", icon: "check", group: "PLAN" },
@@ -52,6 +78,8 @@ const nav: { title: View; icon: string; group: string }[] = [
   { title: "AI Summarizer", icon: "file", group: "STUDY TOOLS" },
   { title: "Ask My Notes", icon: "search", group: "STUDY TOOLS" },
   { title: "Smart Flashcards", icon: "layers", group: "STUDY TOOLS" },
+  { title: "Vocabulary Builder", icon: "book", group: "STUDY TOOLS" },
+  { title: "Mistake Notebook", icon: "help", group: "STUDY TOOLS" },
   { title: "Exam Mode", icon: "award", group: "STUDY TOOLS" },
   { title: "Syllabus Tracker", icon: "list", group: "INSIGHTS" },
   { title: "Performance Analytics", icon: "chart", group: "INSIGHTS" },
@@ -66,7 +94,7 @@ const nav: { title: View; icon: string; group: string }[] = [
 
 const pageDescriptions: Record<View, string> = {
   Dashboard: "Your private Student OS dashboard for planning study, finding focus, and learning with AI.",
-  "AI Study Companion": "Get thoughtful AI study support grounded in the page, notes, or question you share.",
+  "Notes Editor": "Write and organize private Markdown study notes saved locally on this device.",
   "AI Personal Tutor": "Work through difficult ideas step by step with your private AI study companion.",
   "Study Planner": "Organize classes and study sessions into a clear weekly timetable.",
   "To-do List": "Track study tasks, priorities, and clear deadline reminders in your private workspace.",
@@ -75,8 +103,10 @@ const pageDescriptions: Record<View, string> = {
   "AI Summarizer": "Turn a chapter or study document into focused revision notes with AI.",
   "Ask My Notes": "Ask questions about your notes and study documents in a private workspace.",
   "Smart Flashcards": "Create and review flashcards with a simple spaced-review schedule.",
+  "Vocabulary Builder": "Save academic terms with meanings, pronunciation, examples, and quick quizzes.",
+  "Mistake Notebook": "Log tricky problems, causes, and corrections to revise before exams.",
   "Exam Mode": "Practice with questions based on the study material you provide.",
-  "Syllabus Tracker": "Keep study tasks and saved materials organized as you work through your syllabus.",
+  "Syllabus Tracker": "Track chapters across every subject privately on this device.",
   "Performance Analytics": "Review the focus sessions and task progress you have logged on this device.",
   "Scholarship Finder": "Review scholarship matches using information processed locally in your browser.",
   "AI Doubt Solver": "Get a step-by-step explanation for the part of a study problem where you are stuck.",
@@ -84,6 +114,7 @@ const pageDescriptions: Record<View, string> = {
   "Student Community": "Explore the Student OS workspace and its study tools.",
   "Document Library": "Browse and manage notes and study materials saved on this device.",
   Notifications: "Review Student OS status messages and keep your workspace up to date.",
+  "Privacy Policy": "Read how Student OS handles local-first storage, AI processing, Google Drive backup, and Android permissions.",
   "Profile and Settings": "Manage your private device workspace, backups, and Student OS themes.",
 };
 
@@ -126,7 +157,7 @@ const DEFAULT_FOCUS_MINUTES = 25;
 const DEFAULT_BREAK_MINUTES = 5;
 const featureFor: Partial<Record<View, string>> = {
   "AI Personal Tutor": "tutor", "AI Question Generator": "questions", "AI Summarizer": "summarize",
-  "Ask My Notes": "notes", "AI Doubt Solver": "doubt", "AI Study Companion": "tutor",
+  "Ask My Notes": "notes", "AI Doubt Solver": "doubt",
   "Scholarship Finder": undefined,
 };
 
@@ -160,18 +191,22 @@ export default function Home() {
   const [query, setQuery] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
-  const [theme, setTheme] = useState("purple");
+  const [navDropdown, setNavDropdown] = useState<"ai" | "more" | null>(null);
+  const [cmdOpen, setCmdOpen] = useState(false);
+  const [quickTaskTitle, setQuickTaskTitle] = useState("");
+  const [account, setAccount] = useState<LocalAccount | null>(null);
+  const [accountModalOpen, setAccountModalOpen] = useState(false);
+  const [theme, setTheme] = useState("edukids");
   const activeThemeRef = useRef(theme);
-  const [selectedThemeId, setSelectedThemeId] = useState("purple");
+  const [selectedThemeId, setSelectedThemeId] = useState("edukids");
   const [themeTransition, setThemeTransition] = useState<ThemeTransitionRequest | null>(null);
   const themeTransitionRef = useRef<ThemeTransitionRequest | null>(null);
   const transitionTokenRef = useRef(0);
-  const [themeCategory, setThemeCategory] = useState<ThemeCategory>("dark");
+  const [themeCategory, setThemeCategory] = useState<ThemeCategory>("light");
   const [localStateLoaded, setLocalStateLoaded] = useState(false);
   const [localStateError, setLocalStateError] = useState("");
   const [localStateAttempt, setLocalStateAttempt] = useState(0);
   const [clockNow, setClockNow] = useState(0);
-  const [installPrompt, setInstallPrompt] = useState<Event | null>(null);
   const [aiPrompt, setAiPrompt] = useState("");
   const [aiFeature, setAiFeature] = useState("tutor");
   const [aiFile, setAiFile] = useState<File | null>(null);
@@ -186,8 +221,10 @@ export default function Home() {
   const [taskSubject, setTaskSubject] = useState("");
   const [taskDate, setTaskDate] = useState("");
   const [taskPriority, setTaskPriority] = useState("Medium");
+  const [taskFilter, setTaskFilter] = useState<"all" | "open" | "done">("all");
   const [taskError, setTaskError] = useState("");
   const [focusMinutes, setFocusMinutes] = useState(DEFAULT_FOCUS_MINUTES);
+  const [dailyGoalMinutes, setDailyGoalMinutes] = useState(120);
   const [breakMinutes, setBreakMinutes] = useState(DEFAULT_BREAK_MINUTES);
   const [seconds, setSeconds] = useState(DEFAULT_FOCUS_MINUTES * 60);
   const [timerRunning, setTimerRunning] = useState(false);
@@ -195,8 +232,13 @@ export default function Home() {
   const [isBreak, setIsBreak] = useState(false);
   const [focusTotal, setFocusTotal] = useState(0);
   const [focusHistory, setFocusHistory] = useState<Record<string, number>>({});
+  const [completedTaskHistory, setCompletedTaskHistory] = useState<Record<string, number>>({});
+  const [flashcardReviewHistory, setFlashcardReviewHistory] = useState<Record<string, number>>({});
   const [focusSetupPrompt, setFocusSetupPrompt] = useState<"dnd" | "blocking" | null>(null);
   const [flashcards, setFlashcards] = useState<Flashcard[]>([]);
+  const [flashcardDecks, setFlashcardDecks] = useState<FlashcardImportDeck[]>([]);
+  const [flashcardImportOpen, setFlashcardImportOpen] = useState(false);
+  const [flashcardDeckFilter, setFlashcardDeckFilter] = useState("all");
   const [flashQ, setFlashQ] = useState("");
   const [flashA, setFlashA] = useState("");
   const [cardIndex, setCardIndex] = useState(0);
@@ -217,11 +259,30 @@ export default function Home() {
         setThemeCategory(savedTheme.category);
       }
       setSidebarCollapsed(localStorage.getItem("student-os-sidebar-collapsed") === "true");
+      setAccount(loadActiveAccount());
+      const savedGoal = Number(localStorage.getItem("student-os-daily-goal"));
+      if (Number.isFinite(savedGoal) && savedGoal >= 15 && savedGoal <= 720) setDailyGoalMinutes(savedGoal);
     }, 0);
-    const installHandler = (event: Event) => { event.preventDefault(); setInstallPrompt(event); };
-    window.addEventListener("beforeinstallprompt", installHandler);
-    if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => undefined);
-    return () => { window.clearTimeout(themeTimer); window.removeEventListener("beforeinstallprompt", installHandler); };
+    if ("serviceWorker" in navigator) {
+      if (process.env.NODE_ENV === "production") {
+        navigator.serviceWorker.register("/sw.js").catch(() => undefined);
+      } else {
+        navigator.serviceWorker.getRegistrations().then((regs) => {
+          regs.forEach((reg) => void reg.unregister());
+        }).catch(() => undefined);
+      }
+    }
+    const onGlobalKey = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        setCmdOpen((open) => !open);
+      } else if (event.key === "Escape") {
+        setCmdOpen(false);
+        setNavDropdown(null);
+      }
+    };
+    window.addEventListener("keydown", onGlobalKey);
+    return () => { window.clearTimeout(themeTimer); window.removeEventListener("keydown", onGlobalKey); };
   }, []);
 
   useEffect(() => {
@@ -257,10 +318,11 @@ export default function Home() {
     const timer = window.setTimeout(() => { void (async () => {
       try {
         await initializeLocalStorage();
-        const [savedTasks, savedItems, savedFlashcards, performance] = await Promise.all([
+        const [savedTasks, savedItems, savedFlashcards, savedFlashcardDecks, performance] = await Promise.all([
           listRecords<Task>("tasks"),
           listRecords<LibraryItem>("aiStudyMaterials"),
           listRecords<Flashcard>("flashcards"),
+          listRecords<FlashcardImportDeck>("flashcardDecks"),
           listRecords<StoredRecord>("performanceRecords"),
         ]);
         const focus = performance.find((record) => record.id === "legacy-focus") as FocusRecord | undefined;
@@ -268,10 +330,15 @@ export default function Home() {
         const savedBreakMinutes = Number(focus?.breakMinutes);
         const savedFocusTotal = Number(focus?.focusTotal) || 0;
         const savedFocusHistory = focus?.focusHistory && typeof focus.focusHistory === "object" ? focus.focusHistory : {};
+        const savedCompletedTaskHistory = focus?.completedTaskHistory && typeof focus.completedTaskHistory === "object" ? focus.completedTaskHistory : {};
+        const savedFlashcardReviewHistory = focus?.flashcardReviewHistory && typeof focus.flashcardReviewHistory === "object" ? focus.flashcardReviewHistory : {};
         setTasks(savedTasks); setItems(savedItems);
         setFlashcards(savedFlashcards);
+        setFlashcardDecks(savedFlashcardDecks);
         setFocusTotal(savedFocusTotal);
         setFocusHistory(savedFocusHistory);
+        setCompletedTaskHistory(savedCompletedTaskHistory);
+        setFlashcardReviewHistory(savedFlashcardReviewHistory);
         if (savedFocusMinutes >= 1 && savedFocusMinutes <= 180) {
           setFocusMinutes(savedFocusMinutes);
           setSeconds(savedFocusMinutes * 60);
@@ -323,12 +390,15 @@ export default function Home() {
       replaceRecords("tasks", tasks),
       replaceRecords("aiStudyMaterials", items),
       replaceRecords("flashcards", flashcards),
+      replaceRecords("flashcardDecks", flashcardDecks),
       putRecord("performanceRecords", {
         id: "legacy-focus",
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
         focusTotal,
         focusHistory,
+        completedTaskHistory,
+        flashcardReviewHistory,
         focusMinutes,
         breakMinutes,
         activeFocusSession: focusSession,
@@ -336,7 +406,7 @@ export default function Home() {
     ]).catch((error: unknown) => {
       setStatus(error instanceof Error ? `Could not save local data: ${error.message}` : "Could not save local data.");
     });
-  }, [localStateLoaded, tasks, items, flashcards, focusTotal, focusHistory, focusMinutes, breakMinutes, focusSession]);
+  }, [localStateLoaded, tasks, items, flashcards, flashcardDecks, focusTotal, focusHistory, completedTaskHistory, flashcardReviewHistory, focusMinutes, breakMinutes, focusSession]);
 
   const recordFocusMinutes = useCallback((minutes: number) => {
     const completedMinutes = Math.max(0, Math.floor(minutes));
@@ -389,7 +459,7 @@ export default function Home() {
     setIsBreak(false);
     setSeconds(focusMinutes * 60);
     setStatus("The Android focus session ended early. Selected apps are unblocked.");
-  }, [focusMinutes, focusSession, recordFocusMinutes]);
+  }, [focusMinutes, focusSession, recordFocusMinutes, setFocusSession, setIsBreak, setSeconds, setStatus, setTimerRunning]);
 
   useEffect(() => {
     if (!localStateLoaded || Capacitor.getPlatform() !== "android") return;
@@ -416,6 +486,11 @@ export default function Home() {
     });
     return () => { active = false; };
   }, [localStateLoaded, focusSession, handleNativeSessionEnded]);
+
+  const makeSessionId = () =>
+    typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+      ? crypto.randomUUID()
+      : `focus-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
 
   async function toggleFocusTimer(options: { skipDndPrompt?: boolean; skipBlockingPrompt?: boolean } = {}) {
     if (!localStateLoaded) {
@@ -446,7 +521,7 @@ export default function Home() {
     const nextSession = focusSession
       ? resumeFocusSession(focusSession, Date.now())
       : createFocusSession(
-          crypto.randomUUID(),
+          makeSessionId(),
           isBreak ? "break" : "focus",
           isBreak ? breakMinutes : focusMinutes,
           duration,
@@ -511,7 +586,20 @@ export default function Home() {
   }
 
   const visibleNav = useMemo(() => nav.filter((item) => item.title.toLowerCase().includes(query.trim().toLowerCase())), [query]);
-  const openAI = (feature: string, label?: View) => { setAiFeature(feature); setAiPrompt(""); setAiFile(null); setAiError(""); setAiAnswer(""); setView(label || (feature === "questions" ? "AI Question Generator" : feature === "summarize" ? "AI Summarizer" : feature === "notes" ? "Ask My Notes" : feature === "doubt" ? "AI Doubt Solver" : "AI Personal Tutor")); };
+  const [sujoOpen, setSujoOpen] = useState(false);
+  const [sujoInitialPrompt, setSujoInitialPrompt] = useState("");
+  const [qCount, setQCount] = useState("8");
+  const [qType, setQType] = useState("Mixed");
+  const [qDifficulty, setQDifficulty] = useState("Medium");
+  const [aiLanguage, setAiLanguage] = useState("English");
+  const [summaryFormat, setSummaryFormat] = useState("Bullet Summary");
+  const [aiVisualMode, setAiVisualMode] = useState<"text" | "diagram" | "mindmap" | "graph" | "summary">("text");
+  const [selectedNoteIds, setSelectedNoteIds] = useState<string[]>([]);
+  const openSujo = (prompt = "") => {
+    setSujoInitialPrompt(prompt);
+    setSujoOpen(true);
+  };
+  const openAI = (feature: string, label?: View, initialPrompt = "") => { setAiFeature(feature); setAiPrompt(initialPrompt); setAiFile(null); setAiError(""); setAiAnswer(""); setView(label || (feature === "questions" ? "AI Question Generator" : feature === "summarize" ? "AI Summarizer" : feature === "notes" ? "Ask My Notes" : feature === "doubt" ? "AI Doubt Solver" : "AI Personal Tutor")); };
   const openThemeStudio = () => {
     setThemeCategory(themes.find((item) => item.id === theme)?.category || "dark");
     setMenuOpen(false);
@@ -559,10 +647,83 @@ export default function Home() {
   async function toggleTask(task: Task) {
     const completed = !task.completed;
     setTasks((current) => current.map((row) => row.id === task.id ? { ...row, completed } : row));
+    if (completed) {
+      const key = new Date().toISOString().slice(0, 10);
+      setCompletedTaskHistory((history) => ({ ...history, [key]: (history[key] || 0) + 1 }));
+    }
   }
 
   async function removeTask(id: string) {
     setTasks((current) => current.filter((task) => task.id !== id));
+  }
+
+  async function importFlashcards(
+    cards: { q: string; a: string }[],
+    deckId: string,
+    newDeck?: FlashcardImportDeck,
+  ) {
+    const now = Date.now();
+    const nextFlashcards = [
+      ...flashcards,
+      ...cards.map((card) => ({
+        ...card,
+        id: crypto.randomUUID(),
+        dueAt: now,
+        interval: 1,
+        deckId,
+      })),
+    ];
+    const nextDecks = newDeck ? [...flashcardDecks, newDeck] : flashcardDecks;
+    await replaceRecordsAtomically({
+      flashcards: nextFlashcards,
+      flashcardDecks: nextDecks,
+    });
+    setFlashcards(nextFlashcards);
+    setFlashcardDecks(nextDecks);
+    setStatus(`${cards.length} flashcards imported and saved on this device.`);
+  }
+
+  async function addFlashcard(event: FormEvent) {
+    event.preventDefault();
+    const q = flashQ.trim();
+    const a = flashA.trim();
+    if (!q || !a) return;
+    const nextFlashcards = [
+      ...flashcards,
+      {
+        id: crypto.randomUUID(),
+        q,
+        a,
+        dueAt: Date.now(),
+        interval: 1,
+        ...(flashcardDeckFilter === "all" ? {} : { deckId: flashcardDeckFilter }),
+      },
+    ];
+    try {
+      await replaceRecords("flashcards", nextFlashcards);
+      setFlashcards(nextFlashcards);
+      setFlashQ("");
+      setFlashA("");
+      setStatus("Card added and saved on this device.");
+    } catch (error) {
+      setStatus(error instanceof Error ? `Could not save this flashcard: ${error.message}` : "Could not save this flashcard.");
+    }
+  }
+
+  async function clearFlashcards() {
+    if (!window.confirm("Clear your flashcards on this device?")) return;
+    try {
+      await replaceRecords("flashcards", []);
+      setFlashcards([]);
+      setStatus("Flashcards cleared from this device.");
+    } catch (error) {
+      setStatus(error instanceof Error ? `Could not clear flashcards: ${error.message}` : "Could not clear flashcards.");
+    }
+  }
+
+  function recordFlashcardReview() {
+    const key = new Date().toISOString().slice(0, 10);
+    setFlashcardReviewHistory((history) => ({ ...history, [key]: (history[key] || 0) + 1 }));
   }
 
   async function runAI(event: FormEvent) {
@@ -584,7 +745,25 @@ export default function Home() {
         return;
       }
     }
-    const form = new FormData(); form.set("feature", aiFeature); form.set("prompt", aiPrompt); form.set("provider", aiProvider); if (aiFile) form.set("file", aiFile);
+    let finalPrompt = aiPrompt;
+    if (view === "AI Question Generator") {
+      finalPrompt = `[Format: ${qCount} questions, Type: ${qType}, Difficulty: ${qDifficulty}, Language: ${aiLanguage}]\n${aiPrompt}`;
+    } else if (view === "AI Summarizer") {
+      finalPrompt = `[Structure: ${summaryFormat}, Output language: ${aiLanguage}]\n${aiPrompt}`;
+    } else if (view === "Ask My Notes" && selectedNoteIds.length) {
+      const ctx = items.filter((item) => selectedNoteIds.includes(item.id)).map((item) => `--- ${item.title} ---\n${item.content.slice(0, 1800)}`).join("\n\n");
+      finalPrompt = `Answer strictly using these selected notes (say clearly if the answer is not in them):\n${ctx}\n\nQuestion: ${aiPrompt}`;
+    }
+    if (aiVisualMode === "mindmap") {
+      finalPrompt += "\n\nAlso format a structured hierarchical mind map using `# Topic` followed by `## Branch` headings and indented bullet points so it renders visually.";
+    } else if (aiVisualMode === "diagram") {
+      finalPrompt += "\n\nAlso include `## Step` sections and sub-bullets describing each stage of the flow diagram cleanly.";
+    } else if (aiVisualMode === "graph") {
+      finalPrompt += "\n\nInclude a 2-column Markdown table of numeric x and y data points (e.g. `| x | y |`) derived from the equation/concept so it plots cleanly as a graph.";
+    } else if (aiVisualMode === "summary") {
+      finalPrompt += "\n\nFormat as a clean Visual Summary with Core Idea, Key Terms Table, Formulas, and Quick Recall Checklist.";
+    }
+    const form = new FormData(); form.set("feature", aiFeature); form.set("prompt", finalPrompt); form.set("provider", aiProvider); if (aiFile) form.set("file", aiFile);
     try {
       const response = await fetch(apiUrl("/api/ai"), { method: "POST", body: form });
       const result = await readAPIResponse<{ answer: string; provider: string; model: string; monthlyRemaining?: number; monthlyLimit?: number }>(response);
@@ -610,7 +789,8 @@ export default function Home() {
     if (!window.confirm("Permanently remove this device’s tasks, notes, flashcards and focus history? This cannot be undone.")) return;
     try {
       await clearAllLocalData();
-      setTasks([]); setItems([]); setFlashcards([]); setFocusTotal(0); setFocusHistory({});
+      setTasks([]); setItems([]); setFlashcards([]); setFlashcardDecks([]); setFocusTotal(0); setFocusHistory({});
+      setCompletedTaskHistory({}); setFlashcardReviewHistory({});
       setStatus("Study data removed from this browser.");
     } catch (error) {
       setStatus(error instanceof Error ? error.message : "Could not clear local data.");
@@ -627,7 +807,11 @@ export default function Home() {
     utterance.lang = /[\u0980-\u09FF]/.test(aiAnswer) ? "bn-BD" : "en-US";
     utterance.rate = 0.95;
     utterance.onend = () => setTtsActive(false);
-    utterance.onerror = () => setTtsActive(false);
+    utterance.onerror = () => {
+      setTtsActive(false);
+      setTtsPaused(false);
+      setStatus("Could not play the spoken answer. Check your device’s text-to-speech settings.");
+    };
     setTtsActive(true);
     setTtsPaused(false);
     window.speechSynthesis.speak(utterance);
@@ -653,16 +837,27 @@ export default function Home() {
     }
   }
 
-  const dueCards = flashcards.filter((card) => clockNow > 0 && card.dueAt <= clockNow);
-  const activeCard = dueCards.length ? dueCards[cardIndex % dueCards.length] : null;
+  const deckCards = flashcardDeckFilter === "all"
+    ? flashcards
+    : flashcards.filter((card) => (card.deckId || "my-cards") === flashcardDeckFilter);
+  const deckDueCards = deckCards.filter((card) => clockNow > 0 && card.dueAt <= clockNow);
+  const activeCard = deckDueCards.length ? deckDueCards[cardIndex % deckDueCards.length] : null;
   const upcomingTasks = tasks.filter((task) => !task.completed).slice(0, 4);
   const completeCount = tasks.filter((task) => task.completed).length;
   const progress = tasks.length ? Math.round(completeCount / tasks.length * 100) : 0;
   const weekActivity = Array.from({ length: 7 }, (_, index) => { const date = new Date(); date.setDate(date.getDate() - (6 - index)); const key = date.toISOString().slice(0, 10); return { key, label: new Intl.DateTimeFormat("en", { weekday: "narrow" }).format(date), minutes: focusHistory[key] || 0 }; });
   const chartMax = Math.max(60, ...weekActivity.map((day) => day.minutes));
+  const chartTicks = chartMax <= 60
+    ? ["60m", "45m", "30m", "15m", "0"]
+    : [1, 0.75, 0.5, 0.25, 0].map((fraction) => {
+        const value = Math.round((chartMax / 60) * fraction * 2) / 2;
+        return value === 0 ? "0" : `${value}h`;
+      });
   const activeTheme = themes.find((item) => item.id === theme) || themes[0];
   const isArmyTheme = theme.startsWith("army");
   const hasBtsStickers = hasBtsThemeStickers(theme);
+  const platform = Capacitor.getPlatform() === "android" ? "android" : "web";
+  const filteredTasks = tasks.filter((task) => taskFilter === "all" ? true : taskFilter === "open" ? !task.completed : task.completed);
 
   useEffect(() => {
     const title = view === "Dashboard" ? "Student OS — One platform. Every student’s academic life." : `${view} | Student OS`;
@@ -684,7 +879,7 @@ export default function Home() {
   const feature = featureFor[view] || (view === "Exam Mode" ? "questions" : view === "Revision Centre" ? "questions" : "tutor");
   const aiTitle: Record<string, string> = { tutor: "Your personal tutor", explain: "Explain this material", summarize: "A clearer set of notes", questions: "Practice that sticks", notes: "Answers from your notes", doubt: "Let’s solve this together" };
   const aiDesc: Record<string, string> = { tutor: "Ask anything. We’ll take it one step at a time.", explain: "Upload a page, diagram or worksheet to unpack it together.", summarize: "Turn a dense chapter into focused revision notes.", questions: "Build a practice set from your class material.", notes: "Ask a question and get a grounded answer from the document you share.", doubt: "Show us where you got stuck. We’ll work through it together." };
-  const isAiView = ["AI Study Companion", "AI Personal Tutor", "AI Question Generator", "AI Summarizer", "Ask My Notes", "AI Doubt Solver", "Exam Mode", "Revision Centre"].includes(view);
+  const isAiView = ["AI Personal Tutor", "AI Question Generator", "AI Summarizer", "Ask My Notes", "AI Doubt Solver", "Exam Mode", "Revision Centre"].includes(view);
   if (!localStateLoaded) {
     return <main className="app-shell purple">
       <section className="page-content tool-page">
@@ -702,116 +897,374 @@ export default function Home() {
     </main>;
   }
 
-  return <div className={`app-shell ${theme}${activeTheme.category === "neutral" ? " light" : ""}`}>
+  const isLightLikeTheme = activeTheme.category === "light" || activeTheme.category === "neutral";
+  return <MotionConfig reducedMotion="user"><div className={`app-shell ${theme}${isLightLikeTheme ? " light" : ""}`} data-platform={platform}>
+    <AmbientMotionBg />
     <aside className={`sidebar ${menuOpen ? "sidebar-open" : ""}${sidebarCollapsed ? " sidebar-collapsed" : ""}`}>
       <div className="side-brand"><span className="brand-mark"><Icon name="spark" size={19}/></span><span>student<span>OS</span></span><button className="mobile-close icon-btn" onClick={() => setMenuOpen(false)} aria-label="Close menu"><Icon name="close"/></button></div>
       <div className="workspace-label">YOUR WORKSPACE <span className="workspace-dot"/></div>
       <label className="nav-search"><Icon name="search" size={16}/><input placeholder="Find a tool…" value={query} onChange={(e) => setQuery(e.target.value)}/><kbd>⌘ K</kbd></label>
-      <nav className="main-nav">{[...new Set(visibleNav.map((item) => item.group))].map((group) => <div className="nav-group" key={group}><div className="nav-caption">{group}</div>{visibleNav.filter((item) => item.group === group).map((item) => <button key={item.title} className={`nav-link ${view === item.title ? "active" : ""}`} data-tooltip={item.title} aria-label={item.title} onClick={() => { setView(item.title); const nextFeature=featureFor[item.title]; if(nextFeature)setAiFeature(nextFeature); if(item.title==="Exam Mode"||item.title==="Revision Centre")setAiFeature("questions"); setMenuOpen(false); setStatus(""); }}>{view === item.title && <i/>}<Icon name={item.icon}/><span>{item.title}</span>{["AI Question Generator", "Focus Mode"].includes(item.title) && <span className="nav-shortcut">↵</span>}</button>)}</div>)}</nav>
+      <nav className="main-nav" aria-label="Student OS navigation">{[...new Set(visibleNav.map((item) => item.group))].map((group) => <div className="nav-group" key={group}><div className="nav-caption">{group}</div>{visibleNav.filter((item) => item.group === group).map((item) => <button key={item.title} className={`nav-link ${view === item.title ? "active" : ""}`} data-tooltip={item.title} aria-label={item.title} aria-current={view === item.title ? "page" : undefined} onClick={() => { setView(item.title); const nextFeature=featureFor[item.title]; if(nextFeature)setAiFeature(nextFeature); if(item.title==="Exam Mode"||item.title==="Revision Centre")setAiFeature("questions"); setMenuOpen(false); setStatus(""); }}>{view === item.title && <i/>}<Icon name={item.icon}/><span>{item.title}</span>{["AI Question Generator", "Focus Mode"].includes(item.title) && <span className="nav-shortcut">↵</span>}</button>)}</div>)}</nav>
       <div className="sidebar-bottom">
         <button className="profile-chip" onClick={() => setView("Profile and Settings")}><span className="avatar">S</span><span className="profile-text"><b>This device</b><small>Private workspace</small></span><Icon name="settings" size={16}/></button></div>
     </aside>
     <main className="main-area">
-      <header className="topbar"><button className="mobile-menu icon-btn" onClick={() => setMenuOpen(true)} aria-label="Open menu"><Icon name="menu"/></button><button className="sidebar-collapse icon-btn" onClick={() => setSidebarCollapsed((current) => { const next = !current; localStorage.setItem("student-os-sidebar-collapsed", String(next)); return next; })} aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"} aria-expanded={!sidebarCollapsed} title={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}><Icon name="menu"/></button><div className="breadcrumbs"><span>Workspace</span><span className="crumb-slash">/</span><b>{view}</b></div><div className="top-actions"><button className="install-button" onClick={async () => { if (installPrompt) { const prompt = installPrompt as Event & { prompt?: () => Promise<void> }; await prompt.prompt?.(); setInstallPrompt(null); } else setStatus("To install, open your browser menu and choose ‘Install app’ or ‘Add to Home Screen’."); }}><Icon name="upload" size={15}/> Install app</button><button className="icon-btn theme-btn" onClick={openThemeStudio} aria-label="Open Theme Studio"><Icon name="palette"/></button><button className="icon-btn notification-btn" onClick={() => setView("Notifications")} aria-label="Notifications"><Icon name="bell"/></button><button className="top-avatar" onClick={() => setView("Profile and Settings")} aria-label="Profile">S</button></div></header>
+      <header className="studio-topbar">
+        <div className="topbar-left">
+          <button className="mobile-menu icon-btn" onClick={() => setMenuOpen(true)} aria-label="Open menu"><Icon name="menu"/></button>
+          <button type="button" className="studio-brand" onClick={() => { setView("Dashboard"); setNavDropdown(null); }}>
+            <span className="brand-mark"><Icon name="spark" size={16}/></span>
+            <span>student<b>OS</b></span>
+          </button>
+        </div>
+
+        <nav className="studio-nav" aria-label="Primary navigation">
+          <button type="button" className={`studio-nav-btn${view === "Dashboard" ? " active" : ""}`} onClick={() => { setView("Dashboard"); setNavDropdown(null); }}>Home</button>
+          <button type="button" className={`studio-nav-btn${view === "Study Planner" ? " active" : ""}`} onClick={() => { setView("Study Planner"); setNavDropdown(null); }}>Timetable</button>
+          <button type="button" className={`studio-nav-btn${view === "To-do List" ? " active" : ""}`} onClick={() => { setView("To-do List"); setNavDropdown(null); }}>Tasks</button>
+          <button type="button" className={`studio-nav-btn${view === "Focus Mode" ? " active" : ""}`} onClick={() => { setView("Focus Mode"); setNavDropdown(null); }}>Focus</button>
+          <button type="button" className={`studio-nav-btn${view === "Notes Editor" ? " active" : ""}`} onClick={() => { setView("Notes Editor"); setNavDropdown(null); }}>Notes</button>
+          <div className="studio-nav-group">
+            <button type="button" className={`studio-nav-btn${isAiView ? " active" : ""}`} aria-expanded={navDropdown === "ai"} onClick={() => setNavDropdown((curr) => curr === "ai" ? null : "ai")}>AI Tools ▾</button>
+            {navDropdown === "ai" && (
+              <div className="studio-popover" role="menu">
+                <div className="studio-popover-caption">AI Study Tools</div>
+                {(["AI Personal Tutor", "AI Question Generator", "AI Summarizer", "Ask My Notes", "AI Doubt Solver", "Exam Mode", "Revision Centre"] as View[]).map((target) => (
+                  <button key={target} type="button" className={view === target ? "active" : ""} onClick={() => { setView(target); const nf = featureFor[target]; if (nf) setAiFeature(nf); if (target === "Exam Mode" || target === "Revision Centre") setAiFeature("questions"); setNavDropdown(null); }}>
+                    <Icon name={nav.find((n) => n.title === target)?.icon || "spark"} size={15}/>
+                    {target}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+          <div className="studio-nav-group">
+            <button type="button" className={`studio-nav-btn${["Smart Flashcards", "Vocabulary Builder", "Mistake Notebook", "Syllabus Tracker", "Performance Analytics", "Scholarship Finder", "Document Library", "Student Community"].includes(view) ? " active" : ""}`} aria-expanded={navDropdown === "more"} onClick={() => setNavDropdown((curr) => curr === "more" ? null : "more")}>More ▾</button>
+            {navDropdown === "more" && (
+              <div className="studio-popover" role="menu">
+                <div className="studio-popover-caption">Study &amp; Library</div>
+                {(["Smart Flashcards", "Vocabulary Builder", "Mistake Notebook", "Syllabus Tracker", "Performance Analytics", "Scholarship Finder", "Document Library", "Student Community"] as View[]).map((target) => (
+                  <button key={target} type="button" className={view === target ? "active" : ""} onClick={() => { setView(target); setNavDropdown(null); }}>
+                    <Icon name={nav.find((n) => n.title === target)?.icon || "folder"} size={15}/>
+                    {target}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        </nav>
+
+        <div className="studio-actions">
+          <button type="button" className="studio-search-trigger" onClick={() => setCmdOpen(true)} aria-label="Search tools">
+            <Icon name="search" size={14}/> Find <kbd>⌘K</kbd>
+          </button>
+          <button className="icon-btn theme-btn" onClick={openThemeStudio} aria-label="Open Theme Studio" title="Theme Studio"><Icon name="palette"/></button>
+          <button className="icon-btn notification-btn" onClick={() => setView("Notifications")} aria-label="Notifications" title="Notifications"><Icon name="bell"/></button>
+          <button type="button" className="studio-login-btn" onClick={() => setAccountModalOpen(true)}>
+            {account ? account.name.split(" ")[0] : "Sign in"}
+          </button>
+          <button className="top-avatar" onClick={() => setAccountModalOpen(true)} aria-label="Account" title={account ? account.name : "Sign in"}>{account ? account.name.slice(0, 1).toUpperCase() : "S"}</button>
+        </div>
+      </header>
+      {cmdOpen && (
+        <div className="studio-cmd-backdrop" role="presentation" onMouseDown={(e) => { if (e.target === e.currentTarget) setCmdOpen(false); }}>
+          <div className="studio-cmd-dialog" role="dialog" aria-modal="true" aria-label="Find a Student OS tool">
+            <div className="studio-cmd-input-row">
+              <Icon name="search" size={16}/>
+              <input placeholder="Jump to any tool or module…" value={query} onChange={(e) => setQuery(e.target.value)} autoFocus />
+              <button type="button" className="icon-btn" onClick={() => setCmdOpen(false)} aria-label="Close search">×</button>
+            </div>
+            <div className="studio-cmd-results">
+              {visibleNav.map((item) => (
+                <button key={item.title} type="button" onClick={() => { setView(item.title); const nf = featureFor[item.title]; if (nf) setAiFeature(nf); setCmdOpen(false); setQuery(""); }}>
+                  <Icon name={item.icon} size={16}/>
+                  <span>{item.title}</span>
+                  <small>{item.group}</small>
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+      <nav className="studio-toolstrip" aria-label="All tools">
+        {nav.map((item) => (
+          <button
+            key={item.title}
+            type="button"
+            className={`studio-tool-pill${view === item.title ? " active" : ""}`}
+            aria-current={view === item.title ? "page" : undefined}
+            onClick={() => {
+              setView(item.title);
+              const nf = featureFor[item.title];
+              if (nf) setAiFeature(nf);
+              if (item.title === "Exam Mode" || item.title === "Revision Centre") setAiFeature("questions");
+              setNavDropdown(null);
+            }}
+          >
+            <Icon name={item.icon} size={14}/>
+            <span>{item.title.replace("AI ", "").replace(" and Settings", "").replace("Performance ", "")}</span>
+          </button>
+        ))}
+      </nav>
       <div className="page-scroll">
         {status && <div className="status-toast"><Icon name="check" size={15}/>{status}<button onClick={() => setStatus("")} aria-label="Dismiss"><Icon name="close" size={14}/></button></div>}
-        {view === "Dashboard" && <div className="page-content dashboard-page">
-          <div className="page-heading dashboard-heading"><div><div className="eyebrow"><span className="live-dot"/>{dayLabel().toUpperCase()}</div><h1>{isArmyTheme ? "Welcome, ARMY" : "Good morning"} <span className="wave">{isArmyTheme ? "♡" : "✳"}</span></h1><p>A little progress today adds up to a lot over time.</p></div><button className="primary-btn" onClick={() => setView("Study Planner")}><Icon name="plus" size={16}/> Plan your day</button></div>
-          <section className={`welcome-panel${hasBtsStickers ? " has-bts-stickers" : ""}${theme === "demon-slayer-tanjiro" ? " has-demon-slayer-stickers" : ""}`}>
-            <div className="welcome-copy">
-              <span className="welcome-tag"><Icon name="spark" size={14}/>{isArmyTheme ? "A LITTLE PURPLE MAGIC · 7 ALWAYS" : "YOUR AI STUDY COMPANION"}</span>
-              <h2>{isArmyTheme ? <>Seven hearts, one purple sky.</> : <>What are you working<br/>through today?</>}</h2>
-              <p>{isArmyTheme ? "Make today a little brighter, one study step at a time." : "Drop in a page, ask a question, or start with a plan."}</p>
-              <button className="welcome-action" onClick={() => openAI("tutor", "AI Personal Tutor")}>Ask your tutor <Icon name="arrow" size={16}/></button>
-            </div>
-            <div className="welcome-orbit orbit-one"/>
-            <div className="welcome-orbit orbit-two"/>
-            <div className="welcome-sparkle">✳</div>
-            <BtsThemeStickers themeId={theme}/>
-            <DemonSlayerThemeStickers themeId={theme} placement="logo"/>
-            <div className="welcome-cube"><Icon name="book" size={30}/><span>{isArmyTheme ? "♡ · 7 · ♡" : "LET’S LEARN"}</span></div>
-            {isArmyTheme && <div className="army-welcome-mark" aria-hidden="true"><span>♡</span><span className="army-member-dots">{Array.from({ length: 7 }, (_, index) => <i key={index}/>)}</span><span>✦ 7 ✦ ♡</span></div>}
-          </section>
-          <div className="stats-grid"><article className="stat-card"><div className="stat-label">TASKS COMPLETED <span className="stat-icon violet"><Icon name="check" size={17}/></span></div><div className="stat-number">{completeCount}<small>/{tasks.length}</small></div><div className="stat-foot"><div className="mini-track"><i style={{ width: `${progress}%` }}/></div><span>{tasks.length ? `${progress}% done` : "Add your first task"}</span></div></article><article className="stat-card"><div className="stat-label">FOCUS THIS WEEK <span className="stat-icon blue"><Icon name="timer" size={17}/></span></div><div className="stat-number">{Math.floor(focusTotal / 60)}<small>h</small> {focusTotal % 60}<small>m</small></div><div className="stat-foot"><span>Tracked on this device</span></div></article><article className="stat-card"><div className="stat-label">SAVED MATERIALS <span className="stat-icon teal"><Icon name="folder" size={17}/></span></div><div className="stat-number">{items.length}<small> items</small></div><div className="stat-foot"><button className="text-button" onClick={() => setView("Document Library")}>Open library <Icon name="arrow" size={13}/></button></div></article></div>
-          <div className="dashboard-grid">
-            <section className="surface schedule-card">
-              <div className="section-head">
-                <div>
-                  <div className="section-kicker">YOUR PLAN</div>
-                  <h3>On your list <span className="count-pill">{tasks.filter((task) => !task.completed).length}</span></h3>
-                </div>
-                <button className="subtle-button" onClick={() => setView("To-do List")}>View all <Icon name="arrow" size={14}/></button>
+        <div className="sos-view-stage" key={view}>
+        {view === "Dashboard" && <GsapReveal className="page-content dashboard-page">
+          <div className="dash-v2-header gsap-item">
+            <div className="dash-v2-greeting">
+              <div>
+                <div className="dash-v2-date">{dayLabel()}</div>
+                <h1>{isArmyTheme ? "Welcome, ARMY" : "Good morning"}</h1>
+                <p>Your private academic workspace — focused, offline-ready, and clutter-free.</p>
               </div>
-              {upcomingTasks.length ? (
-                <div className="task-preview-list">
-                  {upcomingTasks.map((task) => (
-                    <button key={task.id} className="task-preview" onClick={() => setView("To-do List")}>
-                      <span className="unchecked-circle"/>
-                      <span className="task-preview-copy">
-                        <b>{task.title}</b>
-                        <TaskDeadline dueDate={task.dueDate} subject={task.subject} important={task.priority === "High"}/>
+              {hasBtsStickers && (
+                <div className="bts-header-badge" aria-hidden="true">
+                  <BtsThemeStickers themeId={theme}/>
+                </div>
+              )}
+            </div>
+            <div className="heading-actions">
+              <button type="button" className="subtle-button" onClick={() => setView("Focus Mode")}><Icon name="timer" size={15}/> Start focus</button>
+              <button type="button" className="primary-btn" onClick={() => setView("Study Planner")}><Icon name="plus" size={16}/> Plan day</button>
+            </div>
+          </div>
+
+          <div className="dash-v2-grid">
+            <div className="dash-v2-main">
+              <MagicSpotlight className="dashboard-hero-wrap gsap-item">
+                <DashboardHeroAnalytics
+                  history={{
+                    focusMinutes: focusHistory,
+                    completedTasks: completedTaskHistory,
+                    flashcardsReviewed: flashcardReviewHistory,
+                  }}
+                  completedCount={completeCount}
+                  taskCount={tasks.length}
+                  focusTotal={focusTotal}
+                  dueCardsCount={deckDueCards.length}
+                  totalCardsCount={flashcards.length}
+                  dailyGoalMinutes={dailyGoalMinutes}
+                  isArmyTheme={isArmyTheme}
+                  onStartFocus={() => setView("Focus Mode")}
+                  onOpenAnalytics={() => setView("Performance Analytics")}
+                />
+              </MagicSpotlight>
+
+              <div className="dash-v2-kpis gsap-item">
+                <button type="button" className="dash-v2-kpi" onClick={() => setView("To-do List")}>
+                  <span>Tasks</span>
+                  <strong>{completeCount}/{tasks.length}</strong>
+                  <small>{tasks.length ? `${progress}% complete` : "Add first task"}</small>
+                </button>
+                <button type="button" className="dash-v2-kpi" onClick={() => setView("Focus Mode")}>
+                  <span>Focus</span>
+                  <strong>{Math.floor(focusTotal / 60)}h {focusTotal % 60}m</strong>
+                  <small>Goal {dailyGoalMinutes}m / day</small>
+                </button>
+                <button type="button" className="dash-v2-kpi" onClick={() => setView("Smart Flashcards")}>
+                  <span>Cards due</span>
+                  <strong>{deckDueCards.length}</strong>
+                  <small>{flashcards.length} total saved</small>
+                </button>
+                <button type="button" className="dash-v2-kpi" onClick={() => setView("Document Library")}>
+                  <span>Library</span>
+                  <strong>{items.length}</strong>
+                  <small>Saved items</small>
+                </button>
+              </div>
+
+              <div className="dash-v2-launcher gsap-item">
+                <button type="button" className="dash-v2-tool" onClick={() => openAI("tutor", "AI Personal Tutor")}>
+                  <span className="dvt-icon"><Icon name="spark" size={18}/></span>
+                  <span className="dvt-copy"><b>Personal Tutor</b><small>Step-by-step concept help</small></span>
+                  <span className="dvt-arrow" aria-hidden="true">→</span>
+                </button>
+                <button type="button" className="dash-v2-tool" onClick={() => openAI("summarize", "AI Summarizer")}>
+                  <span className="dvt-icon"><Icon name="file" size={18}/></span>
+                  <span className="dvt-copy"><b>Summarizer</b><small>Condense chapters fast</small></span>
+                  <span className="dvt-arrow" aria-hidden="true">→</span>
+                </button>
+                <button type="button" className="dash-v2-tool" onClick={() => openAI("questions", "AI Question Generator")}>
+                  <span className="dvt-icon"><Icon name="brain" size={18}/></span>
+                  <span className="dvt-copy"><b>Quiz Generator</b><small>Practice MCQs &amp; short Qs</small></span>
+                  <span className="dvt-arrow" aria-hidden="true">→</span>
+                </button>
+                <button type="button" className="dash-v2-tool" onClick={() => openAI("notes", "Ask My Notes")}>
+                  <span className="dvt-icon"><Icon name="search" size={18}/></span>
+                  <span className="dvt-copy"><b>Ask My Notes</b><small>Source-grounded answers</small></span>
+                  <span className="dvt-arrow" aria-hidden="true">→</span>
+                </button>
+              </div>
+            </div>
+
+            <aside className="dash-v2-rail">
+              <section className="dash-v2-panel">
+                <div className="dash-v2-panel-head">
+                  <h3>Today&apos;s Tasks</h3>
+                  <button type="button" className="text-button" onClick={() => setView("To-do List")}>View all →</button>
+                </div>
+                <form
+                  className="dash-v2-quickadd"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    const title = quickTaskTitle.trim();
+                    if (!title) return;
+                    setTasks((current) => [...current, { id: crypto.randomUUID(), title, subject: "General", dueDate: null, priority: "Medium", completed: false }]);
+                    setQuickTaskTitle("");
+                  }}
+                >
+                  <input
+                    value={quickTaskTitle}
+                    onChange={(e) => setQuickTaskTitle(e.target.value)}
+                    placeholder="Add a quick task…"
+                    aria-label="Quick add task"
+                  />
+                  <button type="submit">Add</button>
+                </form>
+                {upcomingTasks.length ? (
+                  <div>
+                    {upcomingTasks.map((task) => (
+                      <button key={task.id} type="button" className="dash-v2-task-row" onClick={() => void toggleTask(task)}>
+                        <span className="unchecked-circle"/>
+                        <span>
+                          <b>{task.title}</b>
+                          <TaskDeadline dueDate={task.dueDate} subject={task.subject} important={task.priority === "High"}/>
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="dash-v2-empty">Nothing open — add your first task above.</div>
+                )}
+              </section>
+
+              <section className="dash-v2-panel">
+                <div className="dash-v2-panel-head">
+                  <h3>Weekly Rhythm</h3>
+                  <span className="range-label">7 days</span>
+                </div>
+                <div className="chart-area">
+                  <div className="chart-y">{chartTicks.map((tick) => <span key={tick}>{tick}</span>)}</div>
+                  <div className="chart-bars">
+                    <div className="grid-line one"/><div className="grid-line two"/><div className="grid-line three"/>
+                    {weekActivity.map((day) => <div className="bar-day" key={day.key} title={`${day.minutes} focus minutes`}><div className="bar-pair"><i style={{ height: `${day.minutes ? Math.max(4, day.minutes / chartMax * 100) : 0}%` }}/></div><span>{day.label}</span></div>)}
+                  </div>
+                </div>
+              </section>
+
+              <section className="dash-v2-panel dash-theme-panel">
+                <div className="dash-v2-panel-head">
+                  <div>
+                    <div className="section-kicker">APPEARANCE</div>
+                    <h3>{activeTheme.name}</h3>
+                  </div>
+                  <button type="button" className="text-button" onClick={openThemeStudio}>All {themes.length} →</button>
+                </div>
+                <div className="dash-theme-grid" role="group" aria-label="Featured workspace themes">
+                  {[
+                    { id: "edukids", label: "Warm Studio", bg: "#faf6ee", card: "#2e1e16", accent: "#ea580c", text: "#fffdf9" },
+                    { id: "sage-glass", label: "Sage Glass", bg: "#eef6f3", card: "#ffffff", accent: "#127a68", text: "#142620" },
+                    { id: "purple", label: "Purple Dark", bg: "#0c0e15", card: "#191c29", accent: "#a78bfa", text: "#f1f1f7" },
+                    { id: "midnight", label: "Midnight", bg: "#07111f", card: "#101d31", accent: "#70a7ff", text: "#edf4ff" },
+                    { id: "army-dynamite", label: "Dynamite", bg: "#211a31", card: "#342544", accent: "#ffc37b", text: "#fff8f1" },
+                    { id: "demon-slayer-tanjiro", label: "Tanjiro", bg: "#111315", card: "#1a1d20", accent: "#1b8a75", text: "#f8f9fa" },
+                  ].map((preview) => (
+                    <button
+                      key={preview.id}
+                      type="button"
+                      className={`dash-theme-mini${theme === preview.id ? " active" : ""}`}
+                      onClick={() => selectTheme(preview.id)}
+                      aria-pressed={theme === preview.id}
+                    >
+                      <span className="dash-theme-mini-ui" style={{ background: preview.bg }} aria-hidden="true">
+                        <i className="dtm-bar" style={{ background: preview.accent }} />
+                        <span className="dtm-card" style={{ background: preview.card }}>
+                          <b style={{ background: preview.text }} />
+                          <small style={{ background: preview.accent }} />
+                        </span>
                       </span>
-                      <span className={`priority-dot p-${task.priority.toLowerCase()}`} aria-label={`${task.priority} priority`}/>
+                      <span className="dash-theme-mini-name">{preview.label}</span>
                     </button>
                   ))}
                 </div>
-              ) : (
-                <div className="empty-state">
-                  <span className="empty-icon"><Icon name="calendar" size={21}/></span>
-                  <b>Nothing on the list yet</b>
-                  <span>Add a task to give your day a little structure.</span>
-                  <button className="subtle-button" onClick={() => setView("Study Planner")}>Make a plan <Icon name="arrow" size={14}/></button>
-                </div>
-              )}
-            </section>
-            <section className="surface weekly-card">
-              <div className="section-head">
-                <div><div className="section-kicker">A LITTLE AT A TIME</div><h3>Your study rhythm</h3></div>
-                <span className="range-label">This week</span>
-              </div>
-              <div className="chart-area">
-                <div className="chart-y">
-                  <span>{Math.ceil(chartMax/60)}h</span><span>{Math.round(chartMax/60*.75)}h</span><span>{Math.round(chartMax/60*.5)}h</span><span>{Math.round(chartMax/60*.25)}h</span><span>0</span>
-                </div>
-                <div className="chart-bars">
-                  <div className="grid-line one"/><div className="grid-line two"/><div className="grid-line three"/>
-                  {weekActivity.map((day)=><div className="bar-day" key={day.key} title={`${day.minutes} focus minutes`}><div className="bar-pair"><i style={{height:`${day.minutes ? Math.max(3,day.minutes/chartMax*100) : 0}%`}}/></div><span>{day.label}</span></div>)}
-                  {!focusTotal&&<span className="chart-empty-note">Your focus sessions will show up here</span>}
-                </div>
-              </div>
-              <div className="chart-legend"><span><i className="legend-a"/> Focus time</span><small>Based on sessions on this device</small></div>
-            </section>
+              </section>
+            </aside>
           </div>
-          <section className="quick-section"><div className="section-head"><div><div className="section-kicker">READY WHEN YOU ARE</div><h3>Pick up where you need</h3></div><span className="quick-subtitle">Simple tools for your next step</span></div><div className="quick-grid"><button onClick={() => openAI("tutor", "AI Personal Tutor")} className="quick-card"><span className="quick-icon qi-purple"><Icon name="spark"/></span><b>Ask your tutor</b><small>Work through a tricky idea</small><Icon name="arrow" size={15} /></button><button onClick={() => openAI("summarize", "AI Summarizer")} className="quick-card"><span className="quick-icon qi-blue"><Icon name="file"/></span><b>Summarize a PDF</b><small>Get the key ideas, faster</small><Icon name="arrow" size={15} /></button><button onClick={() => openAI("questions", "AI Question Generator")} className="quick-card"><span className="quick-icon qi-amber"><Icon name="brain"/></span><b>Generate questions</b><small>Practice with your material</small><Icon name="arrow" size={15} /></button><button onClick={() => openAI("notes", "Ask My Notes")} className="quick-card"><span className="quick-icon qi-teal"><Icon name="search"/></span><b>Ask your notes</b><small>Find a clear answer in a page</small><Icon name="arrow" size={15} /></button></div></section>
-          {items.length > 0 && <section className="surface recent-card"><div className="section-head"><div><div className="section-kicker">PICK UP AGAIN</div><h3>Recently saved</h3></div><button className="subtle-button" onClick={() => setView("Document Library")}>Open library <Icon name="arrow" size={14}/></button></div><div className="recent-row">{items.slice(0,3).map((item) => <button key={item.id} className="recent-item" onClick={() => { setAiAnswer(item.content); setView("Document Library"); }}><span className="recent-file"><Icon name="file"/></span><span><b>{item.title}</b><small>{item.kind} · Saved notes</small></span><Icon name="arrow" size={15}/></button>)}</div></section>}
-          <section className="dashboard-theme-shortcut" aria-label="Personalize Student OS">
-            <span className="dashboard-theme-icon"><Icon name="palette" size={21}/></span>
-            <span className="dashboard-theme-copy"><b>Make Student OS yours</b><small>Explore themes and personalize your study space.</small></span>
-            <span className="dashboard-theme-swatches" aria-label={`Current theme: ${activeTheme.name}`}>
-              {[activeTheme.colors.background, activeTheme.colors.surface, activeTheme.colors.accent, activeTheme.colors.secondary].map((color, index) => <i key={index} style={{ backgroundColor: color }} />)}
-            </span>
-            <button type="button" className="primary-btn" onClick={openThemeStudio}>Explore Themes <Icon name="arrow" size={15}/></button>
-            <DemonSlayerThemeStickers themeId={theme} placement="muichiro"/>
-          </section>
-          <footer className="page-footer"><span>STUDENT OS <i>·</i> A LITTLE PROGRESS GOES A LONG WAY</span><button onClick={() => setView("Profile and Settings")}>Privacy &amp; settings</button><DemonSlayerThemeStickers themeId={theme} placement="giyu"/></footer>
-        </div>}
+          <footer className="page-footer"><span>STUDENT OS <i>·</i> PRIVATE &amp; LOCAL-FIRST</span><span className="footer-links"><button onClick={() => setView("Privacy Policy")}>Privacy Policy</button><button onClick={() => setView("Profile and Settings")}>Settings &amp; backup</button></span><DemonSlayerThemeStickers themeId={theme} placement="giyu"/></footer>
+        </GsapReveal>}
 
         {isAiView && <div className="page-content tool-page"><div className="page-heading tool-heading"><div><div className="eyebrow"><span className="live-dot"/> AI STUDY SPACE</div><h1>{view}</h1><p>{aiDesc[feature] || "A little support for the next step in your learning."}</p></div></div>
           <div className="ai-layout"><section className="surface ai-panel"><div className="panel-top"><div className="panel-avatar"><Icon name="spark" size={18}/></div><div><b>{aiTitle[aiFeature]}</b><small>Grounded in what you share</small></div><span className="secure-label"><i/> NOT SAVED</span></div>
             {view === "AI Personal Tutor" && <AotThemeStickers themeId={theme} placement="tutor-levi"/>}
             {(view === "Exam Mode" || view === "Revision Centre") && <AotThemeStickers themeId={theme} placement="exam-eren"/>}
-            <form onSubmit={runAI} className="ai-form"><div className="ai-prompt-label">{aiFeature === "questions" ? "WHAT SHOULD WE PRACTICE?" : aiFeature === "summarize" ? "WHAT SHOULD WE SUMMARIZE?" : aiFeature === "notes" ? "ASK A QUESTION ABOUT YOUR NOTES" : aiFeature === "explain" ? "WHAT SHOULD WE EXPLAIN?" : "WHAT’S ON YOUR MIND?"}</div><textarea value={aiPrompt} onChange={(e) => setAiPrompt(e.target.value)} placeholder={aiFeature === "questions" ? "e.g. Make 8 practice questions about photosynthesis, with an answer key…" : aiFeature === "summarize" ? "e.g. Summarize chapter 4 and highlight the formulas I should remember…" : aiFeature === "notes" ? "e.g. What does the author mean by natural selection?" : "e.g. Can you explain how quadratic equations work?"} rows={4}/>
+            <form onSubmit={runAI} className="ai-form">
+              {view === "AI Question Generator" && (
+                <div className="ai-options-bar">
+                  <label>Count<select value={qCount} onChange={(e) => setQCount(e.target.value)}><option value="5">5</option><option value="8">8</option><option value="10">10</option><option value="15">15</option></select></label>
+                  <label>Type<select value={qType} onChange={(e) => setQType(e.target.value)}><option>Mixed</option><option>MCQ</option><option>Short Answer</option><option>Long Answer</option><option>True / False</option><option>Fill in the blanks</option></select></label>
+                  <label>Difficulty<select value={qDifficulty} onChange={(e) => setQDifficulty(e.target.value)}><option>Easy</option><option>Medium</option><option>Hard</option></select></label>
+                  <label>Language<select value={aiLanguage} onChange={(e) => setAiLanguage(e.target.value)}><option>English</option><option>Bengali</option><option>Banglish</option><option>Hindi</option><option>Hinglish</option></select></label>
+                </div>
+              )}
+              {view === "AI Summarizer" && (
+                <div className="ai-options-bar">
+                  <label>Output format<select value={summaryFormat} onChange={(e) => setSummaryFormat(e.target.value)}><option>Bullet Summary</option><option>Detailed Notes</option><option>Key Concepts</option><option>Revision Sheet</option><option>Formula Sheet</option><option>Glossary</option></select></label>
+                  <label>Language<select value={aiLanguage} onChange={(e) => setAiLanguage(e.target.value)}><option>English</option><option>Bengali</option><option>Banglish</option><option>Hindi</option><option>Hinglish</option></select></label>
+                </div>
+              )}
+              {view === "Ask My Notes" && items.length > 0 && (
+                <div className="ai-source-chips">
+                  <small>Ground answer in saved items:</small>
+                  {items.slice(0, 8).map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      className={selectedNoteIds.includes(item.id) ? "active" : ""}
+                      onClick={() => setSelectedNoteIds((curr) => curr.includes(item.id) ? curr.filter((x) => x !== item.id) : [...curr, item.id])}
+                    >
+                      {item.title}
+                    </button>
+                  ))}
+                </div>
+              )}
+              <div className="sujo-visual-modes" style={{ marginBottom: 12 }} role="group" aria-label="Output format">
+                {(["text", "diagram", "mindmap", "graph", "summary"] as const).map((vm) => (
+                  <button
+                    key={vm}
+                    type="button"
+                    className={aiVisualMode === vm ? "active" : ""}
+                    onClick={() => setAiVisualMode(vm)}
+                  >
+                    {vm === "text" ? "Text" : vm === "diagram" ? "Diagram" : vm === "mindmap" ? "Mind map" : vm === "graph" ? "Graph" : "Visual summary"}
+                  </button>
+                ))}
+              </div>
+              <div className="ai-prompt-label">{aiFeature === "questions" ? "WHAT SHOULD WE PRACTICE?" : aiFeature === "summarize" ? "WHAT SHOULD WE SUMMARIZE?" : aiFeature === "notes" ? "ASK A QUESTION ABOUT YOUR NOTES" : aiFeature === "explain" ? "WHAT SHOULD WE EXPLAIN?" : "WHAT’S ON YOUR MIND?"}</div><textarea value={aiPrompt} onChange={(e) => setAiPrompt(e.target.value)} placeholder={aiFeature === "questions" ? "e.g. Make 8 practice questions about photosynthesis, with an answer key…" : aiFeature === "summarize" ? "e.g. Summarize chapter 4 and highlight the formulas I should remember…" : aiFeature === "notes" ? "e.g. What does the author mean by natural selection?" : "e.g. Can you explain how quadratic equations work?"} rows={4}/>
               <VoiceInput value={aiPrompt} onChange={setAiPrompt}/>
               <input ref={fileRef} type="file" accept="application/pdf,image/jpeg,image/png,image/webp,image/gif,.pdf,.jpg,.jpeg,.png,.webp,.gif" className="file-input" onChange={(e) => setAiFile(e.target.files?.[0] || null)}/>
               {aiFile ? <div className="attached-file"><span className="attached-icon"><Icon name={aiFile.type === "application/pdf" ? "file" : "upload"} size={17}/></span><span><b>{aiFile.name}</b><small>{(aiFile.size / 1024 / 1024).toFixed(2)} MB · ready to attach</small></span><button type="button" className="icon-btn" onClick={() => { setAiFile(null); if (fileRef.current) fileRef.current.value = ""; }} aria-label="Remove file"><Icon name="close" size={15}/></button></div> : <button type="button" className="upload-zone" onClick={() => fileRef.current?.click()} onDragOver={(e)=>e.preventDefault()} onDrop={(e)=>{e.preventDefault();const selected=e.dataTransfer.files[0];if(selected)setAiFile(selected);}}><span className="upload-zone-icon"><Icon name="upload" size={18}/></span><span><b>Drop in a page, photo or PDF</b><small>Click to browse · PDF or image · up to 15 MB</small></span><span className="browse-label">Browse</span></button>}
               {aiError && <div className="inline-error">{aiError}</div>}<div className="ai-actions"><span><Icon name="settings" size={14}/> Files are processed only for this request and are not saved by Student OS.</span><button className="primary-btn" disabled={aiBusy || (!aiPrompt.trim() && !aiFile)}>{aiBusy ? <><span className="spinner"/> Thinking…</> : <>Let’s work on it <Icon name="arrow" size={15}/></>}</button></div>
             </form>
           </section><aside className="ai-side"><div className="surface ai-tip"><span className="tip-icon"><Icon name="spark" size={17}/></span><div className="section-kicker">A USEFUL LITTLE TIP</div><h3>Share what you’re looking at.</h3><p>A photo of a problem, a page from your notes, or a quick description all make a great starting point.</p><div className="tip-divider"/><div className="tip-trust"><Icon name="settings" size={15}/><span>AI responses can make mistakes. Double-check important details.</span></div>{view === "AI Personal Tutor" && <AotThemeStickers themeId={theme} placement="tutor-eren"/>}</div><div className="surface ai-mode-list"><div className="section-kicker">JUMP TO A TOOL</div>{[["tutor","Personal tutor","book"],["explain","Explain a page","book"],["summarize","Summarize notes","file"],["questions","Practice questions","brain"],["doubt","Solve a doubt","help"]].map(([id,label,icon])=><button key={id} className={aiFeature===id?"selected":""} onClick={()=>openAI(id, id==="tutor"||id==="explain"?"AI Personal Tutor":id==="summarize"?"AI Summarizer":id==="questions"?"AI Question Generator":"AI Doubt Solver")}><Icon name={icon} size={16}/>{label}<Icon name="arrow" size={14}/></button>)}</div></aside></div>
-          {aiAnswer && <section className="surface answer-panel"><div className="section-head"><div><div className="section-kicker">YOUR STUDY NOTES</div><h3>Here’s a place to start</h3></div><button className="save-button" onClick={saveAnswer}><Icon name="folder" size={15}/> Save to library</button></div><div className="answer-content"><AIAnswer content={aiAnswer}/></div><div className="answer-foot"><span><Icon name="spark" size={14}/> {answerProvider} · check important details</span><div className="tts-actions"><button className="text-button" onClick={listenToAnswer}>Listen</button>{ttsActive&&<button className="text-button" onClick={ttsPaused?resumeListening:pauseListening}>{ttsPaused?"Resume":"Pause"}</button>}<button className="text-button" onClick={ttsActive ? stopListening : listenToAnswer}>{ttsActive ? "Stop" : "Replay"}</button><button className="text-button" onClick={()=>openAI(aiFeature,view)}>Ask a follow-up <Icon name="arrow" size={13}/></button></div></div></section>}
+          {aiAnswer && <section className="surface answer-panel"><div className="section-head"><div><div className="section-kicker">YOUR STUDY NOTES</div><h3>Here’s a place to start</h3></div><button className="save-button" onClick={saveAnswer}><Icon name="folder" size={15}/> Save to library</button></div><div className="answer-content"><VisualStudyOutput content={aiAnswer} visualMode={aiVisualMode}/><AIAnswer content={aiAnswer}/></div><div className="answer-foot"><span><Icon name="spark" size={14}/> {answerProvider} · check important details</span><div className="tts-actions"><button className="text-button" onClick={listenToAnswer}>Listen</button>{ttsActive&&<button className="text-button" onClick={ttsPaused?resumeListening:pauseListening}>{ttsPaused?"Resume":"Pause"}</button>}<button className="text-button" onClick={ttsActive ? stopListening : listenToAnswer}>{ttsActive ? "Stop" : "Replay"}</button><button className="text-button" onClick={()=>openAI(aiFeature,view)}>Ask a follow-up <Icon name="arrow" size={13}/></button></div></div></section>}
           <div className="tool-footnote">You can upload a PDF or photo to generate questions, summarize it, or get a step-by-step explanation. Files are processed for this request and are not saved unless you choose to save the generated notes.</div>
         </div>}
 
         {view === "Study Planner" && <Timetable/>}
+        {view === "Notes Editor" && <NotesEditor/>}
+        {view === "Syllabus Tracker" && <SyllabusTracker/>}
+        {view === "Mistake Notebook" && <MistakeNotebook/>}
+        {view === "Vocabulary Builder" && <VocabularyBuilder/>}
+        {view === "Privacy Policy" && <PrivacyPolicy onBack={() => setView("Dashboard")}/>}
+        {view === "Student Community" && (
+          <StudyDuel
+            myName={account?.name || "Student"}
+            focusMinutes={focusTotal}
+            tasksDone={completeCount}
+            cardsReviewed={Object.values(flashcardReviewHistory).reduce((sum, v) => sum + (Number.isFinite(v) ? Math.max(0, v) : 0), 0)}
+            onStatus={setStatus}
+          />
+        )}
 
         {view === "To-do List" && (
           <div className="page-content tool-page">
@@ -842,11 +1295,15 @@ export default function Home() {
               <section className="surface all-tasks">
                 <div className="section-head">
                   <div><div className="section-kicker">YOUR TASKS</div><h3>In your plan</h3></div>
-                  <span className="range-label">{completeCount} completed</span>
+                  <div className="task-filter-tabs" role="tablist" aria-label="Filter tasks">
+                    <button type="button" role="tab" aria-selected={taskFilter === "all"} className={taskFilter === "all" ? "active" : ""} onClick={() => setTaskFilter("all")}>All ({tasks.length})</button>
+                    <button type="button" role="tab" aria-selected={taskFilter === "open"} className={taskFilter === "open" ? "active" : ""} onClick={() => setTaskFilter("open")}>Open ({tasks.length - completeCount})</button>
+                    <button type="button" role="tab" aria-selected={taskFilter === "done"} className={taskFilter === "done" ? "active" : ""} onClick={() => setTaskFilter("done")}>Done ({completeCount})</button>
+                  </div>
                 </div>
-                {tasks.length ? (
+                {filteredTasks.length ? (
                   <div className="full-task-list">
-                    {tasks.map((task)=>(
+                    {filteredTasks.map((task)=>(
                       <div key={task.id} className={`full-task ${task.completed?"done":""}`}>
                         <button className={`task-check ${task.completed?"checked":""}`} onClick={()=>toggleTask(task)} aria-label={task.completed?"Mark incomplete":"Complete task"}>{task.completed&&<Icon name="check" size={14}/>}</button>
                         <div className="full-task-copy">
@@ -975,7 +1432,123 @@ export default function Home() {
           </div>
         </div>}
 
-        {view === "Smart Flashcards" && <div className="page-content tool-page"><div className="page-heading tool-heading"><div><div className="eyebrow"><span className="live-dot"/> LITTLE AND OFTEN</div><h1>Smart flashcards</h1><p>Make a few cards and come back to them as you learn.</p></div><span className="count-pill large-count">{flashcards.length} cards</span></div><div className="flash-layout"><section className="surface flash-study"><AotThemeStickers themeId={theme} placement="flashcards-eren"/><div className="section-head"><div><div className="section-kicker">YOUR NEXT CARD</div><h3>{activeCard?`Card ${cardIndex%dueCards.length+1} of ${dueCards.length}`:"A fresh stack"}</h3></div><span className="range-label">Spaced review</span></div>{activeCard?<><button className={`flash-card ${cardRevealed?"revealed":""}`} onClick={()=>setCardRevealed(!cardRevealed)}><span className="section-kicker">{cardRevealed?"ANSWER":"QUESTION · TAP TO REVEAL"}</span><strong>{cardRevealed?activeCard.a:activeCard.q}</strong><small>{cardRevealed?"Tap to see the question":"Try to recall before you reveal"}</small></button>{cardRevealed&&<div className="review-buttons"><button onClick={()=>{setFlashcards(cards=>cards.map((c)=>c.id===activeCard?.id?{...c,dueAt:Date.now()+86400000,interval:1}:c));setCardIndex(i=>i+1);setCardRevealed(false);}}>Needs another look <small>Tomorrow</small></button><button onClick={()=>{setFlashcards(cards=>cards.map((c)=>c.id===activeCard?.id?{...c,dueAt:Date.now()+Math.max(4,c.interval*2)*86400000,interval:Math.max(4,c.interval*2)}:c));setCardIndex(i=>i+1);setCardRevealed(false);}}>I remembered <small>In a few days</small></button></div>}<button className="text-button" onClick={()=>{setCardIndex(i=>i+1);setCardRevealed(false);}}>Skip this card <Icon name="arrow" size={13}/></button></>:<div className="empty-state"><span className="empty-icon"><Icon name="layers"/></span><b>{flashcards.length?"You’re all caught up":"Nothing in your stack yet"}</b><span>{flashcards.length?"Next card is due "+new Date(Math.min(...flashcards.map((card)=>card.dueAt))).toLocaleDateString()+".":"Add a card on the right to begin a review."}</span></div>}</section><section className="surface flash-create"><div className="section-head"><div><div className="section-kicker">ADD A CARD</div><h3>Build your stack</h3></div></div><form className="auth-form" onSubmit={(e)=>{e.preventDefault();if(!flashQ.trim()||!flashA.trim())return;setFlashcards(cards=>[...cards,{id:crypto.randomUUID(),q:flashQ.trim(),a:flashA.trim(),dueAt:Date.now(),interval:1}]);setFlashQ("");setFlashA("");setStatus("Card added to your review stack.");}}><label>Front · question<textarea rows={3} value={flashQ} onChange={(e)=>setFlashQ(e.target.value)} placeholder="What should you remember?" required/></label><label>Back · answer<textarea rows={4} value={flashA} onChange={(e)=>setFlashA(e.target.value)} placeholder="The key idea, definition or formula…" required/></label><button className="primary-btn"><Icon name="plus" size={15}/> Add flashcard</button></form>{flashcards.length>0&&<button className="text-button clear-cards" onClick={()=>{if(confirm("Clear your flashcards on this device?"))setFlashcards([]);}}>Clear this stack <Icon name="trash" size={13}/></button>}</section></div><AotThemeStickers themeId={theme} placement="flashcards-sasha"/><div className="tool-footnote">Flashcards are saved on this device and use a simple expanding review interval. AI-generated cards are not included in this first release.</div></div>}
+        {view === "Smart Flashcards" && (
+          <div className="page-content tool-page">
+            <div className="page-heading tool-heading flash-page-heading">
+              <div>
+                <div className="eyebrow"><span className="live-dot"/> LITTLE AND OFTEN</div>
+                <h1>Smart flashcards</h1>
+                <p>A focused review space for the ideas you want to remember.</p>
+              </div>
+              <div className="flash-page-actions">
+                <button type="button" className="flash-import-trigger" onClick={() => setFlashcardImportOpen(true)}>
+                  <Icon name="upload" size={15}/> Import cards
+                </button>
+                <span className="count-pill large-count">{flashcards.length} cards</span>
+              </div>
+            </div>
+            <div className="flash-overview">
+              <div><span>IN YOUR LIBRARY</span><b>{flashcards.length}<small> cards</small></b></div>
+              <div><span>READY TO REVIEW</span><b>{deckDueCards.length}<small> due</small></b></div>
+              <div><span>STUDY DECKS</span><b>{flashcardDecks.length + (flashcards.some((card) => !card.deckId || card.deckId === "my-cards") ? 1 : 0)}<small> decks</small></b></div>
+            </div>
+            <div className="flash-layout">
+              <section className="surface flash-study">
+                <div className="section-head flash-study-heading">
+                  <div>
+                    <div className="section-kicker">REVIEW SESSION</div>
+                    <h3>{activeCard ? `Card ${cardIndex % deckDueCards.length + 1} of ${deckDueCards.length}` : "Your study queue"}</h3>
+                  </div>
+                  <label className="flash-deck-control">
+                    <span>Deck</span>
+                    <select
+                      className="flash-deck-select"
+                      value={flashcardDeckFilter}
+                      onChange={(event) => {
+                        setFlashcardDeckFilter(event.target.value);
+                        setCardIndex(0);
+                        setCardRevealed(false);
+                      }}
+                      aria-label="Filter flashcards by deck"
+                    >
+                      <option value="all">All decks ({flashcards.length})</option>
+                      <option value="my-cards">My cards ({flashcards.filter((card) => !card.deckId || card.deckId === "my-cards").length})</option>
+                      {flashcardDecks.map((deck) => (
+                        <option key={deck.id} value={deck.id}>
+                          {deck.name} ({flashcards.filter((card) => card.deckId === deck.id).length})
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                </div>
+                {activeCard ? (
+                  <>
+                    <button
+                      type="button"
+                      className={`flash-card ${cardRevealed ? "revealed" : ""}`}
+                      onClick={() => setCardRevealed(!cardRevealed)}
+                      aria-label={cardRevealed ? "Show question" : "Reveal answer"}
+                      aria-pressed={cardRevealed}
+                    >
+                      <span className="section-kicker">{cardRevealed ? "ANSWER" : "QUESTION"}</span>
+                      <strong>{cardRevealed ? activeCard.a : activeCard.q}</strong>
+                      <small>{cardRevealed ? "Select to return to the question" : "Think it through, then reveal the answer"}</small>
+                    </button>
+                    {cardRevealed && (
+                      <div className="review-buttons">
+                        <button onClick={() => {
+                          recordFlashcardReview();
+                          setFlashcards((cards) => cards.map((card) => card.id === activeCard.id
+                            ? { ...card, dueAt: Date.now() + 86400000, interval: 1 }
+                            : card));
+                          setCardIndex((index) => index + 1);
+                          setCardRevealed(false);
+                        }}>Needs another look <small>Tomorrow</small></button>
+                        <button onClick={() => {
+                          recordFlashcardReview();
+                          setFlashcards((cards) => cards.map((card) => card.id === activeCard.id
+                            ? { ...card, dueAt: Date.now() + Math.max(4, card.interval * 2) * 86400000, interval: Math.max(4, card.interval * 2) }
+                            : card));
+                          setCardIndex((index) => index + 1);
+                          setCardRevealed(false);
+                        }}>I remembered <small>In a few days</small></button>
+                      </div>
+                    )}
+                    <button className="text-button" onClick={() => { setCardIndex((index) => index + 1); setCardRevealed(false); }}>
+                      Skip this card <Icon name="arrow" size={13}/>
+                    </button>
+                  </>
+                ) : (
+                  <div className="empty-state">
+                    <span className="empty-icon"><Icon name="layers"/></span>
+                    <b>{deckCards.length ? "You’re all caught up" : "Your library is ready for its first card"}</b>
+                    <span>{deckCards.length
+                      ? `Next review ${new Date(Math.min(...deckCards.map((card) => card.dueAt))).toLocaleDateString()}.`
+                      : "Add a card or import a study set to begin a review."}</span>
+                  </div>
+                )}
+              </section>
+              <section className="surface flash-create">
+                <div className="flash-create-heading">
+                  <div className="section-kicker">CREATE A CARD</div>
+                  <h3>Capture an idea</h3>
+                  <p>Keep the prompt clear and the answer easy to review.</p>
+                </div>
+                <form className="auth-form" onSubmit={(event) => void addFlashcard(event)}>
+                  <label><span>FRONT · QUESTION</span><textarea rows={3} value={flashQ} onChange={(event) => setFlashQ(event.target.value)} placeholder="What should you remember?" maxLength={2000} required/></label>
+                  <label><span>BACK · ANSWER</span><textarea rows={4} value={flashA} onChange={(event) => setFlashA(event.target.value)} placeholder="The key idea, definition or formula…" maxLength={5000} required/></label>
+                  <button className="primary-btn"><Icon name="plus" size={15}/> Add to {flashcardDeckFilter === "all" ? "My cards" : flashcardDecks.find((deck) => deck.id === flashcardDeckFilter)?.name || "deck"}</button>
+                </form>
+                {flashcards.length > 0 && (
+                  <button className="text-button clear-cards" onClick={() => void clearFlashcards()}>
+                    Clear this stack <Icon name="trash" size={13}/>
+                  </button>
+                )}
+              </section>
+            </div>
+            <div className="tool-footnote flashcard-footnote">Cards stay on this device. Imported study sets are available offline.</div>
+          </div>
+        )}
 
         {view === "Scholarship Finder" && <ScholarshipFinder/>}
 
@@ -995,7 +1568,20 @@ export default function Home() {
           onCloseSavedNote={() => setAiAnswer("")}
         />}
 
-        {view === "Performance Analytics" && <div className="page-content tool-page"><div className="page-heading tool-heading"><div><div className="eyebrow"><span className="live-dot"/> YOUR ACTUAL PROGRESS</div><h1>A clearer picture</h1><p>These numbers come from the work you’ve logged in Student OS.</p></div></div><div className="stats-grid analytics-stats"><div className="stat-card"><div className="stat-label">TASKS FINISHED <span className="stat-icon violet"><Icon name="check"/></span></div><div className="stat-number">{completeCount}<small>/{tasks.length}</small></div><div className="stat-foot"><span>{tasks.length?`${progress}% completion so far`:"No tasks logged yet"}</span></div></div><div className="stat-card"><div className="stat-label">FOCUS TIME <span className="stat-icon blue"><Icon name="timer"/></span></div><div className="stat-number">{Math.floor(focusTotal/60)}<small>h</small> {focusTotal%60}<small>m</small></div><div className="stat-foot"><span>Saved on this device</span></div></div><div className="stat-card"><div className="stat-label">SAVED NOTES <span className="stat-icon teal"><Icon name="folder"/></span></div><div className="stat-number">{items.length}</div><div className="stat-foot"><span>In your private library</span></div></div></div><section className="surface analytics-note"><span className="quick-icon qi-purple"><Icon name="chart"/></span><h3>Your story is still unfolding.</h3><p>As you check off tasks and focus, your real progress will take shape here. We don’t fill in scores or study hours you haven’t logged.</p><button className="subtle-button" onClick={()=>setView("Focus Mode")}>Start a focus session <Icon name="arrow" size={14}/></button></section></div>}
+        {view === "Performance Analytics" && (
+          <ProgressAnalytics
+            completedCount={completeCount}
+            taskCount={tasks.length}
+            focusTotal={focusTotal}
+            notesCount={items.length}
+            history={{
+              focusMinutes: focusHistory,
+              completedTasks: completedTaskHistory,
+              flashcardsReviewed: flashcardReviewHistory,
+            }}
+            onStartFocus={() => setView("Focus Mode")}
+          />
+        )}
 
         {view === "Profile and Settings" && (
           <div className="page-content tool-page">
@@ -1011,20 +1597,41 @@ export default function Home() {
                 <div className="section-head">
                   <div><div className="section-kicker">DEVICE STORAGE</div><h3>Your private workspace</h3></div>
                 </div>
-                <div className="settings-profile">
-                  <span className="avatar large-avatar">S</span>
-                  <div><b>This device</b><small>No account or sign-in required</small></div>
-                </div>
+                  <div className="settings-profile">
+                    <span className="avatar large-avatar">{account ? account.name.slice(0, 1).toUpperCase() : "S"}</span>
+                    <div><b>{account ? account.name : "This device"}</b><small>{account ? account.email : "No account signed in yet"}</small></div>
+                    <button type="button" className="subtle-button" style={{ marginLeft: "auto" }} onClick={() => setAccountModalOpen(true)}>{account ? "Manage account" : "Sign in"}</button>
+                  </div>
                 <AotThemeStickers themeId={theme} placement="profile-eren"/>
                 <div className="settings-row">
                   <span><b>Monthly AI allowance</b><small>Everyone shares the server’s monthly AI allowance. Provider keys stay on the server.</small></span>
                   <span className="pill-tag">{aiMonthlyRemaining} of {aiMonthlyLimit} remaining this month</span>
                 </div>
                 <div className="settings-row">
+                  <span><b>Daily focus goal</b><small>Used by your mobile Round Tracker and dashboard progress.</small></span>
+                  <div className="goal-pill-group" role="group" aria-label="Daily focus goal">
+                    {[60, 90, 120, 180].map((mins) => (
+                      <button
+                        key={mins}
+                        type="button"
+                        className={dailyGoalMinutes === mins ? "active" : ""}
+                        onClick={() => {
+                          setDailyGoalMinutes(mins);
+                          try { localStorage.setItem("student-os-daily-goal", String(mins)); } catch { /* ignore */ }
+                          setStatus(`Daily focus goal set to ${mins / 60}h.`);
+                        }}
+                      >
+                        {mins % 60 === 0 ? `${mins / 60}h` : `${mins}m`}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <div className="settings-row">
                   <span><b>Saved notes</b><small>Private to this browser and included in your device backup.</small></span>
                   <span className="pill-tag">{items.length} items</span>
                 </div>
                 <BackupManager onStatus={setStatus}/>
+                <GoogleDriveSync accountEmail={account?.email || null} onStatus={setStatus}/>
                 <ThemeStudio
                   themes={themes}
                   selectedId={selectedThemeId}
@@ -1033,6 +1640,10 @@ export default function Home() {
                   onSelect={selectTheme}
                 />
                 <AotThemeStickers themeId={theme} placement="theme-eren"/>
+                <div className="settings-row">
+                  <span><b>Privacy Policy</b><small>Read how Student OS handles local data, AI requests, Drive backup, and Android permissions.</small></span>
+                  <button type="button" className="subtle-button" onClick={() => setView("Privacy Policy")}>View policy</button>
+                </div>
                 <div className="settings-row danger-row">
                   <span><b>Clear this device</b><small>Permanently remove local study data from this browser.</small></span>
                   <div className="demon-slayer-alert-actions">
@@ -1044,13 +1655,72 @@ export default function Home() {
             </div>
           </div>
         )}
-        {!["Dashboard","To-do List","Study Planner","Focus Mode","Smart Flashcards","Document Library","Performance Analytics","Profile and Settings",...Object.keys(featureFor),"Exam Mode","Revision Centre"].includes(view) && <div className="page-content tool-page"><div className="page-heading tool-heading"><div><div className="eyebrow"><span className="live-dot"/> YOUR STUDENT SPACE</div><h1>{view}</h1><p>A thoughtful place to keep your academic life moving.</p></div></div><section className="surface module-placeholder"><span className="quick-icon qi-purple"><Icon name={view==="Notifications"?"bell":view==="Syllabus Tracker"?"list":"users"} size={20}/></span><div className="section-kicker">IN YOUR STUDENT OS</div><h2>{view==="Syllabus Tracker"?"Keep the bigger picture in view":view==="Notifications"?"A little quiet helps you focus":"Better learning happens together"}</h2><p>{view==="Syllabus Tracker"?"Your study tasks and saved materials are ready to organise. Dedicated chapter-by-chapter progress tracking is not enabled in this first release.":view==="Notifications"?"You’ll see account and AI status messages here. Scheduled reminders and push notifications are not enabled yet.":"Student OS is designed to work well solo. Shared study groups and community features are not enabled in this release."}</p><div className="placeholder-actions"><button className="primary-btn" onClick={()=>setView("Study Planner")}>Open your planner <Icon name="arrow" size={15}/></button><button className="subtle-button" onClick={()=>setView("Dashboard")}>Back to dashboard</button></div></section></div>}
-        <div className="mobile-bottom-nav">{[["Dashboard","grid"],["To-do List","check"],["Focus Mode","timer"],["AI Study Companion","spark"]].map(([v,icon])=><button className={view===v?"on":""} key={v} onClick={()=>{setView(v as View);if(v==="AI Study Companion")openAI("tutor","AI Study Companion");}}><Icon name={icon} size={19}/><span>{v==="AI Study Companion"?"Tutor":v==="To-do List"?"Tasks":v}</span></button>)}<button onClick={()=>setMenuOpen(true)}><Icon name="menu" size={19}/><span>More</span></button></div>
+        {view === "Notifications" && (
+          <div className="page-content tool-page">
+            <div className="page-heading tool-heading">
+              <div>
+                <div className="eyebrow"><span className="live-dot"/> WORKSPACE ALERTS</div>
+                <h1 className="editorial-heading">Notifications</h1>
+                <p>Generated locally from your tasks and flashcards. Push notifications are not enabled in this release.</p>
+              </div>
+            </div>
+            <section className="surface all-tasks">
+              <div className="mistake-list">
+                {tasks.filter((t) => !t.completed).length > 0 && (
+                  <article className="mistake-card">
+                    <div className="mistake-top"><b>{tasks.filter((t) => !t.completed).length} open task{tasks.filter((t) => !t.completed).length === 1 ? "" : "s"}</b><button type="button" className="subtle-button" onClick={() => setView("To-do List")}>Open tasks</button></div>
+                    <p>Next up: {tasks.find((t) => !t.completed)?.title}</p>
+                  </article>
+                )}
+                {deckDueCards.length > 0 && (
+                  <article className="mistake-card">
+                    <div className="mistake-top"><b>{deckDueCards.length} flashcard{deckDueCards.length === 1 ? "" : "s"} due for review</b><button type="button" className="subtle-button" onClick={() => setView("Smart Flashcards")}>Review now</button></div>
+                    <p>A quick spaced-repetition session keeps memory sharp.</p>
+                  </article>
+                )}
+                <article className="mistake-card">
+                  <div className="mistake-top"><b>Local-first backup reminder</b><button type="button" className="subtle-button" onClick={() => setView("Profile and Settings")}>Open Backup</button></div>
+                  <p>Export a backup occasionally so your notes, tasks, and timetable stay safe.</p>
+                </article>
+              </div>
+            </section>
+          </div>
+        )}
+        {!["Dashboard","Notes Editor","Syllabus Tracker","Mistake Notebook","Vocabulary Builder","Student Community","Privacy Policy","Notifications","To-do List","Study Planner","Focus Mode","Smart Flashcards","Document Library","Performance Analytics","Profile and Settings",...Object.keys(featureFor),"Exam Mode","Revision Centre"].includes(view) && <div className="page-content tool-page"><div className="page-heading tool-heading"><div><div className="eyebrow">YOUR STUDENT SPACE</div><h1>{view}</h1><p>A thoughtful place to keep your academic life moving.</p></div></div><section className="surface module-placeholder"><span className="quick-icon qi-purple"><Icon name="users" size={20}/></span><div className="section-kicker">IN YOUR STUDENT OS</div><h2>Ready to study</h2><div className="placeholder-actions"><button className="primary-btn" onClick={()=>setView("Study Planner")}>Open your planner <Icon name="arrow" size={15}/></button><button className="subtle-button" onClick={()=>setView("Dashboard")}>Back to dashboard</button></div></section></div>}
+        </div>
+        <div className="mobile-bottom-nav" role="navigation" aria-label="Quick navigation">{[["Dashboard","grid"],["To-do List","check"],["Focus Mode","timer"],["Notes Editor","file"]].map(([v,icon])=><button className={view===v?"on":""} aria-current={view===v?"page":undefined} key={v} onClick={()=>setView(v as View)}><Icon name={icon} size={19}/><span>{v==="To-do List"?"Tasks":v==="Notes Editor"?"Notes":v}</span></button>)}<button onClick={()=>setMenuOpen(true)}><Icon name="menu" size={19}/><span>More</span></button></div>
       </div>
     </main>
+    {flashcardImportOpen && view === "Smart Flashcards" && (
+      <FlashcardImport
+        existingCards={flashcards}
+        decks={flashcardDecks}
+        onClose={() => setFlashcardImportOpen(false)}
+        onImport={importFlashcards}
+      />
+    )}
     {view === "Dashboard" && <DemonSlayerThemeStickers themeId={theme} placement="peeking"/>}
     {view !== "Dashboard" && <AotThemeStickers themeId={theme} placement="footer"/>}
     {menuOpen && <button aria-label="Close menu overlay" className="menu-scrim" onClick={()=>setMenuOpen(false)}/>}
+    <SujoRobot isOpen={sujoOpen} onOpen={() => openSujo()} />
+    <SujoAssistant
+      isOpen={sujoOpen}
+      onClose={() => setSujoOpen(false)}
+      initialPrompt={sujoInitialPrompt}
+      onConsumeInitialPrompt={() => setSujoInitialPrompt("")}
+      onSaveToLibrary={(title, content, kind) => {
+        setItems((current) => [{ id: crypto.randomUUID(), title, kind, content, createdAt: new Date().toISOString() }, ...current]);
+        setStatus("Saved Sujo's note to your private library.");
+      }}
+      onStatus={setStatus}
+    />
+    <AccountModal
+      isOpen={accountModalOpen}
+      account={account}
+      onClose={() => setAccountModalOpen(false)}
+      onAuthenticated={(next) => { setAccount(next); setStatus(`Signed in as ${next.name}.`); }}
+      onSignOut={() => { setAccount(null); setStatus("Signed out of your local account."); }}
+    />
     {themeTransition && (
       <ThemeTransitionOverlay
         key={themeTransition.token}
@@ -1058,5 +1728,5 @@ export default function Home() {
         onComplete={completeThemeTransition}
       />
     )}
-  </div>;
+  </div></MotionConfig>;
 }

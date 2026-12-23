@@ -12,6 +12,8 @@ export const themes: ThemeOption[] = [
   { id: "emerald", name: "Emerald", category: "dark", colors: { background: "#071711", surface: "#10251c", accent: "#63d6a2", secondary: "#93bd9d", text: "#edf8f2", border: "#1d4936" } },
   { id: "amoled", name: "AMOLED Black", category: "dark", colors: { background: "#000000", surface: "#111111", accent: "#b39cff", secondary: "#d0c4e8", text: "#f7f7f7", border: "#303030" } },
   { id: "sunset", name: "Sunset", category: "dark", colors: { background: "#171513", surface: "#24201d", accent: "#f2a65a", secondary: "#d58a55", text: "#f7f1ea", border: "#493a30" } },
+  { id: "edukids", name: "Warm Studio", category: "light", colors: { background: "#faf6ee", surface: "#ffffff", accent: "#ea580c", secondary: "#16a34a", text: "#231710", border: "#e7dfd0" } },
+  { id: "sage-glass", name: "Sage Glass", category: "light", colors: { background: "#eef6f3", surface: "#ffffff", accent: "#127a68", secondary: "#2563eb", text: "#142620", border: "#d3e4dd" } },
   { id: "sakura", name: "Sakura Pink", category: "light", colors: { background: "#fff6f8", surface: "#fffafb", accent: "#b83c65", secondary: "#95536a", text: "#35202e", border: "#efdde4" } },
   { id: "lavender", name: "Lavender Cloud", category: "light", colors: { background: "#f8f6ff", surface: "#fffaff", accent: "#7052ba", secondary: "#7862aa", text: "#2e2840", border: "#e8e0f3" } },
   { id: "sunshine", name: "Sunshine Cream", category: "light", colors: { background: "#fffbef", surface: "#fffefa", accent: "#885700", secondary: "#80521b", text: "#34290f", border: "#eee4cc" } },

@@ -52,7 +52,8 @@ export default function FocusDeviceControls({
   const refresh = useCallback(async () => {
     const next = await NativeFocus.getStatus();
     setStatus(next);
-    if (sessionId && next.activeSession?.id !== sessionId) onSessionEnded();
+    // Only signal ended if native explicitly has a *different* session or cleared after a real start
+    if (sessionId && next.activeSession && next.activeSession.id !== sessionId) onSessionEnded();
     return next;
   }, [onSessionEnded, sessionId]);
 
@@ -65,7 +66,7 @@ export default function FocusDeviceControls({
         if (!active) return;
         setStatus(next);
         setSelectedPackages(next.selectedPackages);
-        if (sessionId && next.activeSession?.id !== sessionId) onSessionEnded();
+        if (sessionId && next.activeSession && next.activeSession.id !== sessionId) onSessionEnded();
       } catch (reason) {
         if (active) setError(errorText(reason));
       }
@@ -281,30 +282,30 @@ export default function FocusDeviceControls({
         <div className="focus-device-options">
           <label className="focus-option-row">
             <span className="focus-option-icon" aria-hidden="true">☾</span>
-            <span className="focus-option-copy"><b>Silence notifications</b><small>Keep alerts quiet while you study.</small></span>
+            <span className="focus-option-copy"><b>Do Not Disturb (Always)</b><small>Keep notifications silenced throughout every focus session.</small></span>
             <input
               type="checkbox"
-              checked={status?.dndEnabled ?? false}
-              disabled={busy || Boolean(sessionId)}
-              aria-label="Silence notifications during focus sessions"
+              checked={status?.dndEnabled ?? true}
+              disabled={busy}
+              aria-label="Always enable Do Not Disturb during focus sessions"
               onChange={(event) => {
                 if (!status) return;
                 const dndEnabled = event.target.checked;
                 void runAction(() => NativeFocus.setPreferences({
                   dndEnabled,
                   blockingEnabled: status.blockingEnabled,
-                }));
+                }), dndEnabled ? "Do Not Disturb will stay on during focus sessions." : "Do Not Disturb turned off.");
               }}
             />
           </label>
           <label className="focus-option-row">
             <span className="focus-option-icon" aria-hidden="true">▣</span>
-            <span className="focus-option-copy"><b>Block selected apps</b><small>{blockingReady && status?.blockingEnabled ? "Selected apps are blocked during a session." : status?.blockingEnabled ? "Finish setup to block apps during a session." : "Use your chosen apps to stay focused."}</small></span>
+            <span className="focus-option-copy"><b>App Blocking (Optional)</b><small>{blockingReady && status?.blockingEnabled ? "Selected apps are blocked during this session." : status?.blockingEnabled ? "Finish setup to block apps during a session." : "Optionally block distracting apps during focus."}</small></span>
             <input
               type="checkbox"
               checked={status?.blockingEnabled ?? false}
-              disabled={busy || Boolean(sessionId)}
-              aria-label="Block selected apps during focus sessions"
+              disabled={busy}
+              aria-label="Optionally block selected apps during focus sessions"
               onChange={(event) => {
                 if (!status) return;
                 if (event.target.checked) void enableAppBlocking();

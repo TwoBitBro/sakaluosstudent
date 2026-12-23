@@ -1,0 +1,611 @@
+/* ==========================================================================
+   Student OS — Video-Informed Architectural Redesign (studio-final.css)
+   Synthesized directly from the user's 13 reference videos:
+   - Dashboard V22 (15.32.00 (1)): Pale cool sage-mist canvas, crisp white
+     floating bento sheets, calm emerald accent, high negative space
+   - Kill 20 AI Tells (15.32.01): NO cream/beige canvas, NO pulsing green dots,
+     NO interpunct spam, NO colored left borders, NO boxy card soup
+   - 10 Niche UI Hacks (15.32.02 (1)): Concentric border-radius, alpha borders,
+     OKLCH perceptually uniform palette, masked horizontal scroll edges,
+     matched 1.5px icon stroke weight, 100dvh dynamic viewport
+   - 3 Glass Menus (15.31.59): Frosted liquid-glass floating mobile dock
+     and refined segmented control pill highlight
+   ========================================================================== */
+
+.app-shell.sage-glass {
+  color-scheme: light;
+  /* Dashboard V22 pale cool sage-mist canvas (NOT AI-slop cream #f5efe3!) */
+  --bg: oklch(0.955 0.012 165);
+  --sidebar: oklch(0.985 0.005 165);
+  --panel: #ffffff;
+  --panel-2: oklch(0.965 0.01 165);
+  --surface: oklch(0.98 0.008 165);
+  --surface-hover: oklch(0.945 0.014 165);
+  /* Alpha borders (Hack #2) — softly blend into any surface */
+  --line: rgba(15, 32, 26, 0.11);
+  --line-soft: rgba(15, 32, 26, 0.07);
+  --text: oklch(0.19 0.02 175);
+  --muted: oklch(0.42 0.02 175);
+  --quiet: oklch(0.55 0.015 175);
+
+  /* OKLCH balanced accent triad (Hack #3) */
+  --purple: oklch(0.50 0.11 168);
+  --purple-hi: oklch(0.44 0.11 168);
+  --blue: oklch(0.50 0.12 245);
+  --teal: oklch(0.50 0.11 168);
+  --amber: oklch(0.60 0.13 65);
+  --danger: oklch(0.53 0.19 25);
+
+  --craft-accent: oklch(0.50 0.11 168);
+  --craft-accent-ink: #ffffff;
+  --craft-hairline: rgba(15, 32, 26, 0.08);
+  --craft-surface-subtle: rgba(15, 32, 26, 0.045);
+  --craft-active: oklch(0.50 0.11 168 / 0.11);
+  --accent-soft: oklch(0.50 0.11 168 / 0.1);
+  --accent-border: oklch(0.50 0.11 168 / 0.28);
+  --accent-strong: oklch(0.36 0.09 168);
+}
+
+/* AI Tell #10 — kill pulsing fake-urgency dots globally */
+.live-dot {
+  display: none !important;
+}
+
+/* Hack #1 — Concentric border-radius (outer 20px, padding 8px → inner 12px) */
+.dash-v2-panel,
+.hero-analytics,
+.dash-v2-kpis,
+.surface {
+  border-radius: 20px !important;
+  border: 1px solid var(--craft-hairline) !important;
+  box-shadow: 0 1px 2px rgba(15, 32, 26, 0.03), 0 8px 24px rgba(15, 32, 26, 0.035) !important;
+}
+
+.dash-v2-tool {
+  border-radius: 16px !important;
+  border: 1px solid var(--craft-hairline) !important;
+}
+
+/* Hack #6 — Frosted Glass Header & Masked Scrollable Toolstrip */
+.studio-topbar {
+  background: color-mix(in srgb, var(--panel) 84%, transparent) !important;
+  backdrop-filter: blur(16px) saturate(1.4) !important;
+  -webkit-backdrop-filter: blur(16px) saturate(1.4) !important;
+  border-bottom: 1px solid var(--craft-hairline) !important;
+}
+
+.app-shell.sage-glass .studio-brand b,
+.app-shell.sage-glass .dash-v2-date {
+  color: var(--craft-accent) !important;
+}
+
+.app-shell.sage-glass .studio-nav-btn.active::after {
+  background: var(--craft-accent) !important;
+}
+
+.studio-toolstrip {
+  background: transparent !important;
+  border-bottom: 1px solid var(--craft-hairline) !important;
+  mask-image: linear-gradient(to right, transparent, black 22px, black calc(100% - 22px), transparent);
+  -webkit-mask-image: linear-gradient(to right, transparent, black 22px, black calc(100% - 22px), transparent);
+  padding: 10px 24px !important;
+  gap: 8px !important;
+}
+
+.studio-tool-pill {
+  border-radius: 9999px !important;
+  border: 1px solid var(--craft-hairline) !important;
+  background: color-mix(in srgb, var(--panel) 78%, transparent) !important;
+  backdrop-filter: blur(8px);
+}
+
+.studio-tool-pill.active {
+  background: var(--craft-accent) !important;
+  color: var(--craft-accent-ink) !important;
+  border-color: transparent !important;
+}
+
+.app-shell.sage-glass .primary-btn {
+  background: var(--craft-accent) !important;
+  border-color: transparent !important;
+  color: #ffffff !important;
+  border-radius: 11px !important;
+}
+
+.app-shell.sage-glass .dash-v2-kpi:nth-child(2) strong { color: oklch(0.46 0.11 168) !important; }
+.app-shell.sage-glass .dash-v2-kpi:nth-child(3) strong { color: oklch(0.46 0.12 245) !important; }
+.app-shell.sage-glass .dash-v2-kpi:nth-child(4) strong { color: oklch(0.55 0.13 65) !important; }
+
+/* Liquid Glass Floating Bottom Dock on Mobile / APK (from 15.31.59.mp4) */
+@media (max-width: 780px) {
+  .mobile-bottom-nav {
+    left: 12px !important;
+    right: 12px !important;
+    bottom: max(10px, env(safe-area-inset-bottom)) !important;
+    height: 62px !important;
+    padding: 6px !important;
+    border-radius: 9999px !important;
+    background: color-mix(in srgb, var(--panel) 82%, transparent) !important;
+    backdrop-filter: blur(20px) saturate(1.6) !important;
+    -webkit-backdrop-filter: blur(20px) saturate(1.6) !important;
+    border: 1px solid var(--line) !important;
+    box-shadow: 0 12px 32px rgba(15, 32, 26, 0.16) !important;
+  }
+
+  .mobile-bottom-nav button {
+    border-radius: 9999px !important;
+    min-height: 48px !important;
+  }
+
+  .app-shell.sage-glass .mobile-bottom-nav button.on {
+    background: var(--craft-active) !important;
+    color: var(--craft-accent) !important;
+  }
+}
+
+/* Account Sign-In Trigger & Modal */
+.studio-login-btn {
+  height: 34px;
+  padding: 0 13px;
+  border-radius: 9999px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--text);
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.studio-login-btn:hover {
+  border-color: var(--craft-accent);
+  color: var(--craft-accent);
+}
+
+.account-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 140;
+  background: rgba(12, 18, 16, 0.48);
+  backdrop-filter: blur(6px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+}
+
+.account-modal {
+  width: min(420px, 100%);
+  padding: 22px;
+  border-radius: 20px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.28);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.account-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+.account-head h2 { margin: 0; font-size: 20px; font-weight: 680; letter-spacing: -0.025em; }
+.account-head small { color: var(--muted); font-size: 12px; }
+
+.account-tabs, .duel-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--craft-surface-subtle);
+}
+
+.account-tabs button, .duel-tabs button {
+  height: 36px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 580;
+}
+
+.account-tabs button.active, .duel-tabs button.active {
+  background: var(--panel);
+  color: var(--text);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+.account-form { display: flex; flex-direction: column; gap: 12px; }
+.account-form label { display: flex; flex-direction: column; gap: 5px; font-size: 12.5px; font-weight: 600; color: var(--muted); }
+.account-form input { height: 42px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel-2); color: var(--text); font-size: 14px; }
+.account-submit { width: 100%; height: 42px; }
+.account-badge { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 14px; background: var(--panel-2); border: 1px solid var(--craft-hairline); }
+.account-avatar { width: 42px; height: 42px; border-radius: 9999px; background: var(--craft-accent); color: #fff; font-weight: 700; display: grid; place-items: center; font-size: 17px; }
+.account-badge b { display: block; font-size: 15px; }
+.account-badge small { color: var(--muted); font-size: 12.5px; }
+.account-note { margin: 0; font-size: 12px; color: var(--quiet); line-height: 1.5; }
+.account-actions { display: flex; justify-content: flex-end; gap: 8px; }
+
+/* Study Duel — 2-Student Connect via Code */
+.duel-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; align-items: start; }
+.duel-card { padding: 22px; display: flex; flex-direction: column; gap: 14px; }
+.duel-body { display: flex; flex-direction: column; gap: 12px; }
+.duel-copy { margin: 0; font-size: 13.5px; color: var(--muted); line-height: 1.55; }
+.duel-body textarea { width: 100%; padding: 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel-2); color: var(--text); font-size: 13px; font-family: ui-monospace, SFMono-Regular, monospace; }
+.duel-code-box { padding: 16px; border-radius: 14px; border: 1px solid var(--accent-border); background: var(--accent-soft); display: flex; flex-direction: column; gap: 10px; }
+.duel-room-id { font-size: 28px; font-weight: 760; letter-spacing: 0.08em; font-variant-numeric: tabular-nums; color: var(--text); }
+.duel-token-preview { font-size: 11px; font-family: ui-monospace, monospace; word-break: break-all; padding: 8px 10px; border-radius: 8px; background: var(--panel); border: 1px solid var(--craft-hairline); color: var(--muted); max-height: 64px; overflow: auto; }
+.duel-code-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.duel-honest-note { font-size: 12px; color: var(--quiet); line-height: 1.45; }
+
+.duel-scoreboard { display: flex; flex-direction: column; gap: 14px; }
+.duel-versus { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.duel-player span { display: block; font-size: 12px; color: var(--muted); }
+.duel-player strong { font-size: 24px; font-variant-numeric: tabular-nums; }
+.duel-player.align-end { text-align: right; }
+.duel-vs-badge { padding: 4px 10px; border-radius: 9999px; background: var(--craft-surface-subtle); font-size: 11px; font-weight: 700; color: var(--muted); }
+.duel-lead-bar { height: 10px; border-radius: 9999px; background: var(--line); overflow: hidden; }
+.duel-lead-bar i { display: block; height: 100%; background: var(--craft-accent); border-radius: 9999px; transition: width 320ms cubic-bezier(0.2, 0, 0, 1); }
+.duel-status-line { font-size: 13.5px; font-weight: 600; color: var(--text); }
+.duel-stat-rows { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.duel-stat-rows > div { padding: 10px; border-radius: 10px; background: var(--panel-2); border: 1px solid var(--craft-hairline); }
+.duel-stat-rows small { display: block; font-size: 11px; color: var(--quiet); }
+.duel-stat-rows b { font-size: 13px; font-variant-numeric: tabular-nums; }
+.duel-history-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.duel-history-chips button { padding: 4px 10px; border-radius: 9999px; border: 1px solid var(--craft-hairline); background: var(--panel-2); font-size: 12px; color: var(--muted); }
+.duel-history-chips button.active { border-color: var(--craft-accent); color: var(--text); font-weight: 600; }
+
+@media (max-width: 860px) {
+  .duel-grid { grid-template-columns: 1fr; }
+}
+
+/* Keep mobile 393px topbar collision-free & nudge toast below toolstrip */
+.status-toast {
+  top: 118px !important;
+  z-index: 50 !important;
+}
+
+@media (max-width: 600px) {
+  .studio-login-btn {
+    display: none !important;
+  }
+}
+
+/* ==========================================================================
+   Liquid Glass Depth + Smooth Spring Micro-Interactions (from ref videos)
+   ========================================================================== */
+@keyframes sos-glass-enter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes sos-modal-pop {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes sos-bar-grow {
+  from {
+    transform: scaleY(0.15);
+    opacity: 0.4;
+  }
+  to {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+}
+
+/* Soft calm ambient mesh behind frosted glass (pale sage / seafoam / sky mist) */
+.app-shell.sage-glass .page-scroll {
+  background:
+    radial-gradient(640px 420px at 12% 8%, oklch(0.89 0.05 168 / 0.55), transparent 70%),
+    radial-gradient(560px 400px at 88% 14%, oklch(0.91 0.04 225 / 0.5), transparent 70%),
+    radial-gradient(520px 380px at 50% 96%, oklch(0.92 0.045 145 / 0.4), transparent 70%),
+    oklch(0.962 0.01 165) !important;
+}
+
+/* Frosted liquid glass sheets with crisp specular highlight */
+.app-shell.sage-glass .hero-analytics,
+.app-shell.sage-glass .dash-v2-kpis,
+.app-shell.sage-glass .dash-v2-panel,
+.app-shell.sage-glass .dash-v2-tool,
+.app-shell.sage-glass .surface,
+.app-shell.sage-glass .account-modal,
+.app-shell.sage-glass .studio-popover {
+  background: rgba(255, 255, 255, 0.72) !important;
+  backdrop-filter: blur(22px) saturate(1.55) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(1.55) !important;
+  border: 1px solid rgba(255, 255, 255, 0.78) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 2px 6px rgba(15, 32, 26, 0.04),
+    0 14px 36px rgba(15, 32, 26, 0.06) !important;
+}
+
+.app-shell.sage-glass .studio-tool-pill {
+  background: rgba(255, 255, 255, 0.68) !important;
+  backdrop-filter: blur(14px) saturate(1.4);
+  -webkit-backdrop-filter: blur(14px) saturate(1.4);
+  border: 1px solid rgba(255, 255, 255, 0.85) !important;
+  box-shadow: 0 2px 8px rgba(15, 32, 26, 0.04);
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), background 160ms ease, box-shadow 180ms ease;
+}
+
+.app-shell.sage-glass .studio-tool-pill:hover {
+  transform: translateY(-1px);
+  background: rgba(255, 255, 255, 0.92) !important;
+  box-shadow: 0 6px 16px rgba(15, 32, 26, 0.08);
+}
+
+.app-shell.sage-glass .studio-tool-pill:active {
+  transform: scale(0.96);
+}
+
+.app-shell.sage-glass .studio-tool-pill.active {
+  background: var(--craft-accent) !important;
+  border-color: transparent !important;
+  color: #ffffff !important;
+  box-shadow: 0 6px 18px oklch(0.50 0.11 168 / 0.28);
+}
+
+/* Staggered unroll entrance on Dashboard panels */
+.dash-v2-main > * {
+  animation: sos-glass-enter 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.dash-v2-main > *:nth-child(2) { animation-delay: 55ms; }
+.dash-v2-main > *:nth-child(3) { animation-delay: 110ms; }
+
+.dash-v2-rail > * {
+  animation: sos-glass-enter 400ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.dash-v2-rail > *:nth-child(1) { animation-delay: 80ms; }
+.dash-v2-rail > *:nth-child(2) { animation-delay: 140ms; }
+.dash-v2-rail > *:nth-child(3) { animation-delay: 190ms; }
+
+/* Tactile hover lift on launcher tiles */
+.dash-v2-tool {
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 200ms ease, background 180ms ease;
+}
+
+.dash-v2-tool:hover {
+  transform: translateY(-3px);
+}
+
+.dash-v2-tool:active {
+  transform: scale(0.975);
+}
+
+/* Smooth modal pop-in */
+.account-modal,
+.studio-cmd-dialog,
+.timetable-modal {
+  animation: sos-modal-pop 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Smooth bar growth on Weekly Rhythm */
+.bar-pair i {
+  transform-origin: bottom center;
+  animation: sos-bar-grow 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Direct Quick Login button */
+.account-quick-btn {
+  width: 100%;
+  height: 40px;
+  justify-content: center;
+}
+
+/* Respect reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  .dash-v2-main > *,
+  .dash-v2-rail > *,
+  .account-modal,
+  .studio-cmd-dialog,
+  .bar-pair i {
+    animation: none !important;
+  }
+}
+
+/* Official-style Google Sign-In button & divider */
+.account-google-btn {
+  width: 100%;
+  height: 44px;
+  padding: 0 14px;
+  border-radius: 11px;
+  border: 1px solid var(--line);
+  background: #ffffff;
+  color: #1f1f1f;
+  font-size: 14px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+  transition: background 140ms ease, transform 140ms ease, box-shadow 140ms ease;
+}
+
+.account-google-btn:hover {
+  background: #f8fafc;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.1);
+}
+
+.account-google-btn:active {
+  transform: scale(0.985);
+}
+
+.account-divider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 11.5px;
+  color: var(--quiet);
+}
+
+.account-divider::before,
+.account-divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--craft-hairline);
+}
+
+.account-setup-notice {
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--accent-border);
+  background: var(--accent-soft);
+  color: var(--text);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+/* ==========================================================================
+   Five-Library Motion Layer: Three.js Ambient, GSAP Reveal, Magic Spotlight
+   ========================================================================== */
+.ambient-three-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0.75;
+}
+
+.studio-topbar,
+.studio-toolstrip,
+.page-content {
+  position: relative;
+  z-index: 1;
+}
+
+/* Magic UI-inspired pointer spotlight card sheen */
+.magic-spotlight {
+  position: relative;
+  overflow: hidden;
+}
+
+.magic-spotlight::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  border-radius: inherit;
+  background: radial-gradient(
+    260px circle at var(--mx, 50%) var(--my, 50%),
+    color-mix(in srgb, var(--craft-accent) 14%, transparent),
+    transparent 68%
+  );
+  transition: opacity 220ms ease;
+}
+
+.magic-spotlight:hover::after {
+  opacity: 1;
+}
+
+@media (max-width: 780px), (prefers-reduced-motion: reduce) {
+  .ambient-three-bg,
+  .magic-spotlight::after {
+    display: none !important;
+  }
+}
+
+/* Google-only modal layout */
+.account-google-only {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* Rich Miniature Theme Preview Cards (replaces color dots) */
+.dash-theme-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.dash-theme-mini {
+  padding: 6px;
+  border-radius: 12px;
+  border: 1px solid var(--craft-hairline);
+  background: var(--craft-surface-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  text-align: left;
+  transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1), border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.dash-theme-mini:hover {
+  transform: translateY(-2px);
+  border-color: var(--line);
+}
+
+.dash-theme-mini.active {
+  border-color: var(--craft-accent);
+  box-shadow: 0 0 0 2px var(--accent-soft);
+  background: var(--panel);
+}
+
+.dash-theme-mini-ui {
+  height: 44px;
+  border-radius: 7px;
+  padding: 5px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  border: 1px solid rgba(128, 128, 128, 0.18);
+  overflow: hidden;
+}
+
+.dtm-bar {
+  display: block;
+  width: 42%;
+  height: 4px;
+  border-radius: 99px;
+}
+
+.dtm-card {
+  flex: 1;
+  border-radius: 4px;
+  padding: 4px 5px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+
+.dtm-card b {
+  display: block;
+  width: 55%;
+  height: 4px;
+  border-radius: 99px;
+  opacity: 0.72;
+}
+
+.dtm-card small {
+  display: block;
+  width: 10px;
+  height: 10px;
+  border-radius: 99px;
+}
+
+.dash-theme-mini-name {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

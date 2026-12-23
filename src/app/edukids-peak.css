@@ -1,0 +1,250 @@
+/* ==========================================================================
+   Student OS — Warm Studio Theme (edukids-peak.css)
+   Directly inspired by the user's Edukids reference image:
+   - Warm Sand / Oat canvas (#FAF6EE) with crisp Pure White cards (#FFFFFF)
+   - Signature Deep Espresso (#2E1E16) KPI bar with white figures & playful
+     Tangerine (#F97316), Meadow Green (#22C55E), Sun Gold (#FACC15), Sky (#38BDF8)
+   - Editorial serif display headlines + clean geometric sans UI
+   - Applies ONLY when "edukids" (new default) is selected; all other themes stay true
+   ========================================================================== */
+
+.app-shell.edukids {
+  color-scheme: light;
+  --bg: #faf6ee;
+  --sidebar: #fffdf9;
+  --panel: #ffffff;
+  --panel-2: #f4eee1;
+  --surface: #fffdf9;
+  --surface-hover: #efe7d6;
+  --line: #e4dac7;
+  --line-soft: #ede5d6;
+  --text: #231710;
+  --muted: #5c4d42;
+  --quiet: #837266;
+
+  --purple: #ea580c;
+  --purple-hi: #c2410c;
+  --blue: #0284c7;
+  --teal: #16a34a;
+  --amber: #eab308;
+  --pink: #e11d48;
+  --danger: #dc2626;
+
+  --craft-accent: #ea580c;
+  --craft-accent-ink: #ffffff;
+  --craft-hairline: #e8e0cf;
+  --craft-surface-subtle: #f2ece0;
+  --craft-active: rgba(234, 88, 12, 0.11);
+  --accent-soft: rgba(234, 88, 12, 0.1);
+  --accent-border: rgba(234, 88, 12, 0.34);
+  --accent-strong: #c2410c;
+}
+
+.app-shell.edukids .page-scroll {
+  background:
+    radial-gradient(540px 340px at 10% 8%, rgba(250, 204, 21, 0.14), transparent 70%),
+    radial-gradient(520px 360px at 90% 14%, rgba(249, 115, 22, 0.11), transparent 70%),
+    radial-gradient(520px 360px at 50% 96%, rgba(34, 197, 94, 0.1), transparent 70%),
+    #faf6ee !important;
+}
+
+/* Editorial serif headlines matching reference image */
+.app-shell.edukids .dash-v2-greeting h1,
+.app-shell.edukids .page-heading h1 {
+  font-family: Georgia, Cambria, "Times New Roman", ui-serif, serif !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.025em !important;
+  color: #231710 !important;
+}
+
+/* Crisp white topbar & espresso brand mark */
+.app-shell.edukids .studio-topbar {
+  background: rgba(255, 253, 249, 0.9) !important;
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-bottom: 1px solid #e8e0cf !important;
+}
+
+.app-shell.edukids .studio-brand .brand-mark {
+  background: #2e1e16 !important;
+  color: #ffffff !important;
+}
+
+.app-shell.edukids .studio-brand b,
+.app-shell.edukids .dash-v2-date {
+  color: #ea580c !important;
+}
+
+.app-shell.edukids .studio-nav {
+  background: transparent !important;
+  border: 0 !important;
+}
+
+.app-shell.edukids .studio-nav-btn {
+  color: #5c4d42 !important;
+}
+
+.app-shell.edukids .studio-nav-btn.active {
+  background: rgba(234, 88, 12, 0.1) !important;
+  color: #c2410c !important;
+  box-shadow: none !important;
+}
+
+.app-shell.edukids .studio-tool-pill {
+  background: #ffffff !important;
+  border: 1px solid #e8e0cf !important;
+  color: #5c4d42 !important;
+}
+
+.app-shell.edukids .studio-tool-pill.active {
+  background: #ea580c !important;
+  border-color: #ea580c !important;
+  color: #ffffff !important;
+}
+
+.app-shell.edukids .primary-btn {
+  background: #ea580c !important;
+  border-color: #c2410c !important;
+  color: #ffffff !important;
+  border-radius: 9999px !important;
+}
+
+.app-shell.edukids .primary-btn:hover {
+  background: #c2410c !important;
+}
+
+.app-shell.edukids .subtle-button {
+  background: #ffffff !important;
+  border-color: #dfd5c3 !important;
+  color: #231710 !important;
+  border-radius: 9999px !important;
+}
+
+/* White rounded cards */
+.app-shell.edukids .surface,
+.app-shell.edukids .hero-analytics,
+.app-shell.edukids .dash-v2-panel,
+.app-shell.edukids .dash-v2-tool,
+.app-shell.edukids .account-modal {
+  background: #ffffff !important;
+  border: 1px solid #e8e0cf !important;
+  border-radius: 22px !important;
+  box-shadow: 0 2px 8px rgba(35, 23, 16, 0.04), 0 12px 28px rgba(35, 23, 16, 0.04) !important;
+}
+
+/* Signature Dark Espresso Stats Banner (straight from Edukids reference!) */
+.app-shell.edukids .dash-v2-kpis {
+  background: #2e1e16 !important;
+  border: 1px solid #412b20 !important;
+  border-radius: 22px !important;
+  box-shadow: 0 14px 32px rgba(46, 30, 22, 0.16) !important;
+}
+
+.app-shell.edukids .dash-v2-kpi + .dash-v2-kpi {
+  border-left: 1px solid rgba(255, 255, 255, 0.1) !important;
+}
+
+.app-shell.edukids button.dash-v2-kpi:hover {
+  background: rgba(255, 255, 255, 0.06) !important;
+}
+
+.app-shell.edukids .dash-v2-kpi span {
+  color: #d6c5b8 !important;
+}
+
+.app-shell.edukids .dash-v2-kpi strong {
+  color: #fffdf9 !important;
+}
+
+.app-shell.edukids .dash-v2-kpi small {
+  color: #b4a193 !important;
+}
+
+.app-shell.edukids .dash-v2-kpi:nth-child(1) strong { color: #fb923c !important; }
+.app-shell.edukids .dash-v2-kpi:nth-child(2) strong { color: #4ade80 !important; }
+.app-shell.edukids .dash-v2-kpi:nth-child(3) strong { color: #facc15 !important; }
+.app-shell.edukids .dash-v2-kpi:nth-child(4) strong { color: #38bdf8 !important; }
+
+/* Colorful bottom launcher cards inspired by Edukids 3-card row */
+.app-shell.edukids .dash-v2-tool:nth-child(1) svg { color: #ea580c !important; }
+.app-shell.edukids .dash-v2-tool:nth-child(2) svg { color: #16a34a !important; }
+.app-shell.edukids .dash-v2-tool:nth-child(3) svg { color: #0284c7 !important; }
+.app-shell.edukids .dash-v2-tool:nth-child(4) svg { color: #d97706 !important; }
+
+/* Quick-add button in espresso */
+.app-shell.edukids .dash-v2-quickadd button {
+  background: #2e1e16 !important;
+  color: #fffdf9 !important;
+}
+
+/* Segmented controls */
+.app-shell.edukids .ha-seg {
+  background: #f4eee1 !important;
+  border-color: #e4dac7 !important;
+}
+
+.app-shell.edukids .ha-seg button.active {
+  background: #ffffff !important;
+  color: #231710 !important;
+}
+
+/* Sujo robot & mobile bottom dock */
+.app-shell.edukids .sujo-robot {
+  background: #2e1e16 !important;
+  border-color: #2e1e16 !important;
+}
+
+.app-shell.edukids .sujo-robot__head { fill: #fffdf9 !important; stroke: #fffdf9 !important; }
+.app-shell.edukids .sujo-robot__visor { fill: #2e1e16 !important; }
+.app-shell.edukids .sujo-robot__eye,
+.app-shell.edukids .sujo-robot__spark { fill: #fb923c !important; }
+.app-shell.edukids .sujo-robot__smile { stroke: #4ade80 !important; }
+.app-shell.edukids .sujo-robot__tag { background: #ea580c !important; color: #ffffff !important; }
+
+@media (max-width: 780px) {
+  .app-shell.edukids .dash-v2-kpi:nth-child(3) {
+    border-top: 1px solid rgba(255, 255, 255, 0.1) !important;
+  }
+
+  .app-shell.edukids .dash-v2-kpi:nth-child(4) {
+    border-top: 1px solid rgba(255, 255, 255, 0.1) !important;
+  }
+
+  .app-shell.edukids .mobile-bottom-nav {
+    background: rgba(255, 253, 249, 0.92) !important;
+    border: 1px solid #e4dac7 !important;
+  }
+
+  .app-shell.edukids .mobile-bottom-nav button.on {
+    background: rgba(234, 88, 12, 0.12) !important;
+    color: #ea580c !important;
+  }
+}
+
+/* Visual Study Output (SVG Mind Map, Diagram & Graph) */
+.visual-study-card {
+  margin-bottom: 14px;
+  padding: 14px;
+  border-radius: 14px;
+  border: 1px solid var(--craft-hairline);
+  background: var(--panel-2);
+}
+
+.visual-study-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+  font-size: 12px;
+  font-weight: 650;
+  color: var(--muted);
+}
+
+.visual-study-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 10px;
+  background: var(--panel);
+  border: 1px solid var(--line-soft);
+}
