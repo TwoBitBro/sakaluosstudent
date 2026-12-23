@@ -22,7 +22,7 @@ function loadGsiScript(): Promise<void> {
     const existing = document.getElementById("google-gsi-client") as HTMLScriptElement | null;
     if (existing) {
       existing.addEventListener("load", () => resolve(), { once: true });
-      existing.addEventListener("error", () => reject(new Error("Could not load Google Sign-In script.")), { once: true });
+      existing.addEventListener("error", () => reject(new Error("Could not load Google Identity Services.")), { once: true });
       return;
     }
     const script = document.createElement("script");
@@ -31,7 +31,7 @@ function loadGsiScript(): Promise<void> {
     script.async = true;
     script.defer = true;
     script.onload = () => resolve();
-    script.onerror = () => reject(new Error("Could not load Google Sign-In script."));
+    script.onerror = () => reject(new Error("Could not load Google Identity Services."));
     document.head.appendChild(script);
   });
 }
@@ -91,7 +91,7 @@ export default function GoogleDriveSync({
     setNotice("");
     if (!googleClientId) {
       setNotice(
-        "Add NEXT_PUBLIC_GOOGLE_CLIENT_ID to .env.local (and enable Google Drive API in Google Cloud Console) to activate Google Drive auto-sync.",
+        "Google Drive backup is not configured for this deployment. Configure NEXT_PUBLIC_GOOGLE_CLIENT_ID and enable the Google Drive API to connect it.",
       );
       return;
     }
@@ -207,7 +207,7 @@ export default function GoogleDriveSync({
           checked={meta.autoSync}
           onChange={(e) => updateMeta({ ...meta, autoSync: e.target.checked })}
         />
-        <span>Automatically sync backup after signing in with Google</span>
+        <span>Automatically sync backup after connecting Google Drive</span>
       </label>
 
       {error && <div className="inline-error">{error}</div>}

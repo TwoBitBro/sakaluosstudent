@@ -8,6 +8,7 @@ import { apiUrl } from "@/lib/api-url";
 import { aiNetworkErrorMessage, OFFLINE_AI_MESSAGE } from "@/lib/ai-offline";
 import { deleteRecord, listRecords, putRecord, type StoredRecord } from "@/lib/storage/storageService";
 import { composeVoiceTranscript } from "@/lib/voice-transcript";
+import { isAndroidNativeSpeechAvailable, recognizeNativeSpeech } from "@/lib/native-speech";
 
 type SujoMessage = {
   id: string;
@@ -137,7 +138,8 @@ export default function SujoAssistant({
   const finalTranscriptRef = useRef("");
   const scrollEndRef = useRef<HTMLDivElement>(null);
 
-  const speechRecognitionSupported = typeof window !== "undefined" && Boolean(getSpeechRecognitionCtor());
+  const speechRecognitionSupported = typeof window !== "undefined"
+    && (isAndroidNativeSpeechAvailable() || Boolean(getSpeechRecognitionCtor()));
   const ttsSupported = typeof window !== "undefined" && "speechSynthesis" in window;
 
   useEffect(() => {
@@ -357,12 +359,41 @@ export default function SujoAssistant({
     onStatus?.("All Sujo chat history cleared from this device.");
   }
 
-  function startVoiceListening() {
+  async function startVoiceListening() {
     setVoiceNotice("");
     if (!voiceInputEnabled) {
       setVoiceNotice("Voice input is turned off. Enable it below to speak to Sujo.");
       return;
     }
+    if (isAndroidNativeSpeechAvailable()) {
+      stopSpeech();
+      finalTranscriptRef.current = "";
+      setLiveTranscript("");
+      setListening(true);
+      try {
+        const result = await recognizeNativeSpeech(voiceLang);
+        if (result.cancelled) {
+          setVoiceNotice("Voice input was cancelled.");
+          return;
+        }
+        const transcript = result.transcript.trim();
+        if (!transcript) {
+          setVoiceNotice("No speech was recognized. Check your microphone and try again.");
+          return;
+        }
+        finalTranscriptRef.current = transcript;
+        setLiveTranscript(transcript);
+        await sendMessage(transcript, "voice");
+      } catch (reason) {
+        setVoiceNotice(reason instanceof Error
+          ? reason.message
+          : "Could not start Android speech recognition.");
+      } finally {
+        setListening(false);
+      }
+      return;
+    }
+
     const Ctor = getSpeechRecognitionCtor();
     if (!Ctor) {
       setVoiceNotice("Speech recognition is not supported in this browser or WebView. Switch to Text mode to chat with Sujo.");
@@ -521,7 +552,9 @@ export default function SujoAssistant({
               </div>
               <p className="sujo-voice-sub">
                 {speechRecognitionSupported
-                  ? "Tap the mic button to speak naturally. Your transcript is saved right in this chat."
+                  ? isAndroidNativeSpeechAvailable()
+                    ? "Tap Start speaking to open Android speech recognition. Your transcript is saved in this chat."
+                    : "Tap the mic button to speak naturally. Your transcript is saved right in this chat."
                   : "Speech recognition isn’t supported in this browser/WebView. You can still listen to replies or switch to Text mode."}
               </p>
               {liveTranscript && (
@@ -535,8 +568,8 @@ export default function SujoAssistant({
                 <button
                   type="button"
                   className={`primary-btn${listening ? " is-recording" : ""}`}
-                  onClick={listening ? stopVoiceListening : startVoiceListening}
-                  disabled={busy}
+                  onClick={() => { if (listening) stopVoiceListening(); else void startVoiceListening(); }}
+                  disabled={busy || (listening && isAndroidNativeSpeechAvailable())}
                 >
                   {listening ? "Stop listening" : "Start speaking"}
                 </button>

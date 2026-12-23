@@ -23,7 +23,7 @@ import NotesEditor from "@/components/NotesEditor";
 import MistakeNotebook from "@/components/MistakeNotebook";
 import VocabularyBuilder from "@/components/VocabularyBuilder";
 import DashboardHeroAnalytics from "@/components/DashboardHeroAnalytics";
-import AccountModal, { loadActiveAccount, type LocalAccount } from "@/components/AccountModal";
+import StudentProfileModal from "@/components/StudentProfileModal";
 import StudyDuel from "@/components/StudyDuel";
 import VisualStudyOutput from "@/components/VisualStudyOutput";
 import GoogleDriveSync from "@/components/GoogleDriveSync";
@@ -40,6 +40,7 @@ import type { ThemeTransitionRequest } from "@/lib/theme-transitions";
 import { clearAllLocalData, initializeLocalStorage, requestPersistentStorage } from "@/lib/storage/storageManager";
 import { listRecords, putRecord, replaceRecords, replaceRecordsAtomically, type StoredRecord } from "@/lib/storage/storageService";
 import { aiNetworkErrorMessage, OFFLINE_AI_MESSAGE } from "@/lib/ai-offline";
+import { loadStudentProfile, type StudentProfile } from "@/lib/student-profile";
 import { describeTaskDeadline } from "@/lib/task-deadlines";
 import { NativeFocus } from "@/lib/native-focus";
 import { getFocusSetupPrompt } from "@/lib/focus-readiness";
@@ -194,8 +195,8 @@ export default function Home() {
   const [navDropdown, setNavDropdown] = useState<"ai" | "more" | null>(null);
   const [cmdOpen, setCmdOpen] = useState(false);
   const [quickTaskTitle, setQuickTaskTitle] = useState("");
-  const [account, setAccount] = useState<LocalAccount | null>(null);
-  const [accountModalOpen, setAccountModalOpen] = useState(false);
+  const [studentProfile, setStudentProfile] = useState<StudentProfile | null>(null);
+  const [profileModalOpen, setProfileModalOpen] = useState(false);
   const [theme, setTheme] = useState("edukids");
   const activeThemeRef = useRef(theme);
   const [selectedThemeId, setSelectedThemeId] = useState("edukids");
@@ -259,7 +260,11 @@ export default function Home() {
         setThemeCategory(savedTheme.category);
       }
       setSidebarCollapsed(localStorage.getItem("student-os-sidebar-collapsed") === "true");
-      setAccount(loadActiveAccount());
+      try {
+        setStudentProfile(loadStudentProfile());
+      } catch (error) {
+        setStatus(error instanceof Error ? error.message : "Could not load your local username.");
+      }
       const savedGoal = Number(localStorage.getItem("student-os-daily-goal"));
       if (Number.isFinite(savedGoal) && savedGoal >= 15 && savedGoal <= 720) setDailyGoalMinutes(savedGoal);
     }, 0);
@@ -905,7 +910,7 @@ export default function Home() {
       <label className="nav-search"><Icon name="search" size={16}/><input placeholder="Find a tool…" value={query} onChange={(e) => setQuery(e.target.value)}/><kbd>⌘ K</kbd></label>
       <nav className="main-nav" aria-label="Student OS navigation">{[...new Set(visibleNav.map((item) => item.group))].map((group) => <div className="nav-group" key={group}><div className="nav-caption">{group}</div>{visibleNav.filter((item) => item.group === group).map((item) => <button key={item.title} className={`nav-link ${view === item.title ? "active" : ""}`} data-tooltip={item.title} aria-label={item.title} aria-current={view === item.title ? "page" : undefined} onClick={() => { setView(item.title); const nextFeature=featureFor[item.title]; if(nextFeature)setAiFeature(nextFeature); if(item.title==="Exam Mode"||item.title==="Revision Centre")setAiFeature("questions"); setMenuOpen(false); setStatus(""); }}>{view === item.title && <i/>}<Icon name={item.icon}/><span>{item.title}</span>{["AI Question Generator", "Focus Mode"].includes(item.title) && <span className="nav-shortcut">↵</span>}</button>)}</div>)}</nav>
       <div className="sidebar-bottom">
-        <button className="profile-chip" onClick={() => setView("Profile and Settings")}><span className="avatar">S</span><span className="profile-text"><b>This device</b><small>Private workspace</small></span><Icon name="settings" size={16}/></button></div>
+        <button className="profile-chip" onClick={() => setView("Profile and Settings")}><span className="avatar">{studentProfile?.username.slice(0, 1).toUpperCase() || "S"}</span><span className="profile-text"><b>{studentProfile?.username || "This device"}</b><small>Private workspace</small></span><Icon name="settings" size={16}/></button></div>
     </aside>
     <main className="main-area">
       <header className="studio-topbar">
@@ -959,10 +964,10 @@ export default function Home() {
           </button>
           <button className="icon-btn theme-btn" onClick={openThemeStudio} aria-label="Open Theme Studio" title="Theme Studio"><Icon name="palette"/></button>
           <button className="icon-btn notification-btn" onClick={() => setView("Notifications")} aria-label="Notifications" title="Notifications"><Icon name="bell"/></button>
-          <button type="button" className="studio-login-btn" onClick={() => setAccountModalOpen(true)}>
-            {account ? account.name.split(" ")[0] : "Sign in"}
+          <button type="button" className="studio-login-btn" onClick={() => setProfileModalOpen(true)}>
+            {studentProfile ? `@${studentProfile.username}` : "Choose username"}
           </button>
-          <button className="top-avatar" onClick={() => setAccountModalOpen(true)} aria-label="Account" title={account ? account.name : "Sign in"}>{account ? account.name.slice(0, 1).toUpperCase() : "S"}</button>
+          <button className="top-avatar" onClick={() => setProfileModalOpen(true)} aria-label={studentProfile ? `Student username @${studentProfile.username}` : "Choose your username"} title={studentProfile ? `@${studentProfile.username}` : "Choose your username"}>{studentProfile?.username.slice(0, 1).toUpperCase() || "S"}</button>
         </div>
       </header>
       {cmdOpen && (
@@ -1257,7 +1262,7 @@ export default function Home() {
         {view === "Privacy Policy" && <PrivacyPolicy onBack={() => setView("Dashboard")}/>}
         {view === "Student Community" && (
           <StudyDuel
-            myName={account?.name || "Student"}
+            myName={studentProfile?.username || "Student"}
             focusMinutes={focusTotal}
             tasksDone={completeCount}
             cardsReviewed={Object.values(flashcardReviewHistory).reduce((sum, v) => sum + (Number.isFinite(v) ? Math.max(0, v) : 0), 0)}
@@ -1589,9 +1594,9 @@ export default function Home() {
                   <div><div className="section-kicker">DEVICE STORAGE</div><h3>Your private workspace</h3></div>
                 </div>
                   <div className="settings-profile">
-                    <span className="avatar large-avatar">{account ? account.name.slice(0, 1).toUpperCase() : "S"}</span>
-                    <div><b>{account ? account.name : "This device"}</b><small>{account ? account.email : "No account signed in yet"}</small></div>
-                    <button type="button" className="subtle-button" style={{ marginLeft: "auto" }} onClick={() => setAccountModalOpen(true)}>{account ? "Manage account" : "Sign in"}</button>
+                    <span className="avatar large-avatar">{studentProfile?.username.slice(0, 1).toUpperCase() || "S"}</span>
+                    <div><b>{studentProfile ? `@${studentProfile.username}` : "No username set"}</b><small>Saved privately on this device</small></div>
+                    <button type="button" className="subtle-button" style={{ marginLeft: "auto" }} onClick={() => setProfileModalOpen(true)}>{studentProfile ? "Change username" : "Choose username"}</button>
                   </div>
                 <AotThemeStickers themeId={theme} placement="profile-eren"/>
                 <div className="settings-row">
@@ -1622,7 +1627,7 @@ export default function Home() {
                   <span className="pill-tag">{items.length} items</span>
                 </div>
                 <BackupManager onStatus={setStatus}/>
-                <GoogleDriveSync accountEmail={account?.email || null} onStatus={setStatus}/>
+                <GoogleDriveSync accountEmail={studentProfile?.email || null} onStatus={setStatus}/>
                 <ThemeStudio
                   themes={themes}
                   selectedId={selectedThemeId}
@@ -1705,13 +1710,16 @@ export default function Home() {
       }}
       onStatus={setStatus}
     />
-    <AccountModal
-      isOpen={accountModalOpen}
-      account={account}
-      onClose={() => setAccountModalOpen(false)}
-      onAuthenticated={(next) => { setAccount(next); setStatus(`Signed in as ${next.name}.`); }}
-      onSignOut={() => { setAccount(null); setStatus("Signed out of your local account."); }}
-    />
+    {profileModalOpen && (
+      <StudentProfileModal
+        profile={studentProfile}
+        onClose={() => setProfileModalOpen(false)}
+        onSave={(next) => {
+          setStudentProfile(next);
+          setStatus(`Username set to @${next.username}.`);
+        }}
+      />
+    )}
     {themeTransition && (
       <ThemeTransitionOverlay
         key={themeTransition.token}

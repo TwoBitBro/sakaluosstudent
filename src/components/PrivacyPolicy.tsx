@@ -29,6 +29,10 @@ export default function PrivacyPolicy({ onBack }: { onBack?: () => void }) {
             Website browser storage and Android app storage are separate environments. Data does not move
             between them automatically unless you export a backup or restore one yourself.
           </p>
+          <p>
+            Your chosen username is stored locally on this device. It is not a login, is not guaranteed to be
+            unique, and does not sync to another device.
+          </p>
         </section>
 
         <section>
@@ -49,13 +53,13 @@ export default function PrivacyPolicy({ onBack }: { onBack?: () => void }) {
         </section>
 
         <section>
-          <h2>3. Google Sign-In &amp; Google Drive Backup (Optional)</h2>
+          <h2>3. Google Drive Backup (Optional)</h2>
           <p>
-            If you choose to sign in with Google or connect Google Drive backup, Student OS requests only the
-            minimum scopes needed:
+            Student OS does not use Google as an account sign-in. If you choose to connect Google Drive backup,
+            it requests only the scopes needed to identify the connected account and access its private app folder:
           </p>
           <ul>
-            <li><strong><code>openid email profile</code>:</strong> to display your name and email address inside the app.</li>
+            <li><strong><code>openid email profile</code>:</strong> to identify the Google account connected for backup.</li>
             <li><strong><code>https://www.googleapis.com/auth/drive.appdata</code>:</strong> to save and restore <code>student-os-backup.zip</code> inside a hidden, app-only folder in your own Google Drive. Student OS cannot view, edit, or delete any of your other Google Drive files.</li>
           </ul>
           <p>
@@ -67,14 +71,14 @@ export default function PrivacyPolicy({ onBack }: { onBack?: () => void }) {
         <section>
           <h2>4. Android APK Permissions</h2>
           <p>
-            The Android app requests system permissions only when you choose to enable the matching feature in
-            Focus Mode:
+            The Android app includes the permissions needed for these features. Special access is requested only
+            when you choose to enable the matching feature:
           </p>
           <ul>
             <li><strong>Do Not Disturb (<code>ACCESS_NOTIFICATION_POLICY</code>):</strong> silences notifications during active focus sessions and restores your previous setting when a session pauses or ends.</li>
             <li><strong>Exact Alarms (<code>SCHEDULE_EXACT_ALARM</code>):</strong> ensures focus sessions end accurately on time.</li>
             <li><strong>App blocking:</strong> not included in this Android release. The app does not request Accessibility access or query installed apps.</li>
-            <li><strong>Internet:</strong> used for AI study requests, optional Google Sign-In/Drive backup, and checking updates.</li>
+            <li><strong>Internet:</strong> used for AI study requests, optional Google Drive backup, and checking updates.</li>
           </ul>
         </section>
 
@@ -91,8 +95,8 @@ export default function PrivacyPolicy({ onBack }: { onBack?: () => void }) {
           <h2>6. Voice Input &amp; Speech Playback</h2>
           <p>
             When you use voice input or spoken replies, audio recognition and text-to-speech are handled by your
-            browser or device&apos;s built-in speech services. Student OS does not record or store raw voice audio
-            files on its server.
+            browser or device&apos;s built-in speech services. On Android, voice input opens the device&apos;s speech
+            recognition interface. Student OS does not record or store raw voice audio files on its server.
           </p>
         </section>
 

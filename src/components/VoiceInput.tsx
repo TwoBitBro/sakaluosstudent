@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { composeVoiceTranscript, type SpeechRecognitionResultLike } from "@/lib/voice-transcript";
+import { isAndroidNativeSpeechAvailable, recognizeNativeSpeech } from "@/lib/native-speech";
 
 type SpeechRecognitionEventLike = Event & { results: ArrayLike<SpeechRecognitionResultLike> };
 type SpeechRecognitionLike = {
@@ -60,11 +61,37 @@ export default function VoiceInput({ value, onChange }: { value: string; onChang
   }, []);
 
   function stop() {
+    if (!recognitionRef.current) return;
     setStatus("Finishing voice input…");
     recognitionRef.current?.stop();
   }
 
-  function start() {
+  async function start() {
+    baseValueRef.current = latestValueRef.current;
+    if (isAndroidNativeSpeechAvailable()) {
+      setActive(true);
+      setStatus("Opening Android speech recognition…");
+      try {
+        const result = await recognizeNativeSpeech(language);
+        if (result.cancelled) {
+          setStatus("Voice input was cancelled.");
+        } else if (result.transcript.trim()) {
+          onChange(composeVoiceTranscript(baseValueRef.current, [{
+            isFinal: true,
+            0: { transcript: result.transcript },
+          }]));
+          setStatus("Voice input finished. You can edit your question or start again.");
+        } else {
+          setStatus("No speech was recognized. Check your microphone and try again.");
+        }
+      } catch (error) {
+        setStatus(error instanceof Error ? error.message : "Could not start Android speech recognition.");
+      } finally {
+        setActive(false);
+      }
+      return;
+    }
+
     if (!window.isSecureContext && window.location.hostname !== "localhost") {
       setStatus("Microphone access requires a secure connection (HTTPS).");
       return;
@@ -78,7 +105,6 @@ export default function VoiceInput({ value, onChange }: { value: string; onChang
 
     const recognition = new Constructor();
     recognitionRef.current = recognition;
-    baseValueRef.current = latestValueRef.current;
     recognition.lang = language;
     recognition.continuous = true;
     recognition.interimResults = true;
@@ -103,9 +129,11 @@ export default function VoiceInput({ value, onChange }: { value: string; onChang
 
     try {
       setStatus("Starting microphone…");
+      setActive(true);
       recognition.start();
     } catch (error) {
       recognitionRef.current = null;
+      setActive(false);
       const name = error instanceof DOMException ? error.name : "";
       setStatus(name === "NotAllowedError" || name === "SecurityError"
         ? recognitionErrorMessage("not-allowed")
@@ -131,10 +159,11 @@ export default function VoiceInput({ value, onChange }: { value: string; onChang
       <button
         type="button"
         className={`voice-button ${active ? "active" : ""}`}
-        onClick={active ? stop : start}
+        onClick={() => { if (active) stop(); else void start(); }}
+        disabled={active && isAndroidNativeSpeechAvailable()}
         aria-pressed={active}
       >
-        {active ? "Stop listening" : "Speak your question"}
+        {active ? (isAndroidNativeSpeechAvailable() ? "Listening…" : "Stop listening") : "Speak your question"}
       </button>
       {status && <small className="voice-status" role="status" aria-live="polite">{status}</small>}
     </div>
