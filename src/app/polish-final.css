@@ -396,3 +396,60 @@
   background: var(--craft-surface-subtle);
   color: var(--text);
 }
+
+/* Visual Flow Diagram cards */
+.visual-flow-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.visual-flow-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.visual-flow-box {
+  width: 100%;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1.5px solid var(--line);
+  background: var(--panel);
+}
+
+.visual-flow-num {
+  width: 24px;
+  height: 24px;
+  border-radius: 9999px;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+
+.visual-flow-box b {
+  display: block;
+  font-size: 13.5px;
+  color: var(--text);
+}
+
+.visual-flow-box small {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.45;
+}
+
+.visual-flow-arrow {
+  color: var(--quiet);
+  font-size: 16px;
+  line-height: 1;
+  padding: 2px 0;
+}

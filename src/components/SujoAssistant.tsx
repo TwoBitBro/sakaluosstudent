@@ -66,13 +66,13 @@ function getSpeechRecognitionCtor(): (new () => BrowserSpeechRecognition) | null
 
 function buildVisualInstruction(mode: VisualOutputMode): string {
   if (mode === "diagram") {
-    return "\n\nFormat your answer with a clear ASCII/Unicode concept flow diagram inside a code block plus brief labeled explanation of each step.";
+    return "\n\nFormat your answer as a structured flow diagram using `# Main Title` followed by `## Step Title` sections (3 to 7 steps), each with a concise 1-line explanation bullet `- ...`. Avoid ASCII art boxes.";
   }
   if (mode === "mindmap") {
-    return "\n\nPresent a structured hierarchical mind map using nested bullet levels (Main Topic → Branches → Sub-points → Key facts), followed by a concise takeaway.";
+    return "\n\nPresent a structured hierarchical mind map using `# Main Topic`, then `## Branch` headings (3 to 7 branches), each with indented `- sub-point` bullets, followed by a concise takeaway.";
   }
   if (mode === "graph") {
-    return "\n\nExplain the mathematical/scientific relationship clearly with a Markdown data table of sample points derived from the actual equation/data provided (never fabricate experimental data), axes labels, trend, and key intercepts.";
+    return "\n\nExplain the mathematical/scientific relationship clearly with a 2-column numeric Markdown table (`| x | y |`) containing at least 6 sample numeric rows derived from the actual equation/data provided (never fabricate experimental data), plus axes labels, trend, and key intercepts.";
   }
   if (mode === "summary") {
     return "\n\nProvide a crisp visual summary: **Core Idea**, **Key Terms Table**, **Formulas / Rules**, and **Quick Recall Checklist**.";
