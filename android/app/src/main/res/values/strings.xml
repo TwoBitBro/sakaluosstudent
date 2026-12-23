@@ -4,6 +4,4 @@
     <string name="title_activity_main">Student OS</string>
     <string name="package_name">app.vercel.sakaluosstudent</string>
     <string name="custom_url_scheme">app.vercel.sakaluosstudent</string>
-    <string name="focus_accessibility_service_label">Student OS app blocking</string>
-    <string name="focus_accessibility_service_description">During active Focus Mode sessions, Student OS checks only the foreground app package name to block apps you selected. It does not read screen content, messages, passwords, or keystrokes.</string>
 </resources>

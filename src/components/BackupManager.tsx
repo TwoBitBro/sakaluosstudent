@@ -248,7 +248,6 @@ export default function BackupManager({ onStatus }: { onStatus: (message: string
     setError("");
     setProgress("Creating a safety copy…");
     try {
-      let missingSelectedApps = 0;
       const result = await restoreBackup(candidate.file, {
         onProgress: (step) => {
           setProgress(step === "validating" ? "Validating backup…"
@@ -258,18 +257,13 @@ export default function BackupManager({ onStatus }: { onStatus: (message: string
         },
         ...(isAndroid ? {
           getNativeFocusPreferences: async () => NativeFocus.getBackupPreferences(),
-          applyNativeFocusPreferences: async (preferences: {
-            dndEnabled: boolean;
-            blockingEnabled: boolean;
-            selectedPackages: string[];
-          }) => {
-            const restored = await NativeFocus.restoreBackupPreferences(preferences);
-            missingSelectedApps = restored.missingSelectedApps || 0;
+          applyNativeFocusPreferences: async (preferences) => {
+            await NativeFocus.restoreBackupPreferences(preferences);
           },
         } : {}),
       });
       setCandidate(null);
-      onStatus(`Backup restored. A safety copy was saved on this device (${result.safetyBackup.info.filename}).${missingSelectedApps ? ` ${missingSelectedApps} selected apps are not installed on this device.` : ""} Reloading Student OS.`);
+      onStatus(`Backup restored. A safety copy was saved on this device (${result.safetyBackup.info.filename}). Reloading Student OS.`);
       window.location.reload();
     } catch (cause) {
       setError(errorMessage(cause, "Could not restore the backup."));

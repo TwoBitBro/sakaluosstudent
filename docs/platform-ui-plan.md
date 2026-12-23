@@ -17,4 +17,4 @@ Student OS exposes `data-platform={platform}` on `.app-shell` (`"android"` when 
 - **Header:** Compact sticky header with hamburger menu, current screen title, and clean action icons. Safe-area top inset respected.
 - **Smart Timetable 2.0 (7-Day Primary):** Preserves the complete **7-day weekly grid** with smooth horizontal scroll, sticky day header row, sticky time gutter, readable subject blocks (never tiny illegible strips), zoom toggle, and single-tap to edit/add sessions. Daily timeline stays available as an optional secondary toggle.
 - **Modals & Sheets:** Bottom-sheet-inspired mobile modals with full-width stacked actions and safe-area padding.
-- **System Preservation:** Android DND & app-blocking controls (`FocusDeviceControls`) and local-first IndexedDB storage remain untouched.
+- **System Preservation:** Android Do Not Disturb controls (`FocusDeviceControls`) and local-first IndexedDB storage remain available; app blocking is not included in the Android build.

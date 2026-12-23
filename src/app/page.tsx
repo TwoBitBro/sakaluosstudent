@@ -234,7 +234,7 @@ export default function Home() {
   const [focusHistory, setFocusHistory] = useState<Record<string, number>>({});
   const [completedTaskHistory, setCompletedTaskHistory] = useState<Record<string, number>>({});
   const [flashcardReviewHistory, setFlashcardReviewHistory] = useState<Record<string, number>>({});
-  const [focusSetupPrompt, setFocusSetupPrompt] = useState<"dnd" | "blocking" | null>(null);
+  const [focusSetupPrompt, setFocusSetupPrompt] = useState<"dnd" | null>(null);
   const [flashcards, setFlashcards] = useState<Flashcard[]>([]);
   const [flashcardDecks, setFlashcardDecks] = useState<FlashcardImportDeck[]>([]);
   const [flashcardImportOpen, setFlashcardImportOpen] = useState(false);
@@ -458,7 +458,7 @@ export default function Home() {
     setTimerRunning(false);
     setIsBreak(false);
     setSeconds(focusMinutes * 60);
-    setStatus("The Android focus session ended early. Selected apps are unblocked.");
+    setStatus("The Android focus session ended early.");
   }, [focusMinutes, focusSession, recordFocusMinutes, setFocusSession, setIsBreak, setSeconds, setStatus, setTimerRunning]);
 
   useEffect(() => {
@@ -492,7 +492,7 @@ export default function Home() {
       ? crypto.randomUUID()
       : `focus-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
 
-  async function toggleFocusTimer(options: { skipDndPrompt?: boolean; skipBlockingPrompt?: boolean } = {}) {
+  async function toggleFocusTimer(options: { skipDndPrompt?: boolean } = {}) {
     if (!localStateLoaded) {
       setStatus("Local study data is still loading. Try again in a moment.");
       return;
@@ -510,7 +510,7 @@ export default function Home() {
         setFocusSession(paused);
         setTimerRunning(false);
         setSeconds(paused.remainingSeconds);
-        setStatus("Focus session paused. Android DND is restored and app blocking is inactive while paused.");
+        setStatus("Focus session paused. Android Do Not Disturb is restored while paused.");
       } catch (error) {
         setStatus(error instanceof Error ? `Could not pause Android focus protections: ${error.message}` : "Could not pause Android focus protections.");
       }
@@ -533,7 +533,6 @@ export default function Home() {
         const setupPrompt = getFocusSetupPrompt(nativeStatus, {
           phase: nextSession.phase,
           skipDndPrompt: options.skipDndPrompt,
-          skipBlockingPrompt: options.skipBlockingPrompt,
         });
         if (setupPrompt) {
           setFocusSetupPrompt(setupPrompt);
@@ -1413,17 +1412,9 @@ export default function Home() {
               setFocusSetupPrompt(null);
               void toggleFocusTimer({ skipDndPrompt: true });
             }}
-            onBlockingReady={() => {
-              setFocusSetupPrompt(null);
-              void toggleFocusTimer({ skipBlockingPrompt: true });
-            }}
             onContinueWithoutDnd={() => {
               setFocusSetupPrompt(null);
               void toggleFocusTimer({ skipDndPrompt: true });
-            }}
-            onContinueWithoutBlocking={() => {
-              setFocusSetupPrompt(null);
-              void toggleFocusTimer({ skipBlockingPrompt: true });
             }}
           />
           <div className="focus-summary">

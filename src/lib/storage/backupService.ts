@@ -41,8 +41,8 @@ const SUPPORTED_FILE_TYPES = new Set([
 
 export type NativeFocusBackupPreferences = {
   dndEnabled: boolean;
-  blockingEnabled: boolean;
-  selectedPackages: string[];
+  blockingEnabled?: boolean;
+  selectedPackages?: string[];
 };
 
 export type BackupSummary = {
@@ -154,21 +154,20 @@ function backupFilename(date = new Date()): string {
 }
 
 function parseNativeFocusPreferences(value: unknown): NativeFocusBackupPreferences {
+  const validSelectedPackages = isPlainObject(value)
+    && (value.selectedPackages === undefined
+      || (Array.isArray(value.selectedPackages)
+        && value.selectedPackages.length <= 200
+        && value.selectedPackages.every((item) =>
+          typeof item === "string" && /^[A-Za-z0-9_.]{1,255}$/.test(item),
+        )));
   if (!isPlainObject(value)
     || typeof value.dndEnabled !== "boolean"
-    || typeof value.blockingEnabled !== "boolean"
-    || !Array.isArray(value.selectedPackages)
-    || value.selectedPackages.length > 200
-    || !value.selectedPackages.every((item) =>
-      typeof item === "string" && /^[A-Za-z0-9_.]{1,255}$/.test(item),
-    )) {
+    || !validSelectedPackages
+    || (value.blockingEnabled !== undefined && typeof value.blockingEnabled !== "boolean")) {
     throw new Error("The backup contains invalid Android focus preferences.");
   }
-  return {
-    dndEnabled: value.dndEnabled,
-    blockingEnabled: value.blockingEnabled,
-    selectedPackages: [...new Set(value.selectedPackages as string[])],
-  };
+  return { dndEnabled: value.dndEnabled };
 }
 
 async function collectBackupData(

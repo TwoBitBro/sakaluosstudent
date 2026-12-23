@@ -19,21 +19,25 @@ final class FocusSessionManager {
     private static final String END_AT = "session_end_at";
     private static final String PAUSED = "session_paused";
     private static final String REMAINING_MS = "session_remaining_ms";
-    private static final String RESTRICTIONS = "session_restrictions";
     private static final String DND_ENABLED = "session_dnd_enabled";
-    private static final String BLOCKING_ENABLED = "session_blocking_enabled";
     private static final String DND_RESTORE_PENDING = "dnd_restore_pending";
     private static final String DND_PREVIOUS_FILTER = "dnd_previous_filter";
     private static final String DND_APPLIED_FILTER = "dnd_applied_filter";
-    private static final String ACCESSIBILITY_CONSENT = "accessibility_consent";
     private static final String DND_PREFERENCE = "dnd_preference";
-    private static final String BLOCKING_PREFERENCE = "blocking_preference";
-    private static final String SELECTED_PACKAGES = "selected_packages";
 
     private FocusSessionManager() {}
 
     static SharedPreferences preferences(Context context) {
         return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+    }
+
+    static void clearLegacyAppBlockingPreferences(Context context) {
+        preferences(context).edit()
+            .remove("session_blocking_enabled")
+            .remove("accessibility_consent")
+            .remove("blocking_preference")
+            .remove("selected_packages")
+            .apply();
     }
 
     static boolean canScheduleExactAlarms(Context context) {
@@ -71,9 +75,7 @@ final class FocusSessionManager {
         Context context,
         String sessionId,
         long durationMillis,
-        boolean restrictions,
-        boolean dndEnabled,
-        boolean blockingEnabled
+        boolean dndEnabled
     ) {
         if (sessionId == null || sessionId.isEmpty() || durationMillis < 1000) {
             throw new IllegalArgumentException("A valid focus session and duration are required.");
@@ -87,17 +89,14 @@ final class FocusSessionManager {
 
         long endAt = System.currentTimeMillis() + durationMillis;
         SharedPreferences prefs = preferences(context);
-        boolean applyDnd = restrictions && dndEnabled;
-        boolean applyBlocking = restrictions && blockingEnabled;
+        boolean applyDnd = dndEnabled;
         prefs.edit()
             .putBoolean(ACTIVE, true)
             .putString(SESSION_ID, sessionId)
             .putLong(END_AT, endAt)
             .putBoolean(PAUSED, false)
             .putLong(REMAINING_MS, durationMillis)
-            .putBoolean(RESTRICTIONS, restrictions)
             .putBoolean(DND_ENABLED, applyDnd)
-            .putBoolean(BLOCKING_ENABLED, applyBlocking)
             .commit();
 
         try {
@@ -175,34 +174,12 @@ final class FocusSessionManager {
         }
     }
 
-    static boolean hasAccessibilityConsent(Context context) {
-        return preferences(context).getBoolean(ACCESSIBILITY_CONSENT, false);
-    }
-
     static boolean isDndEnabled(Context context) {
         return preferences(context).getBoolean(DND_PREFERENCE, false);
     }
 
-    static boolean isBlockingEnabled(Context context) {
-        return preferences(context).getBoolean(BLOCKING_PREFERENCE, false);
-    }
-
     static boolean isDndRestorePending(Context context) {
         return preferences(context).getBoolean(DND_RESTORE_PENDING, false);
-    }
-
-    static String[] selectedPackages(Context context) {
-        java.util.Set<String> packages = preferences(context).getStringSet(SELECTED_PACKAGES, java.util.Collections.emptySet());
-        return packages.toArray(new String[0]);
-    }
-
-    static boolean isSelectedPackage(Context context, String packageName) {
-        return preferences(context).getStringSet(SELECTED_PACKAGES, java.util.Collections.emptySet()).contains(packageName);
-    }
-
-    static boolean isBlockingActive(Context context) {
-        Session session = getSession(context);
-        return session != null && !session.paused && session.restrictions && session.blockingEnabled;
     }
 
     private static Session readSession(SharedPreferences prefs) {
@@ -211,9 +188,7 @@ final class FocusSessionManager {
             prefs.getLong(END_AT, 0),
             prefs.getBoolean(PAUSED, false),
             prefs.getLong(REMAINING_MS, 0),
-            prefs.getBoolean(RESTRICTIONS, false),
-            prefs.getBoolean(DND_ENABLED, false),
-            prefs.getBoolean(BLOCKING_ENABLED, false)
+            prefs.getBoolean(DND_ENABLED, false)
         );
     }
 
@@ -259,9 +234,7 @@ final class FocusSessionManager {
             .remove(END_AT)
             .putBoolean(PAUSED, false)
             .remove(REMAINING_MS)
-            .putBoolean(RESTRICTIONS, false)
             .putBoolean(DND_ENABLED, false)
-            .putBoolean(BLOCKING_ENABLED, false)
             .commit();
     }
 
@@ -281,26 +254,20 @@ final class FocusSessionManager {
         final long endAt;
         final boolean paused;
         final long remainingMillis;
-        final boolean restrictions;
         final boolean dndEnabled;
-        final boolean blockingEnabled;
 
         Session(
             String id,
             long endAt,
             boolean paused,
             long remainingMillis,
-            boolean restrictions,
-            boolean dndEnabled,
-            boolean blockingEnabled
+            boolean dndEnabled
         ) {
             this.id = id;
             this.endAt = endAt;
             this.paused = paused;
             this.remainingMillis = remainingMillis;
-            this.restrictions = restrictions;
             this.dndEnabled = dndEnabled;
-            this.blockingEnabled = blockingEnabled;
         }
     }
 }

@@ -73,7 +73,7 @@ export default function PrivacyPolicy({ onBack }: { onBack?: () => void }) {
           <ul>
             <li><strong>Do Not Disturb (<code>ACCESS_NOTIFICATION_POLICY</code>):</strong> silences notifications during active focus sessions and restores your previous setting when a session pauses or ends.</li>
             <li><strong>Exact Alarms (<code>SCHEDULE_EXACT_ALARM</code>):</strong> ensures focus sessions end accurately on time.</li>
-            <li><strong>Accessibility Service (Optional App Blocking):</strong> used solely to detect and block the specific distracting apps you manually select during an active focus session. Student OS does not read your messages, keystrokes, passwords, or personal screen content.</li>
+            <li><strong>App blocking:</strong> not included in this Android release. The app does not request Accessibility access or query installed apps.</li>
             <li><strong>Internet:</strong> used for AI study requests, optional Google Sign-In/Drive backup, and checking updates.</li>
           </ul>
         </section>

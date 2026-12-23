@@ -6,21 +6,25 @@ import { inspectBackup } from "../src/lib/storage/backupService.ts";
 
 const createdAt = "2026-01-02T03:04:05.000Z";
 
-function makeArchive({ version = 2, stores = null, extraEntries = {} } = {}) {
+function makeArchive({ version = 2, stores = null, extraEntries = {}, nativeFocusPreferences = null } = {}) {
   const recordStores = stores || Object.fromEntries(STORAGE_STORES.map((name) => [name, []]));
   const counts = Object.fromEntries(STORAGE_STORES.map((name) => [name, recordStores[name]?.length || 0]));
   const manifest = {
     format: "student-os-backup",
     version,
     createdAt,
-    includedCategories: [...STORAGE_STORES, "localPreferences"].sort(),
+    includedCategories: [
+      ...STORAGE_STORES,
+      "localPreferences",
+      ...(nativeFocusPreferences ? ["nativeFocusPreferences"] : []),
+    ].sort(),
     recordCounts: counts,
     files: [],
   };
   const data = {
     stores: recordStores,
     localPreferences: {},
-    nativeFocusPreferences: null,
+    nativeFocusPreferences,
   };
   const bytes = zipSync({
     "manifest.json": strToU8(JSON.stringify(manifest)),
@@ -40,6 +44,22 @@ test("backup service accepts a complete versioned archive and reports its catego
   assert.equal(summary.fileCount, 0);
   assert.equal(summary.categories.length, STORAGE_STORES.length + 1);
   assert.deepEqual(Object.keys(summary.counts).sort(), [...STORAGE_STORES].sort());
+});
+
+test("backup service accepts DND-only and legacy Android focus preferences", async () => {
+  await inspectBackup(makeArchive({
+    nativeFocusPreferences: { dndEnabled: true },
+  }));
+  await inspectBackup(makeArchive({
+    nativeFocusPreferences: {
+      dndEnabled: true,
+      blockingEnabled: true,
+      selectedPackages: ["com.example.distraction"],
+    },
+  }));
+  await assert.rejects(inspectBackup(makeArchive({
+    nativeFocusPreferences: { dndEnabled: true, selectedPackages: ["invalid package"] },
+  })), /invalid Android focus preferences/i);
 });
 
 test("backup service rejects incompatible versions, missing stores, secrets, and unlisted files", async () => {
