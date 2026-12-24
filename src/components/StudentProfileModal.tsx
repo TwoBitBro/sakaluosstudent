@@ -87,7 +87,7 @@ export default function StudentProfileModal({
             <button type="submit" className="account-save-btn">Save username</button>
           </div>
           <a href="/login" className="text-button" style={{ alignSelf: "center", marginTop: 4, textDecoration: "none" }}>
-            Sign in / Sign up with Email OTP or Google →
+            Sign in / Sign up with Email OTP →
           </a>
         </form>
       </div>
