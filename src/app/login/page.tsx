@@ -21,6 +21,9 @@ const RESEND_COOLDOWN_SEC = 60;
 
 function friendlyAuthError(message: string, fallback: string): string {
   const lower = message.toLowerCase();
+  if (lower.includes("error sending confirmation email")) {
+    return "Supabase Auth could not send the confirmation email. Configure a working SMTP provider in your Supabase project's Authentication settings, then try again.";
+  }
   if (lower.includes("invalid login credentials")) {
     return "Incorrect email or password. Please try again.";
   }

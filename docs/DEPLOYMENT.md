@@ -4,9 +4,19 @@ Student OS uses server-side Next.js route handlers for AI calls. Tasks and study
 
 ## Database
 
-Production AI request accounting uses Supabase Postgres. Create a Supabase project, then run `supabase/migrations/0001_student_os.sql` followed by `supabase/migrations/0002_runtime_auth.sql` in the SQL Editor. The existing migrations also create legacy auth-related tables; the app no longer exposes authentication or account APIs.
+Production AI request accounting uses Supabase Postgres. Create a Supabase project, then run `supabase/migrations/0001_student_os.sql` followed by `supabase/migrations/0002_runtime_auth.sql` in the SQL Editor. These migrations create the app's AI accounting tables; user sign-in and signup use Supabase Auth directly.
 
 Copy the Supabase **Transaction pooler** connection string into Vercel as the server-only `DATABASE_URL`. Do not expose it through a `NEXT_PUBLIC_` variable or commit it.
+
+## Signup email delivery
+
+The login page uses Supabase Auth email/password signup and asks users to verify with a 6-digit code. Connecting the Supabase project and setting the public URL/key does not configure email delivery. In the Supabase Dashboard:
+
+1. Under **Authentication → SMTP Settings**, configure a working custom SMTP provider and a verified sender address. Supabase's default email service is restricted and rate-limited; it is not intended for general production signup delivery.
+2. Under **Authentication → URL Configuration**, set the production **Site URL** and add the site's `/auth/callback` URL to **Redirect URLs**. Add the local development callback URL separately when testing locally.
+3. Under **Authentication → Email Templates → Confirm signup**, make sure the template includes `{{ .Token }}` so the email contains the 6-digit code expected by the app.
+
+The app constructs the redirect from the browser's current origin, so each origin used for signup must be allowed in Supabase. SMTP credentials belong only in Supabase's SMTP settings, not in `NEXT_PUBLIC_` environment variables.
 
 ## AI provider
 
