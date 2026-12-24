@@ -27,6 +27,7 @@ import StudentProfileModal from "@/components/StudentProfileModal";
 import StudyDuel from "@/components/StudyDuel";
 import VisualStudyOutput from "@/components/VisualStudyOutput";
 import PrivacyPolicy from "@/components/PrivacyPolicy";
+import SignOutAllDevicesButton from "@/components/SignOutAllDevicesButton";
 import AmbientMotionBg from "@/components/AmbientMotionBg";
 import GsapReveal from "@/components/GsapReveal";
 import MagicSpotlight from "@/components/MagicSpotlight";
@@ -1636,6 +1637,13 @@ export default function Home() {
                   onSelect={selectTheme}
                 />
                 <AotThemeStickers themeId={theme} placement="theme-eren"/>
+                <div className="settings-row">
+                  <span><b>Account &amp; Sessions</b><small>Sign in with Email OTP or Google, or end all active sessions across devices.</small></span>
+                  <div className="demon-slayer-alert-actions">
+                    <a href="/login" className="subtle-button">Open login</a>
+                    <SignOutAllDevicesButton onStatus={setStatus} />
+                  </div>
+                </div>
                 <div className="settings-row">
                   <span><b>Privacy Policy</b><small>Read how Student OS handles local data, AI requests, Drive backup, and Android permissions.</small></span>
                   <button type="button" className="subtle-button" onClick={() => setView("Privacy Policy")}>View policy</button>
