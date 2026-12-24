@@ -26,7 +26,7 @@ type SujoConversation = StoredRecord & {
   messages: SujoMessage[];
 };
 
-type VisualOutputMode = "text" | "diagram" | "mindmap" | "graph" | "summary";
+type VisualOutputMode = "auto" | "text" | "diagram" | "mindmap" | "graph" | "summary";
 
 type RecognitionAlternative = { transcript: string };
 type RecognitionResult = { isFinal: boolean; 0: RecognitionAlternative };
@@ -43,11 +43,12 @@ type BrowserSpeechRecognition = {
 };
 
 const VISUAL_MODES: { id: VisualOutputMode; label: string; hint: string }[] = [
+  { id: "auto", label: "All visuals", hint: "Smart mind map, diagram, cheat sheet, image guide, and graph only when real numeric data applies" },
   { id: "text", label: "Text", hint: "Clear step-by-step explanation" },
-  { id: "diagram", label: "Diagram", hint: "Structured flow/concept diagram in text & blocks" },
-  { id: "mindmap", label: "Mind map", hint: "Indented visual concept hierarchy" },
-  { id: "graph", label: "Graph", hint: "Equation table & relationship breakdown" },
-  { id: "summary", label: "Visual summary", hint: "Key points, formulas & comparison table" },
+  { id: "diagram", label: "Diagram", hint: "Structured flow/concept diagram in blocks" },
+  { id: "mindmap", label: "Mind map", hint: "Interactive concept hierarchy" },
+  { id: "graph", label: "Graph", hint: "Plotted graph only when numeric data/equation exists" },
+  { id: "summary", label: "Cheat sheet", hint: "Key terms, formulas & quick recall points" },
 ];
 
 const LANGUAGES = [
@@ -66,6 +67,9 @@ function getSpeechRecognitionCtor(): (new () => BrowserSpeechRecognition) | null
 }
 
 function buildVisualInstruction(mode: VisualOutputMode): string {
+  if (mode === "auto") {
+    return "\n\nInclude structured study visuals ONLY when genuinely appropriate for this topic: start with `# <Topic>`, use 3–6 `## <Branch or Stage>` headings with concise `- bullet` sub-points, add a `## Cheat Sheet` section (4–6 short key facts/rules/formulas), and add an `## Image Reference & Explanation` section describing what labeled diagram/image illustrates this concept. Add a 2-column numeric Markdown table (`| x | y |`) ONLY if this topic is genuinely mathematical/quantitative — NEVER invent fake numbers or a graph for qualitative topics like micropropagation.";
+  }
   if (mode === "diagram") {
     return "\n\nFormat your answer as a structured flow diagram using `# Main Title` followed by `## Step Title` sections (3 to 7 steps), each with a concise 1-line explanation bullet `- ...`. Avoid ASCII art boxes.";
   }
@@ -73,10 +77,10 @@ function buildVisualInstruction(mode: VisualOutputMode): string {
     return "\n\nPresent a structured hierarchical mind map using `# Main Topic`, then `## Branch` headings (3 to 7 branches), each with indented `- sub-point` bullets, followed by a concise takeaway.";
   }
   if (mode === "graph") {
-    return "\n\nExplain the mathematical/scientific relationship clearly with a 2-column numeric Markdown table (`| x | y |`) containing at least 6 sample numeric rows derived from the actual equation/data provided (never fabricate experimental data), plus axes labels, trend, and key intercepts.";
+    return "\n\nExplain the mathematical/scientific relationship clearly with a 2-column numeric Markdown table (`| x | y |`) derived from the actual equation/data ONLY. If the topic has no real numeric data or equation, say clearly that no graph applies and do NOT invent fake numbers.";
   }
   if (mode === "summary") {
-    return "\n\nProvide a crisp visual summary: **Core Idea**, **Key Terms Table**, **Formulas / Rules**, and **Quick Recall Checklist**.";
+    return "\n\nProvide a crisp `## Cheat Sheet`: **Core Idea**, **Key Terms**, **Formulas / Rules**, and **Quick Recall Checklist**.";
   }
   return "";
 }
@@ -115,7 +119,7 @@ export default function SujoAssistant({
   const [searchQuery, setSearchQuery] = useState("");
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [composer, setComposer] = useState("");
-  const [visualMode, setVisualMode] = useState<VisualOutputMode>("text");
+  const [visualMode, setVisualMode] = useState<VisualOutputMode>("auto");
   const [attachment, setAttachment] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");

@@ -596,7 +596,7 @@ export default function Home() {
   const [qDifficulty, setQDifficulty] = useState("Medium");
   const [aiLanguage, setAiLanguage] = useState("English");
   const [summaryFormat, setSummaryFormat] = useState("Bullet Summary");
-  const [aiVisualMode, setAiVisualMode] = useState<"text" | "diagram" | "mindmap" | "graph" | "summary">("text");
+  const [aiVisualMode, setAiVisualMode] = useState<"auto" | "text" | "diagram" | "mindmap" | "graph" | "summary">("auto");
   const [selectedNoteIds, setSelectedNoteIds] = useState<string[]>([]);
   const openSujo = (prompt = "") => {
     setSujoInitialPrompt(prompt);
@@ -757,14 +757,16 @@ export default function Home() {
       const ctx = items.filter((item) => selectedNoteIds.includes(item.id)).map((item) => `--- ${item.title} ---\n${item.content.slice(0, 1800)}`).join("\n\n");
       finalPrompt = `Answer strictly using these selected notes (say clearly if the answer is not in them):\n${ctx}\n\nQuestion: ${aiPrompt}`;
     }
-    if (aiVisualMode === "mindmap") {
+    if (aiVisualMode === "auto") {
+      finalPrompt += "\n\nInclude structured study visuals ONLY when genuinely appropriate for this topic:\n- Start with `# <Topic Title>`\n- Add 3–6 `## <Branch or Stage>` headings with concise `- bullet` sub-points (powers the Mind Map, and Flow Diagram if it is a process/cycle)\n- Add a `## Cheat Sheet` section with 4–6 ultra-short key facts, rules, or formulas\n- Add an `## Image Reference & Explanation` section explaining what labeled diagram/image a student should visualize or look up in a textbook (do NOT invent broken image URLs)\n- Add a 2-column numeric Markdown table (`| x | y |`) ONLY if this topic is genuinely quantitative/mathematical or has real equation data. Do NOT invent a fake graph or numeric table for qualitative topics like definitions, history, or micropropagation.";
+    } else if (aiVisualMode === "mindmap") {
       finalPrompt += "\n\nAlso format a structured hierarchical mind map using `# Topic` followed by `## Branch` headings and indented bullet points so it renders visually.";
     } else if (aiVisualMode === "diagram") {
       finalPrompt += "\n\nAlso include `## Step` sections and sub-bullets describing each stage of the flow diagram cleanly.";
     } else if (aiVisualMode === "graph") {
-      finalPrompt += "\n\nInclude a 2-column Markdown table of numeric x and y data points (e.g. `| x | y |`) derived from the equation/concept so it plots cleanly as a graph.";
+      finalPrompt += "\n\nInclude a 2-column Markdown table of numeric x and y data points (e.g. `| x | y |`) derived from the real equation/data ONLY. If the topic has no real numeric data or equation, say clearly that no graph applies and do NOT invent numbers.";
     } else if (aiVisualMode === "summary") {
-      finalPrompt += "\n\nFormat as a clean Visual Summary with Core Idea, Key Terms Table, Formulas, and Quick Recall Checklist.";
+      finalPrompt += "\n\nFormat as a clean `## Cheat Sheet` with Core Idea, Key Terms, Formulas, and Quick Recall bullets.";
     }
     const form = new FormData(); form.set("feature", aiFeature); form.set("prompt", finalPrompt); form.set("provider", aiProvider); if (aiFile) form.set("file", aiFile);
     try {
@@ -1231,14 +1233,14 @@ export default function Home() {
                 </div>
               )}
               <div className="sujo-visual-modes" style={{ marginBottom: 12 }} role="group" aria-label="Output format">
-                {(["text", "diagram", "mindmap", "graph", "summary"] as const).map((vm) => (
+                {(["auto", "text", "diagram", "mindmap", "graph", "summary"] as const).map((vm) => (
                   <button
                     key={vm}
                     type="button"
                     className={aiVisualMode === vm ? "active" : ""}
                     onClick={() => setAiVisualMode(vm)}
                   >
-                    {vm === "text" ? "Text" : vm === "diagram" ? "Diagram" : vm === "mindmap" ? "Mind map" : vm === "graph" ? "Graph" : "Visual summary"}
+                    {vm === "auto" ? "All visuals" : vm === "text" ? "Text" : vm === "diagram" ? "Diagram" : vm === "mindmap" ? "Mind map" : vm === "graph" ? "Graph" : "Cheat sheet"}
                   </button>
                 ))}
               </div>
