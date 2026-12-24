@@ -1,7 +1,11 @@
 "use client";
 
 import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
 import { Capacitor } from "@capacitor/core";
+import { StatusBar, Style } from "@capacitor/status-bar";
+import { studentPathForView, studentViewFromPath, type StudentView } from "@/lib/student-routes";
 import AIAnswer from "@/components/AIAnswer";
 import BackupManager from "@/components/BackupManager";
 import ScholarshipFinder from "@/components/ScholarshipFinder";
@@ -66,7 +70,7 @@ type FocusRecord = StoredRecord & {
   activeFocusSession?: unknown;
 };
 type Provider = { id: "gemini" | "openrouter"; name: string; model: string; supportsFiles: boolean; note: string };
-type View = "Dashboard" | "AI Personal Tutor" | "Study Planner" | "To-do List" | "Focus Mode" | "Notes Editor" | "AI Question Generator" | "AI Summarizer" | "Ask My Notes" | "Smart Flashcards" | "Vocabulary Builder" | "Mistake Notebook" | "Exam Mode" | "Syllabus Tracker" | "Performance Analytics" | "Scholarship Finder" | "AI Doubt Solver" | "Revision Centre" | "Student Community" | "Document Library" | "Notifications" | "Privacy Policy" | "Profile and Settings";
+type View = StudentView;
 
 const nav: { title: View; icon: string; group: string }[] = [
   { title: "Dashboard", icon: "grid", group: "LEARN" },
@@ -186,7 +190,13 @@ function TaskDeadline({
 }
 
 export default function Home() {
-  const [view, setView] = useState<View>("Dashboard");
+  const pathname = usePathname();
+  const router = useRouter();
+  const view = studentViewFromPath(pathname);
+  const setView = useCallback((nextView: View) => {
+    const path = studentPathForView(nextView);
+    if (pathname !== path) router.push(path);
+  }, [pathname, router]);
   const [tasks, setTasks] = useState<Task[]>([]);
   const [items, setItems] = useState<LibraryItem[]>([]);
   const [query, setQuery] = useState("");
@@ -863,6 +873,7 @@ export default function Home() {
   const isArmyTheme = theme.startsWith("army");
   const hasBtsStickers = hasBtsThemeStickers(theme);
   const platform = Capacitor.getPlatform() === "android" ? "android" : "web";
+  const isLightLikeTheme = activeTheme.category === "light" || activeTheme.category === "neutral";
   const filteredTasks = tasks.filter((task) => taskFilter === "all" ? true : taskFilter === "open" ? !task.completed : task.completed);
 
   useEffect(() => {
@@ -880,7 +891,20 @@ export default function Home() {
     }
     document.querySelector('meta[name="theme-color"]')
       ?.setAttribute("content", activeTheme.colors.background);
-  }, [activeTheme.colors.background, view]);
+    document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]')
+      ?.setAttribute("content", isLightLikeTheme ? "default" : "black");
+  }, [activeTheme.colors.background, isLightLikeTheme, view]);
+
+  useEffect(() => {
+    if (platform !== "android") return;
+    void StatusBar.setStyle({
+      style: isLightLikeTheme ? Style.Light : Style.Dark,
+    }).catch((error: unknown) => {
+      setStatus(error instanceof Error
+        ? `Could not match the Android status bar to this theme: ${error.message}`
+        : "Could not match the Android status bar to this theme.");
+    });
+  }, [isLightLikeTheme, platform]);
 
   const feature = featureFor[view] || (view === "Exam Mode" ? "questions" : view === "Revision Centre" ? "questions" : "tutor");
   const aiTitle: Record<string, string> = { tutor: "Your personal tutor", explain: "Explain this material", summarize: "A clearer set of notes", questions: "Practice that sticks", notes: "Answers from your notes", doubt: "Let’s solve this together" };
@@ -903,7 +927,6 @@ export default function Home() {
     </main>;
   }
 
-  const isLightLikeTheme = activeTheme.category === "light" || activeTheme.category === "neutral";
   return <MotionConfig reducedMotion="user"><div className={`app-shell ${theme}${isLightLikeTheme ? " light" : ""}`} data-platform={platform}>
     <AmbientMotionBg />
     <aside className={`sidebar ${menuOpen ? "sidebar-open" : ""}${sidebarCollapsed ? " sidebar-collapsed" : ""}`}>
@@ -966,9 +989,9 @@ export default function Home() {
           </button>
           <button className="icon-btn theme-btn" onClick={openThemeStudio} aria-label="Open Theme Studio" title="Theme Studio"><Icon name="palette"/></button>
           <button className="icon-btn notification-btn" onClick={() => setView("Notifications")} aria-label="Notifications" title="Notifications"><Icon name="bell"/></button>
-          <a href="/login" className="studio-login-btn" style={{ textDecoration: "none", display: "inline-flex", alignItems: "center" }}>
+          <Link href="/login" className="studio-login-btn" style={{ textDecoration: "none", display: "inline-flex", alignItems: "center" }}>
             {studentProfile ? `@${studentProfile.username}` : "Sign in"}
-          </a>
+          </Link>
           <button className="top-avatar" onClick={() => setProfileModalOpen(true)} aria-label={studentProfile ? `Student username @${studentProfile.username}` : "Set your username"} title={studentProfile ? `@${studentProfile.username}` : "Set your username"}>{studentProfile?.username.slice(0, 1).toUpperCase() || "S"}</button>
         </div>
       </header>
@@ -1031,7 +1054,7 @@ export default function Home() {
             </div>
             <div className="heading-actions">
               <button type="button" className="subtle-button" onClick={() => setView("Focus Mode")}><Icon name="timer" size={15}/> Start focus</button>
-              <a href="/login" className="subtle-button" style={{ textDecoration: "none", display: "inline-flex", alignItems: "center" }}>Sign in / Sign up</a>
+              <Link href="/login" className="subtle-button" style={{ textDecoration: "none", display: "inline-flex", alignItems: "center" }}>Sign in / Sign up</Link>
               <button type="button" className="primary-btn" onClick={() => setView("Study Planner")}><Icon name="plus" size={16}/> Plan day</button>
             </div>
           </div>
@@ -1641,7 +1664,7 @@ export default function Home() {
                 <div className="settings-row">
                   <span><b>Account &amp; Sessions</b><small>Sign in with Email OTP or Google, or end all active sessions across devices.</small></span>
                   <div className="demon-slayer-alert-actions">
-                    <a href="/login" className="subtle-button">Open login</a>
+                    <Link href="/login" className="subtle-button">Open login</Link>
                     <SignOutAllDevicesButton onStatus={setStatus} />
                   </div>
                 </div>

@@ -593,8 +593,22 @@ button.dash-v2-kpi:hover {
 
 @media (max-width: 780px) {
   .studio-topbar {
-    height: 56px;
-    padding: 0 14px;
+    height: calc(56px + env(safe-area-inset-top, 0px));
+    padding: env(safe-area-inset-top, 0px) 14px 0;
+  }
+
+  .focus-panel {
+    row-gap: 16px;
+  }
+
+  .focus-orbit {
+    height: 230px;
+  }
+
+  .focus-ring {
+    width: min(205px, 62vw);
+    height: auto;
+    aspect-ratio: 1;
   }
 
   .dash-v2-header {

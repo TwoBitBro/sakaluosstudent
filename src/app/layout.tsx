@@ -19,7 +19,7 @@ export const metadata: Metadata = {
   description: "Plan your study, find your focus, and learn with AI in a calm, private academic workspace.",
   applicationName: "Student OS",
   manifest: "/manifest.webmanifest",
-  appleWebApp: { capable: true, title: "Student OS", statusBarStyle: "black-translucent" },
+  appleWebApp: { capable: true, title: "Student OS", statusBarStyle: "default" },
   alternates: { canonical: "/" },
   robots: { index: true, follow: true },
   openGraph: {
@@ -52,6 +52,7 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   themeColor: "#0c0e15",
+  viewportFit: "cover",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

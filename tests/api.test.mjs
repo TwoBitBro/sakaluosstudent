@@ -61,13 +61,18 @@ describe("Public Student OS API", () => {
   before(async () => {
     const aiMock = await listen(async (request, response) => {
       const payload = JSON.parse(await readBody(request));
-      aiRequests.push(payload);
+      aiRequests.push({ path: request.url, payload });
       response.writeHead(200, { "content-type": "application/json" });
-      response.end(JSON.stringify({
-        id: `test-${aiRequests.length}`, model: payload.model,
-        output: [{ type: "message", content: [{ type: "output_text", text: "Test provider contract response." }] }],
-        usage: { input_tokens: 40, output_tokens: 20 },
-      }));
+      response.end(JSON.stringify(request.url.includes("generateContent")
+        ? {
+            candidates: [{ content: { parts: [{ text: "Test Gemini response." }] } }],
+            usageMetadata: { promptTokenCount: 40, candidatesTokenCount: 20 },
+          }
+        : {
+            id: `test-${aiRequests.length}`, model: payload.model,
+            output: [{ type: "message", content: [{ type: "output_text", text: "Test provider contract response." }] }],
+            usage: { input_tokens: 40, output_tokens: 20 },
+          }));
     });
     aiServer = aiMock.server;
     aiUrl = `${aiMock.url}/api/v1/responses`;
@@ -84,7 +89,9 @@ describe("Public Student OS API", () => {
         OPENROUTER_API_KEY: "test-provider-key",
         OPENROUTER_MODEL: "openrouter/free",
         OPENROUTER_API_URL: aiUrl,
-        GEMINI_API_KEY: "",
+        GEMINI_API_KEY: "test-gemini-key",
+        GEMINI_MODEL: "gemini-test",
+        GEMINI_API_URL: `${aiMock.url}/models/gemini-test:generateContent`,
         AI_DISABLED: "false",
         MAX_DAILY_AI_REQUESTS: "100",
         MAX_MONTHLY_AI_REQUESTS: "100",
@@ -113,7 +120,7 @@ describe("Public Student OS API", () => {
     });
     const data = await response.json();
     assert.equal(response.status, 200);
-    assert.deepEqual(data.providers.map((provider) => provider.id), ["openrouter"]);
+    assert.deepEqual(data.providers.map((provider) => provider.id), ["gemini", "openrouter"]);
     assert.equal(data.quota.dailyLimit, 100);
     assert.equal(data.quota.monthlyLimit, 100);
     assert.equal(response.headers.get("set-cookie"), null);
@@ -185,7 +192,39 @@ describe("Public Student OS API", () => {
     assert.equal(response.headers.get("access-control-allow-origin"), "https://localhost");
     assert.equal(data.remaining, 99);
     assert.equal(aiRequests.length, 1);
-    assert.equal(aiRequests[0].input[0].content[0].text.includes("Explain gravity."), true);
+    assert.equal(aiRequests[0].payload.model, "openrouter/free");
+    assert.equal(aiRequests[0].payload.input[0].content[0].text.includes("Explain gravity."), true);
+  });
+
+  it("keeps other AI features on their selected Gemini provider", async () => {
+    const form = new FormData();
+    form.set("feature", "tutor");
+    form.set("provider", "gemini");
+    form.set("prompt", "Explain gravity.");
+    const response = await fetch(`${baseUrl}/api/ai`, { method: "POST", body: form });
+    const data = await response.json();
+
+    assert.equal(response.status, 200, data.error);
+    assert.equal(data.provider, "gemini");
+    assert.equal(data.model, "gemini-test");
+    assert.equal(data.answer, "Test Gemini response.");
+    assert.match(aiRequests[1].path, /generateContent$/);
+  });
+
+  it("pins Sujo to Grok even when the request asks for Gemini", async () => {
+    const form = new FormData();
+    form.set("feature", "tutor");
+    form.set("persona", "sujo");
+    form.set("provider", "gemini");
+    form.set("prompt", "Explain gravity.");
+    const response = await fetch(`${baseUrl}/api/ai`, { method: "POST", body: form });
+    const data = await response.json();
+
+    assert.equal(response.status, 200, data.error);
+    assert.equal(data.provider, "openrouter");
+    assert.equal(data.model, "x-ai/grok-4.7");
+    assert.equal(aiRequests[2].payload.model, "x-ai/grok-4.7");
+    assert.match(aiRequests[2].path, /\/api\/v1\/responses$/);
   });
 
   it("rejects invalid providers and oversized prompts", async () => {
@@ -207,7 +246,7 @@ describe("Public Student OS API", () => {
     oversizedPrompt.set("prompt", "x".repeat(12001));
     const oversizedResponse = await fetch(`${baseUrl}/api/ai`, { method: "POST", body: oversizedPrompt });
     assert.equal(oversizedResponse.status, 400);
-    assert.equal(aiRequests.length, 1);
+    assert.equal(aiRequests.length, 3);
   });
 
   it("does not expose authentication, task or library APIs", async () => {

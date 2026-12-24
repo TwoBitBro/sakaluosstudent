@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
+import Link from "next/link";
 import { saveStudentProfile, type StudentProfile } from "@/lib/student-profile";
 
 export default function StudentProfileModal({
@@ -86,9 +87,9 @@ export default function StudentProfileModal({
             <button type="button" className="subtle-button" onClick={onClose}>Cancel</button>
             <button type="submit" className="account-save-btn">Save username</button>
           </div>
-          <a href="/login" className="text-button" style={{ alignSelf: "center", marginTop: 4, textDecoration: "none" }}>
+          <Link href="/login" className="text-button" style={{ alignSelf: "center", marginTop: 4, textDecoration: "none" }}>
             Sign in / Sign up with Email OTP →
-          </a>
+          </Link>
         </form>
       </div>
     </div>

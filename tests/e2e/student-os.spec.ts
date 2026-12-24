@@ -50,6 +50,27 @@ test.describe("Student OS Master Verification", () => {
     await page.getByRole("button", { name: /Pause/i }).first().click();
   });
 
+  test("student sections have shareable routes and browser back restores the previous page", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/focus-mode", { waitUntil: "domcontentloaded" });
+    await expect(page.getByRole("heading", { name: /Make space to focus/i })).toBeVisible();
+
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+
+    await page.getByRole("navigation", { name: "Quick navigation" })
+      .getByRole("button", { name: "Focus Mode" }).click();
+    await expect(page).toHaveURL(/\/focus-mode$/);
+    await expect(page.getByRole("heading", { name: /Make space to focus/i })).toBeVisible();
+
+    await page.goBack();
+    await expect(page).toHaveURL(/\/$/);
+    await expect(page.getByRole("heading", { name: /Good morning/i })).toBeVisible();
+
+    await page.goForward();
+    await expect(page).toHaveURL(/\/focus-mode$/);
+    await expect(page.getByRole("heading", { name: /Make space to focus/i })).toBeVisible();
+  });
+
   test("mobile viewports (360px and 390px) have no horizontal overflow", async ({ page }) => {
     for (const width of [360, 390]) {
       await page.setViewportSize({ width, height: 800 });
@@ -64,6 +85,40 @@ test.describe("Student OS Master Verification", () => {
       if (width === 390) {
         await page.screenshot({ path: "test-results/audit/mobile-390-dashboard.png", fullPage: false });
       }
+    }
+  });
+
+  test("mobile focus clock labels do not overlap at narrow widths", async ({ page }) => {
+    for (const width of [320, 360]) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto("/", { waitUntil: "domcontentloaded" });
+      await page.getByRole("navigation", { name: "Quick navigation" })
+        .getByRole("button", { name: "Focus Mode" }).click();
+
+      const clockLayout = await page.locator(".focus-ring").evaluate((ring) => {
+        const ringBounds = ring.getBoundingClientRect();
+        const controlsHeading = document.querySelector(".focus-controls > .section-kicker");
+        const labels = Array.from(ring.querySelectorAll(".focus-inner > *"))
+          .map((label) => label.getBoundingClientRect());
+        return {
+          insideRing: labels.every((label) =>
+            label.left >= ringBounds.left &&
+            label.right <= ringBounds.right &&
+            label.top >= ringBounds.top &&
+            label.bottom <= ringBounds.bottom
+          ),
+          noOverlap: labels.every((label, index) =>
+            index === 0 || labels[index - 1].bottom <= label.top
+          ),
+          gapToControlsHeading: controlsHeading
+            ? controlsHeading.getBoundingClientRect().top - ringBounds.bottom
+            : Number.NEGATIVE_INFINITY,
+        };
+      });
+
+      expect(clockLayout.insideRing, `focus clock content fits at ${width}px`).toBe(true);
+      expect(clockLayout.noOverlap, `focus clock labels are separated at ${width}px`).toBe(true);
+      expect(clockLayout.gapToControlsHeading, `timer ring is separated from controls at ${width}px`).toBeGreaterThanOrEqual(12);
     }
   });
 

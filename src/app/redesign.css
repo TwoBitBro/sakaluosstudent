@@ -1267,7 +1267,7 @@
   display: none;
 }
 
-.app-shell[data-platform="android"] .topbar {
+.app-shell[data-platform="android"] .studio-topbar {
   padding-top: env(safe-area-inset-top);
   height: calc(56px + env(safe-area-inset-top));
 }

@@ -25,6 +25,8 @@ Configure at least one server-side provider key in Vercel:
 - `GEMINI_API_KEY`, optionally `GEMINI_MODEL`
 - `OPENROUTER_API_KEY`, optionally `OPENROUTER_MODEL`
 
+Sujo always uses Grok through the server-side OpenRouter connection. Set `OPENROUTER_API_KEY` and optionally `SUJO_GROK_MODEL` (defaults to `x-ai/grok-4.7`). Other AI features keep their existing provider selection and Gemini configuration.
+
 Visitors can use the configured provider and share these server-side allowances:
 
 - `MAX_DAILY_AI_REQUESTS` (default 100)
