@@ -966,9 +966,9 @@ export default function Home() {
           </button>
           <button className="icon-btn theme-btn" onClick={openThemeStudio} aria-label="Open Theme Studio" title="Theme Studio"><Icon name="palette"/></button>
           <button className="icon-btn notification-btn" onClick={() => setView("Notifications")} aria-label="Notifications" title="Notifications"><Icon name="bell"/></button>
-          <button type="button" className="studio-login-btn" onClick={() => setProfileModalOpen(true)}>
-            {studentProfile ? `@${studentProfile.username}` : "Set username"}
-          </button>
+          <a href="/login" className="studio-login-btn" style={{ textDecoration: "none", display: "inline-flex", alignItems: "center" }}>
+            {studentProfile ? `@${studentProfile.username}` : "Sign in"}
+          </a>
           <button className="top-avatar" onClick={() => setProfileModalOpen(true)} aria-label={studentProfile ? `Student username @${studentProfile.username}` : "Set your username"} title={studentProfile ? `@${studentProfile.username}` : "Set your username"}>{studentProfile?.username.slice(0, 1).toUpperCase() || "S"}</button>
         </div>
       </header>
@@ -1031,6 +1031,7 @@ export default function Home() {
             </div>
             <div className="heading-actions">
               <button type="button" className="subtle-button" onClick={() => setView("Focus Mode")}><Icon name="timer" size={15}/> Start focus</button>
+              <a href="/login" className="subtle-button" style={{ textDecoration: "none", display: "inline-flex", alignItems: "center" }}>Sign in / Sign up</a>
               <button type="button" className="primary-btn" onClick={() => setView("Study Planner")}><Icon name="plus" size={16}/> Plan day</button>
             </div>
           </div>
