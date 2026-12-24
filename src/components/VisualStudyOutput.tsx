@@ -362,7 +362,7 @@ function MindMapCard({ root, branches }: { root: string; branches: MindBranch[] 
 
 export default function VisualStudyOutput({
   content,
-  visualMode = "auto",
+  visualMode = "text",
 }: {
   content: string;
   visualMode?: VisualMode;

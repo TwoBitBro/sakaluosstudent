@@ -74,11 +74,11 @@ async function postAI(request: Request, cors: Record<string, string>) {
     if (!basePrompt) return json({ error: "Choose an AI study action." }, 400, cors);
 
     const providers = configuredProviders(persona);
-    if (persona === "sujo" && !providers.some((item) => item.id === "openrouter")) {
-      return json({ error: "Sujo's Grok model is not configured. Add OPENROUTER_API_KEY to the server environment." }, 503, cors);
+    if (persona === "sujo" && !providers.some((item) => item.id === "gemini")) {
+      return json({ error: "Sujo's Gemini model is not configured. Add GEMINI_API_KEY to the server environment." }, 503, cors);
     }
     const requestedProvider = (persona === "sujo"
-      ? "openrouter"
+      ? "gemini"
       : String(form.get("provider") || "")) as ProviderId;
     if (requestedProvider && !providers.some((item) => item.id === requestedProvider)) {
       return json({ error: "Choose a configured AI provider." }, 400, cors);

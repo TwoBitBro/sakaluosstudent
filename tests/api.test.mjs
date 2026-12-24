@@ -60,7 +60,8 @@ async function waitUntilReady() {
 describe("Public Student OS API", () => {
   before(async () => {
     const aiMock = await listen(async (request, response) => {
-      const payload = JSON.parse(await readBody(request));
+      const body = await readBody(request);
+      const payload = JSON.parse(body);
       aiRequests.push({ path: request.url, payload });
       response.writeHead(200, { "content-type": "application/json" });
       response.end(JSON.stringify(request.url.includes("generateContent")
@@ -211,20 +212,21 @@ describe("Public Student OS API", () => {
     assert.match(aiRequests[1].path, /generateContent$/);
   });
 
-  it("pins Sujo to Grok even when the request asks for Gemini", async () => {
+  it("pins Sujo to Gemini even when the request asks for OpenRouter", async () => {
     const form = new FormData();
     form.set("feature", "tutor");
     form.set("persona", "sujo");
-    form.set("provider", "gemini");
+    form.set("provider", "openrouter");
     form.set("prompt", "Explain gravity.");
     const response = await fetch(`${baseUrl}/api/ai`, { method: "POST", body: form });
     const data = await response.json();
 
     assert.equal(response.status, 200, data.error);
-    assert.equal(data.provider, "openrouter");
-    assert.equal(data.model, "x-ai/grok-4.7");
-    assert.equal(aiRequests[2].payload.model, "x-ai/grok-4.7");
-    assert.match(aiRequests[2].path, /\/api\/v1\/responses$/);
+    assert.equal(data.provider, "gemini");
+    assert.equal(data.model, "gemini-test");
+    assert.match(aiRequests[2].payload.system_instruction.parts[0].text, /simple factual questions, answer in one concise sentence/);
+    assert.match(aiRequests[2].payload.system_instruction.parts[0].text, /Never output Markdown image embeds/);
+    assert.match(aiRequests[2].path, /generateContent$/);
   });
 
   it("rejects invalid providers and oversized prompts", async () => {
@@ -247,6 +249,26 @@ describe("Public Student OS API", () => {
     const oversizedResponse = await fetch(`${baseUrl}/api/ai`, { method: "POST", body: oversizedPrompt });
     assert.equal(oversizedResponse.status, 400);
     assert.equal(aiRequests.length, 3);
+  });
+
+  it("sends Sujo attachments to Gemini inline", async () => {
+    const attachments = [
+      { type: "application/pdf", name: "notes.pdf", bytes: Buffer.from("%PDF-1.7\nstudy notes") },
+      { type: "image/png", name: "diagram.png", bytes: Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]) },
+    ];
+    for (const attachment of attachments) {
+      const form = new FormData();
+      form.set("feature", "explain");
+      form.set("persona", "sujo");
+      form.set("prompt", "Explain this material.");
+      form.set("file", new File([attachment.bytes], attachment.name, { type: attachment.type }));
+      const response = await fetch(`${baseUrl}/api/ai`, { method: "POST", body: form });
+      const data = await response.json();
+      assert.equal(response.status, 200, data.error);
+      assert.equal(data.provider, "gemini");
+      const request = aiRequests.filter((item) => item.path.endsWith("generateContent")).at(-1);
+      assert.ok(request.payload.contents[0].parts.some((part) => part.inline_data?.mime_type === attachment.type));
+    }
   });
 
   it("does not expose authentication, task or library APIs", async () => {

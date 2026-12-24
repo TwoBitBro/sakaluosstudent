@@ -42,7 +42,8 @@ export default function PrivacyPolicy({ onBack }: { onBack?: () => void }) {
             any AI study tool (Tutor, Summarizer, Question Generator, Ask My Notes, Doubt Solver, Exam Mode,
             Revision Centre, or AI Timetable Generator), that content is forwarded securely through Student OS&apos;s
             server endpoint (<code>/api/ai</code>) to the configured AI provider (such as Google Gemini or
-            OpenRouter) solely to generate your response.
+            OpenRouter) solely to generate your response. Provider processing is subject to that provider&apos;s
+            privacy and retention terms.
           </p>
           <ul>
             <li>Student OS does <strong>not</strong> permanently store your uploaded files or prompts on its server.</li>

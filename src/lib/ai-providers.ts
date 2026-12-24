@@ -24,29 +24,22 @@ const sujoSafety =
   "You are Sujo, the friendly study assistant inside Student OS. " +
   baseSafety +
   " SCOPE: You may help with studying AND light, friendly, wholesome casual chat. " +
+  "RESPONSE STYLE: Lead with the answer. For simple factual questions, answer in one concise sentence, adding only essential context. Keep detailed step-by-step explanations for study problems or when the student asks for detail. Do not add a graph, chart, table, diagram, image reference, or image unless explicitly requested or essential to explain a complex study concept. Never output Markdown image embeds. " +
   "IDENTITY & FAMILY: If anyone asks who your mother is, always answer 'Suzy'. If anyone asks who your father is, always answer 'Alu'. Never mention, imply, or joke about marriage, weddings, dating, romance, or relationship status for Suzy, Alu, or yourself — simply state their names warmly and keep the conversation friendly or focused on studying.";
-
-export function getOpenRouterModel(persona?: string): string {
-  return persona === "sujo"
-    ? process.env.SUJO_GROK_MODEL || "x-ai/grok-4.7"
-    : process.env.OPENROUTER_MODEL || "openrouter/free";
-}
 
 export function configuredProviders(persona?: string) {
   const isSujo = persona === "sujo";
   const providers: { id: ProviderId; name: string; model: string; supportsFiles: boolean; note: string }[] = [];
-  if (!isSujo && process.env.GEMINI_API_KEY) providers.push({
+  if (process.env.GEMINI_API_KEY) providers.push({
     id: "gemini", name: "Google Gemini", model: process.env.GEMINI_MODEL || "gemini-3.5-flash-lite",
     supportsFiles: true, note: "AI provider access is managed by Student OS.",
   });
-  if (process.env.OPENROUTER_API_KEY) providers.push({
+  if (!isSujo && process.env.OPENROUTER_API_KEY) providers.push({
     id: "openrouter",
-    name: isSujo ? "Grok via OpenRouter" : "OpenRouter · free model pool",
-    model: getOpenRouterModel(persona),
+    name: "OpenRouter · free model pool",
+    model: process.env.OPENROUTER_MODEL || "openrouter/free",
     supportsFiles: true,
-    note: isSujo
-      ? "Sujo uses Grok through the server-managed OpenRouter connection."
-      : "OpenRouter routes to a free model; the selected model provider may receive the prompt and file under its terms.",
+    note: "OpenRouter routes to a free model; the selected model provider may receive the prompt and file under its terms.",
   });
   return providers;
 }
@@ -54,7 +47,7 @@ export function configuredProviders(persona?: string) {
 export async function generateWithProvider(provider: ProviderId, featureInstruction: string, prompt: string, file?: StudyFile, persona?: string): Promise<AIResult> {
   const systemPrompt = persona === "sujo" ? sujoSafety : studyOnlySafety;
   if (provider === "gemini") return generateGemini(featureInstruction, prompt, file, systemPrompt);
-  if (provider === "openrouter") return generateOpenRouter(featureInstruction, prompt, file, systemPrompt, persona);
+  if (provider === "openrouter") return generateOpenRouter(featureInstruction, prompt, file, systemPrompt);
   throw new Error("Unsupported AI provider.");
 }
 
@@ -112,10 +105,10 @@ async function generateGemini(featureInstruction: string, prompt: string, file: 
   return { answer, inputTokens: Number(usage.promptTokenCount || 0), outputTokens: Number(usage.candidatesTokenCount || 0), model };
 }
 
-async function generateOpenRouter(featureInstruction: string, prompt: string, file: StudyFile | undefined, systemPrompt: string, persona?: string): Promise<AIResult> {
+async function generateOpenRouter(featureInstruction: string, prompt: string, file: StudyFile | undefined, systemPrompt: string): Promise<AIResult> {
   const apiKey = process.env.OPENROUTER_API_KEY;
   if (!apiKey) throw new Error("PROVIDER_NOT_CONFIGURED");
-  const model = getOpenRouterModel(persona);
+  const model = process.env.OPENROUTER_MODEL || "openrouter/free";
   const inputContent: Record<string, string>[] = [];
   if (file?.mimeType === "application/pdf") {
     inputContent.push({ type: "input_file", filename: file.name, file_data: `data:application/pdf;base64,${file.base64}` });

@@ -46,6 +46,7 @@ export async function reserveAIRequest({ userId, feature, provider, model }: {
   const providerLimit = provider === "gemini"
     ? envLimit("MAX_DAILY_GEMINI_REQUESTS", 100, 1000000)
     : envLimit("MAX_DAILY_OPENROUTER_REQUESTS", 45, 1000000);
+  const providerName = provider === "gemini" ? "Gemini" : "OpenRouter";
 
   return db().transaction(async (database) => {
     if (process.env.DATABASE_URL || process.env.POSTGRES_URL) {
@@ -73,7 +74,7 @@ export async function reserveAIRequest({ userId, feature, provider, model }: {
     if (dailyUsed >= dailyLimit) return { ok: false as const, status: 429, error: "You’ve reached today’s AI limit. It resets at midnight UTC; saved materials and non-AI tools remain available." };
     if (monthlyUsed >= monthlyLimit) return { ok: false as const, status: 429, error: "You’ve reached this month’s AI limit. It resets on the first day of next month; saved materials and non-AI tools remain available." };
     if (globalDailyUsed >= globalLimit) return { ok: false as const, status: 429, error: "The shared AI allowance is used for today. Try again after the daily reset." };
-    if (providerDailyUsed >= providerLimit) return { ok: false as const, status: 429, error: `The shared ${provider === "gemini" ? "Gemini" : "OpenRouter"} allowance is used for today. Choose another configured provider or try again after the daily reset.` };
+    if (providerDailyUsed >= providerLimit) return { ok: false as const, status: 429, error: `The shared ${providerName} allowance is used for today. Choose another configured provider or try again after the daily reset.` };
 
     await database.query("INSERT INTO ai_usage(id,user_id,feature,provider,model,status) VALUES(?,?,?,?,?,'pending')",
       [requestId, userId, feature, provider, model]);

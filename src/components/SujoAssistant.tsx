@@ -43,8 +43,8 @@ type BrowserSpeechRecognition = {
 };
 
 const VISUAL_MODES: { id: VisualOutputMode; label: string; hint: string }[] = [
-  { id: "auto", label: "All visuals", hint: "Smart mind map, diagram, cheat sheet, image guide, and graph only when real numeric data applies" },
-  { id: "text", label: "Text", hint: "Clear step-by-step explanation" },
+  { id: "auto", label: "Auto visuals", hint: "Use one visual only when it materially helps explain a complex study topic" },
+  { id: "text", label: "Text", hint: "Direct answers; detailed explanations when useful" },
   { id: "diagram", label: "Diagram", hint: "Structured flow/concept diagram in blocks" },
   { id: "mindmap", label: "Mind map", hint: "Interactive concept hierarchy" },
   { id: "graph", label: "Graph", hint: "Plotted graph only when numeric data/equation exists" },
@@ -68,7 +68,7 @@ function getSpeechRecognitionCtor(): (new () => BrowserSpeechRecognition) | null
 
 function buildVisualInstruction(mode: VisualOutputMode): string {
   if (mode === "auto") {
-    return "\n\nInclude structured study visuals ONLY when genuinely appropriate for this topic: start with `# <Topic>`, use 3–6 `## <Branch or Stage>` headings with concise `- bullet` sub-points, add a `## Cheat Sheet` section (4–6 short key facts/rules/formulas), and add an `## Image Reference & Explanation` section describing what labeled diagram/image illustrates this concept. Add a 2-column numeric Markdown table (`| x | y |`) ONLY if this topic is genuinely mathematical/quantitative — NEVER invent fake numbers or a graph for qualitative topics like micropropagation.";
+    return "\n\nAnswer in concise plain text by default. Add at most one visual only when it materially improves understanding of a complex study concept. Never add a visual, image reference, chart, graph, or table to a simple factual answer, and never include images unless the student explicitly asks for one.";
   }
   if (mode === "diagram") {
     return "\n\nFormat your answer as a structured flow diagram using `# Main Title` followed by `## Step Title` sections (3 to 7 steps), each with a concise 1-line explanation bullet `- ...`. Avoid ASCII art boxes.";
@@ -119,7 +119,7 @@ export default function SujoAssistant({
   const [searchQuery, setSearchQuery] = useState("");
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [composer, setComposer] = useState("");
-  const [visualMode, setVisualMode] = useState<VisualOutputMode>("auto");
+  const [visualMode, setVisualMode] = useState<VisualOutputMode>("text");
   const [attachment, setAttachment] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -238,7 +238,7 @@ export default function SujoAssistant({
     if (attachedFile) {
       const allowed = ["application/pdf", "image/jpeg", "image/png", "image/webp", "image/gif"];
       if (!allowed.includes(attachedFile.type)) {
-        setError("Choose a PDF or supported image (JPG, PNG, WebP, GIF).");
+        setError("Choose a PDF or supported image (JPG, PNG, WebP or GIF).");
         return;
       }
       if (attachedFile.size > 15 * 1024 * 1024) {
