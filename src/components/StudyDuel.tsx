@@ -3,6 +3,7 @@
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import P2PStudyChat from "@/components/P2PStudyChat";
 import { deleteRecord, listRecords, putRecord, type StoredRecord } from "@/lib/storage/storageService";
+import { makeSafeId } from "@/lib/safe-id";
 
 type DuelSnapshot = {
   code: string;
@@ -136,7 +137,7 @@ export default function StudyDuel({ myName, focusMinutes, tasksDone, cardsReview
     }
     const existing = duels.find((d) => d.roomCode === decoded.code);
     const record: SavedDuel = {
-      id: existing?.id || crypto.randomUUID(),
+      id: existing?.id || makeSafeId("duel"),
       kind: "study-duel",
       roomCode: decoded.code,
       role: existing?.role || "guest",

@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
+import { makeSafeId } from "@/lib/safe-id";
 
 type ChatMessage = {
   id: string;
@@ -208,7 +209,7 @@ export default function P2PStudyChat({
     const text = draft.trim();
     if (!text) return;
     const payload: ChatMessage = {
-      id: crypto.randomUUID(),
+      id: makeSafeId("msg"),
       sender: myName || "Student",
       text,
       sentAt: new Date().toISOString(),

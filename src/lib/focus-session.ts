@@ -13,6 +13,7 @@ export function parseFocusSession(value: unknown): FocusSessionState | null {
   const session = value as Record<string, unknown>;
   if (
     typeof session.id !== "string" ||
+    session.id.trim().length === 0 ||
     (session.phase !== "focus" && session.phase !== "break") ||
     typeof session.durationMinutes !== "number" ||
     !Number.isFinite(session.durationMinutes) ||

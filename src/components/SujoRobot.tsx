@@ -18,7 +18,7 @@ function clampPosition(pos: Position): Position {
   if (typeof window === "undefined") return pos;
   const size = getRobotSize();
   const maxX = Math.max(EDGE_MARGIN, window.innerWidth - size - EDGE_MARGIN);
-  const bottomSafe = window.innerWidth <= 780 ? 104 : 26;
+  const bottomSafe = window.innerWidth <= 780 ? 86 : 26;
   const maxY = Math.max(120, window.innerHeight - size - bottomSafe);
   return {
     x: Math.min(maxX, Math.max(EDGE_MARGIN, pos.x)),

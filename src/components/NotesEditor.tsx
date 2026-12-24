@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import AIAnswer from "@/components/AIAnswer";
 import { deleteRecord, listRecords, putRecord, type StoredRecord } from "@/lib/storage/storageService";
+import { makeSafeId } from "@/lib/safe-id";
 
 type NoteRecord = StoredRecord & {
   title: string;
@@ -37,7 +38,7 @@ export default function NotesEditor() {
 
   async function createNote() {
     const record: NoteRecord = {
-      id: crypto.randomUUID(),
+      id: makeSafeId("note"),
       title: "Untitled note",
       content: "",
       tags: [],
@@ -69,6 +70,29 @@ export default function NotesEditor() {
     setNotes(next);
     setActiveId(next[0]?.id || "");
   }
+
+  function insertSnippet(snippet: string) {
+    if (!active) return;
+    const next = active.content ? `${active.content}\n${snippet}` : snippet;
+    updateActive({ content: next });
+    setPreview(false);
+  }
+
+  function exportMarkdown() {
+    if (!active) return;
+    const safeName = (active.title || "note").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "note";
+    const body = `# ${active.title || "Untitled note"}\n\n${active.tags?.length ? `Tags: ${active.tags.join(", ")}\n\n` : ""}${active.content}`;
+    const blob = new Blob([body], { type: "text/markdown;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `${safeName}.md`;
+    a.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  const wordCount = active?.content.trim() ? active.content.trim().split(/\s+/).length : 0;
+  const readMins = wordCount ? Math.max(1, Math.ceil(wordCount / 200)) : 0;
 
   return (
     <div className="page-content tool-page">
@@ -111,9 +135,19 @@ export default function NotesEditor() {
                   aria-label="Note title"
                 />
                 <span className="mod-save-pill">{saveState === "saving" ? "Saving…" : saveState === "saved" ? "Saved locally" : "Local"}</span>
+                <button type="button" className="subtle-button" onClick={exportMarkdown}>Export .md</button>
                 <button type="button" className="subtle-button" onClick={() => updateActive({ pinned: !active.pinned })}>{active.pinned ? "Unpin" : "Pin"}</button>
                 <button type="button" className="subtle-button" onClick={() => setPreview(!preview)}>{preview ? "Edit" : "Preview"}</button>
                 <button type="button" className="danger-button" onClick={() => void removeActive()}>Delete</button>
+              </div>
+              <div className="notes-md-bar" role="toolbar" aria-label="Markdown formatting">
+                <button type="button" onClick={() => insertSnippet("## Heading")}>H2</button>
+                <button type="button" onClick={() => insertSnippet("**bold text**")}>Bold</button>
+                <button type="button" onClick={() => insertSnippet("- Bullet point")}>• List</button>
+                <button type="button" onClick={() => insertSnippet("- [ ] Task item")}>☐ Check</button>
+                <button type="button" onClick={() => insertSnippet("$E = mc^2$")}>∑ Formula</button>
+                <button type="button" onClick={() => insertSnippet("```\ncode\n```")}>&lt;/&gt; Code</button>
+                <span className="notes-word-meta">{wordCount} words{readMins ? ` · ${readMins} min read` : ""}</span>
               </div>
               <input
                 className="notes-tags-input"

@@ -97,8 +97,14 @@ public class NativeFocusPlugin extends Plugin {
     public void startFocusSession(PluginCall call) {
         String sessionId = call.getString("sessionId");
         Long durationMillis = call.getLong("durationMillis");
+        if (durationMillis == null) {
+            Double durationDouble = call.getDouble("durationMillis");
+            if (durationDouble != null && Double.isFinite(durationDouble)) {
+                durationMillis = Math.round(durationDouble);
+            }
+        }
         Boolean restrictions = call.getBoolean("restrictions", true);
-        if (sessionId == null || durationMillis == null || durationMillis < 1000) {
+        if (sessionId == null || sessionId.trim().isEmpty() || durationMillis == null || durationMillis < 1000) {
             call.reject("A session ID and positive duration are required.");
             return;
         }
@@ -121,7 +127,13 @@ public class NativeFocusPlugin extends Plugin {
     public void pauseFocusSession(PluginCall call) {
         String sessionId = call.getString("sessionId");
         Long remainingMillis = call.getLong("remainingMillis");
-        if (sessionId == null || remainingMillis == null || remainingMillis < 0) {
+        if (remainingMillis == null) {
+            Double remainingDouble = call.getDouble("remainingMillis");
+            if (remainingDouble != null && Double.isFinite(remainingDouble)) {
+                remainingMillis = Math.round(remainingDouble);
+            }
+        }
+        if (sessionId == null || sessionId.trim().isEmpty() || remainingMillis == null || remainingMillis < 0) {
             call.reject("A session ID and remaining duration are required.");
             return;
         }

@@ -44,5 +44,12 @@ test("invalid saved focus session data is rejected", () => {
     endAt: 1,
     remainingSeconds: 100,
   }), null);
+  assert.equal(parseFocusSession({
+    id: "   ",
+    phase: "focus",
+    durationMinutes: 25,
+    endAt: null,
+    remainingSeconds: 1500,
+  }), null);
   assert.equal(parseFocusSession(null), null);
 });

@@ -520,13 +520,14 @@ export default function Home() {
     }
 
     const duration = seconds > 0 ? seconds : (isBreak ? breakMinutes : focusMinutes) * 60;
-    const nextSession = focusSession
+    const validExisting = focusSession && focusSession.id.trim().length > 0 && focusSession.remainingSeconds >= 1;
+    const nextSession = validExisting
       ? resumeFocusSession(focusSession, Date.now())
       : createFocusSession(
           makeSessionId(),
           isBreak ? "break" : "focus",
           isBreak ? breakMinutes : focusMinutes,
-          duration,
+          Math.max(1, duration),
           Date.now(),
         );
     try {
@@ -540,9 +541,10 @@ export default function Home() {
           setFocusSetupPrompt(setupPrompt);
           return;
         }
+        const remainingSeconds = Math.max(1, getFocusSessionRemainingSeconds(nextSession, Date.now()));
         await NativeFocus.startFocusSession({
-          sessionId: nextSession.id,
-          durationMillis: getFocusSessionRemainingSeconds(nextSession, Date.now()) * 1000,
+          sessionId: nextSession.id.trim(),
+          durationMillis: Math.round(remainingSeconds * 1000),
           restrictions: nextSession.phase === "focus",
         });
       }

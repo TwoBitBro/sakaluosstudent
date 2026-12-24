@@ -5,6 +5,7 @@ import { readAPIResponse } from "@/lib/api-client";
 import { apiUrl } from "@/lib/api-url";
 import { getRecord, putRecord, type StoredRecord } from "@/lib/storage/storageService";
 import { OFFLINE_AI_MESSAGE } from "@/lib/ai-offline";
+import { makeSafeId } from "@/lib/safe-id";
 
 const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 const CATEGORIES = ["Class/Lecture", "Deep Study", "Revision", "Practice", "Break"] as const;
@@ -87,7 +88,7 @@ function categoryValue(value: unknown): Category {
 }
 
 function makeId(): string {
-  return crypto.randomUUID();
+  return makeSafeId("tt");
 }
 
 function normalizeSchedule(value: unknown): ScheduleSession[] {
