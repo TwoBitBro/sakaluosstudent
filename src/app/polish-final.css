@@ -837,3 +837,128 @@
   color: var(--muted);
   line-height: 1.5;
 }
+
+/* ==========================================================================
+   Rule-Based Color & Hierarchy System (from @toobadesigner reference reel)
+   1. Warm vs Cool mood harmony   2. Analogous quiet surfaces
+   3. Complementary single pop    4. Triadic max-3 data hues
+   5. 60/30/10 Visual Hierarchy (one clear primary focus per screen)
+   ========================================================================== */
+
+/* Rule 5: One clear primary CTA vs quiet secondary action */
+.primary-btn {
+  background: var(--craft-accent) !important;
+  color: var(--craft-accent-ink, #ffffff) !important;
+  border-color: transparent !important;
+  box-shadow: 0 2px 10px color-mix(in srgb, var(--craft-accent) 28%, transparent) !important;
+  font-weight: 650 !important;
+}
+
+.primary-btn:hover:not(:disabled) {
+  filter: brightness(1.06);
+  transform: translateY(-1px);
+  box-shadow: 0 6px 18px color-mix(in srgb, var(--craft-accent) 34%, transparent) !important;
+}
+
+.subtle-button {
+  background: color-mix(in srgb, var(--panel) 84%, var(--bg)) !important;
+  color: var(--text) !important;
+  border-color: var(--craft-hairline) !important;
+  font-weight: 560 !important;
+}
+
+/* Calm 60/30/10 card contrast & tabular numbers */
+.dash-v2-kpi strong,
+.hero-stat-value,
+.focus-inner strong {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.025em;
+}
+
+/* Visual Flow Cards: quiet neutral surface + crisp colored left rule (no loud boxes) */
+.visual-flow-box {
+  border-width: 1px !important;
+  border-color: var(--craft-hairline) !important;
+  border-left-width: 4px !important;
+  background: color-mix(in srgb, var(--panel) 94%, var(--bg)) !important;
+}
+
+/* Crisp Warm/Cool neutral separation on active pill controls */
+.sujo-visual-modes button.active,
+.studio-tool-pill.active {
+  background: var(--craft-accent) !important;
+  color: var(--craft-accent-ink, #ffffff) !important;
+  border-color: transparent !important;
+}
+
+/* Mobile-first touch target, readability & zero-overflow polish */
+@media (max-width: 780px) {
+  .primary-btn,
+  .subtle-button,
+  .danger-button {
+    min-height: 44px;
+    padding-inline: 14px;
+  }
+
+  .notes-shell,
+  .duel-grid,
+  .ai-layout {
+    grid-template-columns: 1fr !important;
+  }
+
+  .visual-study-card {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .visual-study-svg {
+    min-width: 460px;
+  }
+
+  .visual-cheat-grid {
+    grid-template-columns: 1fr !important;
+  }
+
+  .notes-md-bar button {
+    min-height: 36px;
+    padding: 4px 10px;
+  }
+
+  .sujo-visual-modes {
+    overflow-x: auto;
+    flex-wrap: nowrap !important;
+    scrollbar-width: none;
+    padding-bottom: 2px;
+  }
+
+  .sujo-visual-modes::-webkit-scrollbar {
+    display: none;
+  }
+
+  .sujo-visual-modes button {
+    flex: none;
+    min-height: 36px;
+  }
+
+  .studio-bottom-dock,
+  .mobile-bottom-nav {
+    background: color-mix(in srgb, var(--panel) 92%, transparent) !important;
+    border-top: 1px solid var(--craft-hairline) !important;
+    backdrop-filter: blur(18px) !important;
+    -webkit-backdrop-filter: blur(18px) !important;
+  }
+}
+
+@media (max-width: 420px) {
+  .heading-actions {
+    width: 100%;
+    display: grid !important;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .heading-actions > button {
+    width: 100%;
+    justify-content: center;
+  }
+}
