@@ -42,6 +42,7 @@ export default function DashboardHeroAnalytics({
 }: Props) {
   const [range, setRange] = useState<RangeOption>(14);
   const [metric, setMetric] = useState<"focusMinutes" | "completedTasks" | "flashcardsReviewed">("focusMinutes");
+  const [hoverIdx, setHoverIdx] = useState<number | null>(null);
 
   const series = useMemo(() => {
     const all = buildDailyProgress(range === 7 ? 7 : 30, history);
@@ -188,25 +189,59 @@ export default function DashboardHeroAnalytics({
               );
             })}
 
-            {areaPath && <path d={areaPath} fill="url(#haPeakFill)" />}
+            {areaPath && <path key={`a-${metric}-${range}`} d={areaPath} fill="url(#haPeakFill)" className="ha-area-fade" />}
             {linePath && (
               <path
+                key={`l-${metric}-${range}`}
                 d={linePath}
                 fill="none"
                 stroke={metricMeta.color}
                 strokeWidth="2.8"
                 strokeLinecap="round"
+                className="ha-line-draw"
+                pathLength={1}
                 filter={totalInRange > 0 ? "url(#haGlow)" : undefined}
               />
             )}
 
-            {totalInRange > 0 && peakPoint && (
+            {totalInRange > 0 && hoverIdx !== null && points[hoverIdx] && (
+              <g>
+                <line
+                  x1={points[hoverIdx].x}
+                  x2={points[hoverIdx].x}
+                  y1={padTop}
+                  y2={padTop + chartH}
+                  stroke={metricMeta.color}
+                  strokeOpacity="0.45"
+                  strokeDasharray="3 3"
+                />
+                <circle cx={points[hoverIdx].x} cy={points[hoverIdx].y} r="8" fill={metricMeta.color} fillOpacity="0.2" />
+                <circle cx={points[hoverIdx].x} cy={points[hoverIdx].y} r="4.5" fill={metricMeta.color} stroke="var(--panel)" strokeWidth="2" />
+              </g>
+            )}
+
+            {totalInRange > 0 && hoverIdx === null && peakPoint && (
               <g>
                 <line x1={peakPoint.x} x2={peakPoint.x} y1={peakPoint.y} y2={padTop + chartH} stroke={metricMeta.color} strokeOpacity="0.35" strokeDasharray="3 4" />
-                <circle cx={peakPoint.x} cy={peakPoint.y} r="7" fill={metricMeta.color} fillOpacity="0.22" />
+                <circle cx={peakPoint.x} cy={peakPoint.y} r="7" fill={metricMeta.color} fillOpacity="0.22" className="ha-peak-pulse" />
                 <circle cx={peakPoint.x} cy={peakPoint.y} r="4" fill={metricMeta.color} stroke="var(--panel)" strokeWidth="2" />
               </g>
             )}
+
+            {points.map((p, i) => (
+              <rect
+                key={`hit-${i}`}
+                x={p.x - chartW / Math.max(1, points.length * 2)}
+                y={padTop}
+                width={chartW / Math.max(1, points.length)}
+                height={chartH}
+                fill="transparent"
+                onMouseEnter={() => setHoverIdx(i)}
+                onMouseLeave={() => setHoverIdx(null)}
+                onFocus={() => setHoverIdx(i)}
+                onBlur={() => setHoverIdx(null)}
+              />
+            ))}
 
             {points.map((p, i) => {
               const step = range === 30 ? 5 : range === 14 ? 2 : 1;
@@ -218,6 +253,19 @@ export default function DashboardHeroAnalytics({
               );
             })}
           </svg>
+
+          {totalInRange > 0 && hoverIdx !== null && points[hoverIdx] && (
+            <div
+              className="ha-tooltip"
+              style={{
+                left: `${Math.min(84, Math.max(16, (points[hoverIdx].x / W) * 100))}%`,
+              }}
+              role="status"
+            >
+              <small>{points[hoverIdx].label}</small>
+              <b>{metricMeta.format(points[hoverIdx].val)}</b>
+            </div>
+          )}
 
           {totalInRange === 0 && (
             <div className="hero-analytics__empty-overlay">

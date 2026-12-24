@@ -594,8 +594,15 @@ export default function SujoAssistant({
 
           {mode === "voice" ? (
             <div className="sujo-voice-stage">
-              <div className={`sujo-voice-orb${listening ? " is-listening" : ""}${speaking ? " is-speaking" : ""}`}>
-                <span>{listening ? "Listening…" : speaking ? "Speaking…" : busy ? "Thinking…" : "Ready"}</span>
+              <div className={`sujo-voice-orb${listening ? " is-listening" : ""}${speaking ? " is-speaking" : ""}${busy ? " is-thinking" : ""}`}>
+                <span className="sujo-orb-ring sujo-orb-ring-1" aria-hidden="true" />
+                <span className="sujo-orb-ring sujo-orb-ring-2" aria-hidden="true" />
+                <div className="sujo-orb-core">
+                  <div className="sujo-orb-wave" aria-hidden="true">
+                    <i /><i /><i /><i /><i />
+                  </div>
+                  <span className="sujo-orb-label">{listening ? "Listening…" : speaking ? "Speaking…" : busy ? "Thinking…" : "Ready"}</span>
+                </div>
               </div>
               <p className="sujo-voice-sub">
                 {speechRecognitionSupported
