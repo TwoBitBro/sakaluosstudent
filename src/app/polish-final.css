@@ -1997,13 +1997,167 @@
   }
 }
 
-/* Custom theme accent shells for Naruto, One Piece & Bleach */
-.app-shell.naruto .theme-card.active { border-color: #f97316; box-shadow: 0 0 0 2px rgba(249, 115, 22, 0.38); }
-.app-shell.naruto .theme-setting { border-color: #9a4512; background: linear-gradient(145deg, #1b1720, #0f1219); }
-.app-shell.one-piece .theme-card.active { border-color: #e11d48; box-shadow: 0 0 0 2px rgba(225, 29, 72, 0.38); }
-.app-shell.one-piece .theme-setting { border-color: #244775; background: linear-gradient(145deg, #12233b, #0b1728); }
-.app-shell.bleach .theme-card.active { border-color: #38bdf8; box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.38); }
-.app-shell.bleach .theme-setting { border-color: #1e3a5f; background: linear-gradient(145deg, #11141b, #08090c); }
+/* Custom full theme tokens & shells for Naruto, One Piece & Bleach (zero leftover purple!) */
+.app-shell.naruto {
+  --bg: #0f1219;
+  --panel: #171c28;
+  --panel-2: #1d2333;
+  --surface: #1f2536;
+  --surface-hover: #283045;
+  --line: #9a4512;
+  --line-soft: #2e3345;
+  --text: #fff7ed;
+  --muted: #e2c9b0;
+  --quiet: #ad957e;
+  --purple: #f97316;
+  --purple-hi: #fb923c;
+  --blue: #facc15;
+  --teal: #38bdf8;
+  --pink: #ef4444;
+  --danger: #ef4444;
+  --amber: #facc15;
+  --craft-accent: #f97316;
+  --craft-accent-ink: #110c07;
+  --craft-accent-soft: rgba(249, 115, 22, 0.16);
+  --craft-hairline: rgba(249, 115, 22, 0.28);
+  --craft-surface-subtle: #1c2130;
+  background: radial-gradient(ellipse at 14% 8%, rgba(249, 115, 22, 0.14), transparent 42%), radial-gradient(ellipse at 86% 12%, rgba(250, 204, 21, 0.08), transparent 36%), #0f1219 !important;
+}
+.app-shell.naruto .sidebar { background: linear-gradient(180deg, #161822, #0f1219) !important; border-right-color: rgba(249, 115, 22, 0.35) !important; }
+.app-shell.naruto .studio-topbar { background: rgba(15, 18, 25, 0.9) !important; border-bottom-color: rgba(249, 115, 22, 0.28) !important; }
+.app-shell.naruto .brand-mark { background: linear-gradient(145deg, #f97316, #ea580c) !important; box-shadow: 0 6px 18px rgba(249, 115, 22, 0.42) !important; color: #fff !important; }
+.app-shell.naruto .side-brand > span b, .app-shell.naruto .studio-brand b { color: #fb923c !important; }
+.app-shell.naruto .primary-btn { background: linear-gradient(135deg, #f97316, #ea580c) !important; border-color: #fb923c !important; color: #110c07 !important; box-shadow: 0 6px 18px rgba(249, 115, 22, 0.32) !important; }
+.app-shell.naruto .subtle-button { border-color: rgba(250, 204, 21, 0.4) !important; color: #fff7ed !important; }
+.app-shell.naruto .sos-nav-pill, .app-shell.naruto .sos-dock-pill { background: rgba(249, 115, 22, 0.2) !important; border-color: rgba(249, 115, 22, 0.45) !important; }
+.app-shell.naruto .surface, .app-shell.naruto .theme-card { border-color: rgba(249, 115, 22, 0.28) !important; background-color: #171c28 !important; }
+.app-shell.naruto .theme-card.active { border-color: #f97316 !important; box-shadow: 0 0 0 2px rgba(249, 115, 22, 0.42) !important; }
+.app-shell.naruto .theme-setting { border-color: #9a4512 !important; background: linear-gradient(145deg, #1b1720, #0f1219) !important; }
+.app-shell.naruto .nav-link.active { background: linear-gradient(100deg, rgba(249, 115, 22, 0.26), rgba(250, 204, 21, 0.08)) !important; box-shadow: inset 3px 0 #f97316 !important; }
+.app-shell.naruto .sujo-robot { background: linear-gradient(135deg, #f97316, #facc15) !important; box-shadow: 0 10px 26px rgba(249, 115, 22, 0.45) !important; }
+.app-shell.naruto input:focus, .app-shell.naruto textarea:focus, .app-shell.naruto select:focus { border-color: #f97316 !important; box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.22) !important; }
+
+.app-shell.one-piece {
+  --bg: #0b1728;
+  --panel: #12233b;
+  --panel-2: #162b48;
+  --surface: #183050;
+  --surface-hover: #1f3c63;
+  --line: #244775;
+  --line-soft: #1b3659;
+  --text: #f8fafc;
+  --muted: #bed4ee;
+  --quiet: #7fa2cb;
+  --purple: #e11d48;
+  --purple-hi: #fb7185;
+  --blue: #38bdf8;
+  --teal: #38bdf8;
+  --pink: #e11d48;
+  --danger: #e11d48;
+  --amber: #f59e0b;
+  --craft-accent: #e11d48;
+  --craft-accent-ink: #ffffff;
+  --craft-accent-soft: rgba(225, 29, 72, 0.18);
+  --craft-hairline: rgba(56, 189, 248, 0.28);
+  --craft-surface-subtle: #142742;
+  background: radial-gradient(ellipse at 14% 8%, rgba(225, 29, 72, 0.14), transparent 40%), radial-gradient(ellipse at 86% 12%, rgba(245, 158, 11, 0.12), transparent 36%), #0b1728 !important;
+}
+.app-shell.one-piece .sidebar { background: linear-gradient(180deg, #102036, #0b1728) !important; border-right-color: rgba(56, 189, 248, 0.28) !important; }
+.app-shell.one-piece .studio-topbar { background: rgba(11, 23, 40, 0.9) !important; border-bottom-color: rgba(245, 158, 11, 0.28) !important; }
+.app-shell.one-piece .brand-mark { background: linear-gradient(145deg, #e11d48, #f59e0b) !important; box-shadow: 0 6px 18px rgba(225, 29, 72, 0.42) !important; color: #fff !important; }
+.app-shell.one-piece .side-brand > span b, .app-shell.one-piece .studio-brand b { color: #fbbf24 !important; }
+.app-shell.one-piece .primary-btn { background: linear-gradient(135deg, #e11d48, #be123c) !important; border-color: #fb7185 !important; color: #ffffff !important; box-shadow: 0 6px 18px rgba(225, 29, 72, 0.34) !important; }
+.app-shell.one-piece .subtle-button { border-color: rgba(245, 158, 11, 0.45) !important; color: #f8fafc !important; }
+.app-shell.one-piece .sos-nav-pill, .app-shell.one-piece .sos-dock-pill { background: rgba(225, 29, 72, 0.2) !important; border-color: rgba(245, 158, 11, 0.45) !important; }
+.app-shell.one-piece .surface, .app-shell.one-piece .theme-card { border-color: rgba(56, 189, 248, 0.26) !important; background-color: #12233b !important; }
+.app-shell.one-piece .theme-card.active { border-color: #e11d48 !important; box-shadow: 0 0 0 2px rgba(225, 29, 72, 0.44) !important; }
+.app-shell.one-piece .theme-setting { border-color: #244775 !important; background: linear-gradient(145deg, #12233b, #0b1728) !important; }
+.app-shell.one-piece .nav-link.active { background: linear-gradient(100deg, rgba(225, 29, 72, 0.26), rgba(245, 158, 11, 0.1)) !important; box-shadow: inset 3px 0 #f59e0b !important; }
+.app-shell.one-piece .sujo-robot { background: linear-gradient(135deg, #e11d48, #f59e0b) !important; box-shadow: 0 10px 26px rgba(225, 29, 72, 0.45) !important; }
+.app-shell.one-piece input:focus, .app-shell.one-piece textarea:focus, .app-shell.one-piece select:focus { border-color: #f59e0b !important; box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.22) !important; }
+
+.app-shell.bleach {
+  --bg: #08090c;
+  --panel: #11141b;
+  --panel-2: #151a24;
+  --surface: #181e2a;
+  --surface-hover: #1f2736;
+  --line: #1e3a5f;
+  --line-soft: #1a2230;
+  --text: #f1f5f9;
+  --muted: #b8c7d9;
+  --quiet: #788ba3;
+  --purple: #38bdf8;
+  --purple-hi: #7dd3fc;
+  --blue: #38bdf8;
+  --teal: #38bdf8;
+  --pink: #dc2626;
+  --danger: #dc2626;
+  --amber: #f1f5f9;
+  --craft-accent: #38bdf8;
+  --craft-accent-ink: #07121e;
+  --craft-accent-soft: rgba(56, 189, 248, 0.16);
+  --craft-hairline: rgba(56, 189, 248, 0.26);
+  --craft-surface-subtle: #121722;
+  background: radial-gradient(ellipse at 14% 8%, rgba(56, 189, 248, 0.13), transparent 40%), radial-gradient(ellipse at 86% 14%, rgba(220, 38, 38, 0.1), transparent 34%), #08090c !important;
+}
+.app-shell.bleach .sidebar { background: linear-gradient(180deg, #0d1016, #08090c) !important; border-right-color: rgba(56, 189, 248, 0.26) !important; }
+.app-shell.bleach .studio-topbar { background: rgba(8, 9, 12, 0.92) !important; border-bottom-color: rgba(56, 189, 248, 0.24) !important; }
+.app-shell.bleach .brand-mark { background: linear-gradient(145deg, #38bdf8, #0284c7) !important; box-shadow: 0 6px 18px rgba(56, 189, 248, 0.42) !important; color: #07121e !important; }
+.app-shell.bleach .side-brand > span b, .app-shell.bleach .studio-brand b { color: #38bdf8 !important; }
+.app-shell.bleach .primary-btn { background: linear-gradient(135deg, #38bdf8, #0284c7) !important; border-color: #7dd3fc !important; color: #07121e !important; box-shadow: 0 6px 18px rgba(56, 189, 248, 0.3) !important; }
+.app-shell.bleach .subtle-button { border-color: rgba(220, 38, 38, 0.45) !important; color: #f1f5f9 !important; }
+.app-shell.bleach .sos-nav-pill, .app-shell.bleach .sos-dock-pill { background: rgba(56, 189, 248, 0.2) !important; border-color: rgba(56, 189, 248, 0.45) !important; }
+.app-shell.bleach .surface, .app-shell.bleach .theme-card { border-color: rgba(56, 189, 248, 0.24) !important; background-color: #11141b !important; }
+.app-shell.bleach .theme-card.active { border-color: #38bdf8 !important; box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.44) !important; }
+.app-shell.bleach .theme-setting { border-color: #1e3a5f !important; background: linear-gradient(145deg, #11141b, #08090c) !important; }
+.app-shell.bleach .nav-link.active { background: linear-gradient(100deg, rgba(56, 189, 248, 0.24), rgba(220, 38, 38, 0.08)) !important; box-shadow: inset 3px 0 #38bdf8 !important; }
+.app-shell.bleach .sujo-robot { background: linear-gradient(135deg, #38bdf8, #0284c7) !important; box-shadow: 0 10px 26px rgba(56, 189, 248, 0.45) !important; }
+.app-shell.bleach input:focus, .app-shell.bleach textarea:focus, .app-shell.bleach select:focus { border-color: #38bdf8 !important; box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.22) !important; }
+
+/* One Piece side-by-side header badge pair (Straw Hat + Thousand Sunny) */
+.anime-theme-sticker-pair {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: 12px;
+  flex-shrink: 0;
+}
+.anime-theme-sticker-pair .anime-theme-sticker--header-badge {
+  margin-left: 0;
+  width: 58px;
+  height: 58px;
+}
+.anime-theme-sticker-pair .anime-theme-sticker--ship {
+  border-color: #38bdf8 !important;
+  box-shadow: 0 8px 22px rgba(56, 189, 248, 0.34) !important;
+}
+
+/* AOT Dashboard greeting badge */
+.aot-header-badge {
+  position: relative;
+  width: 68px;
+  height: 68px;
+  margin-left: 12px;
+  flex-shrink: 0;
+}
+.app-shell.aot .aot-header-badge .aot-sticker--theme-eren {
+  position: relative !important;
+  top: 0 !important;
+  right: 0 !important;
+  left: 0 !important;
+  bottom: 0 !important;
+  width: 68px !important;
+  height: 68px !important;
+  transform: rotate(-3deg);
+}
+
+@media (max-width: 780px) {
+  .anime-theme-sticker-pair { gap: 5px; margin-left: 6px; }
+  .anime-theme-sticker-pair .anime-theme-sticker--header-badge { width: 42px; height: 42px; }
+  .aot-header-badge,
+  .app-shell.aot .aot-header-badge .aot-sticker--theme-eren { width: 48px !important; height: 48px !important; }
+}
 
 /* ==========================================================================
    Awwwards-Inspired Directional Slide-Fade & Sliding Active Nav Pill

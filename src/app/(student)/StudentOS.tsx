@@ -1321,6 +1321,11 @@ export default function Home() {
                   <BtsThemeStickers themeId={theme}/>
                 </div>
               )}
+              {theme === "aot" && (
+                <div className="aot-header-badge" aria-hidden="true">
+                  <AotThemeStickers themeId={theme} placement="theme-eren"/>
+                </div>
+              )}
               {isNewAnimeTheme(theme) && (
                 <AnimeThemeStickers themeId={theme} placement="header-badge" />
               )}
