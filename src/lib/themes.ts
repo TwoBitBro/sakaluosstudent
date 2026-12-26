@@ -23,6 +23,8 @@ export const themes: ThemeOption[] = [
   { id: "peach", name: "Peach Blossom", category: "light", colors: { background: "#fff6f1", surface: "#fffaf7", accent: "#b74b3a", secondary: "#9b5b32", text: "#38271f", border: "#f1ddd2" } },
   { id: "rosegold", name: "Rose Gold", category: "light", colors: { background: "#faf6f2", surface: "#fffdf9", accent: "#92574d", secondary: "#806147", text: "#302825", border: "#e9ded4" } },
   { id: "light", name: "Pure White", category: "light", colors: { background: "#ffffff", surface: "#ffffff", accent: "#6952be", secondary: "#5c6680", text: "#20202a", border: "#e4e5ee" } },
+  { id: "pilrig-terracotta", name: "Pilrig Terracotta", category: "light", colors: { background: "#fbf4e8", surface: "#fffaf2", accent: "#b8472a", secondary: "#e07a5f", text: "#2c1610", border: "#ebd9c5" } },
+  { id: "tromso-electric", name: "Tromsø Electric", category: "light", colors: { background: "#edf6ff", surface: "#f8fbff", accent: "#2463eb", secondary: "#a78bfa", text: "#0f2042", border: "#cfe2f7" } },
   { id: "army", name: "Borahae Purple · ARMY", category: "special", colors: { background: "#120c22", surface: "#241638", accent: "#c5a5ff", secondary: "#e1caff", text: "#faf6ff", border: "#50366c" } },
   { id: "army-love-yourself", name: "Love Yourself", category: "special", colors: { background: "#1d1025", surface: "#321b34", accent: "#f09acc", secondary: "#c2a3ff", text: "#fff5fd", border: "#66405f" } },
   { id: "army-map-soul", name: "Map of the Soul", category: "special", colors: { background: "#0c1027", surface: "#171d3a", accent: "#9dbaff", secondary: "#c7a8ff", text: "#f3f5ff", border: "#33456e" } },
@@ -35,4 +37,5 @@ export const themes: ThemeOption[] = [
   { id: "sage-grey", name: "Sage Grey", category: "neutral", colors: { background: "#a4afa6", surface: "#c0c9c1", accent: "#2d4533", secondary: "#2b4333", text: "#202922", border: "#727d73" } },
   { id: "mauve-grey", name: "Mauve Grey", category: "neutral", colors: { background: "#aa9eaa", surface: "#c2b9c1", accent: "#423141", secondary: "#3e2e3f", text: "#2a232a", border: "#7d727d" } },
   { id: "concrete-grey", name: "Concrete Grey", category: "neutral", colors: { background: "#a5adaf", surface: "#c0c6c7", accent: "#303b3e", secondary: "#314044", text: "#252b2d", border: "#747e80" } },
+  { id: "oatmeal-luxury", name: "Oatmeal Luxury", category: "neutral", colors: { background: "#e6d8c8", surface: "#f4ece2", accent: "#33342b", secondary: "#6b6152", text: "#23241e", border: "#c7b8a6" } },
 ];

@@ -2368,3 +2368,195 @@
 .app-shell.stromness-teal .sujo-robot__spark {
   fill: #36d9c6 !important;
 }
+
+/* ==========================================================================
+   Pilrig Terracotta Theme (Inspired by @CHARLES.UNEMPLOYED Pilrig Bakehouse)
+   Warm Cream #FBF4E8 · Burnt Terracotta #B8472A · Espresso Ink #2C1610
+   ========================================================================== */
+.app-shell.pilrig-terracotta {
+  color-scheme: light;
+  --bg: #fbf4e8;
+  --sidebar: #fffaf2;
+  --panel: #fffdf8;
+  --panel-2: #f4e8d8;
+  --surface: #fffdf8;
+  --surface-hover: #efe0cb;
+  --line: #e4cfb8;
+  --line-soft: #eddecb;
+  --text: #2c1610;
+  --muted: #694538;
+  --quiet: #8d6859;
+
+  --purple: #b8472a;
+  --purple-hi: #9a371e;
+  --blue: #3f6f8a;
+  --teal: #3d7a64;
+  --amber: #c97a2e;
+  --pink: #c9584f;
+  --danger: #b42318;
+
+  --craft-accent: #b8472a;
+  --craft-accent-ink: #fffaf2;
+  --craft-hairline: #e7d4be;
+  --craft-surface-subtle: #f5eadb;
+  --craft-active: rgba(184, 71, 42, 0.12);
+  --accent-soft: rgba(184, 71, 42, 0.1);
+  --accent-border: rgba(184, 71, 42, 0.36);
+  --accent-strong: #9a371e;
+}
+
+.app-shell.pilrig-terracotta .page-scroll {
+  background:
+    radial-gradient(620px 380px at 88% 8%, rgba(224, 122, 95, 0.24), transparent 68%),
+    radial-gradient(560px 360px at 10% 88%, rgba(184, 71, 42, 0.18), transparent 72%),
+    linear-gradient(180deg, #fffaf2 0%, #f8ecdc 100%) !important;
+}
+
+.app-shell.pilrig-terracotta .dash-v2-greeting h1,
+.app-shell.pilrig-terracotta .page-heading h1 {
+  font-family: Georgia, Cambria, "Times New Roman", ui-serif, serif !important;
+  color: #2c1610 !important;
+}
+
+.app-shell.pilrig-terracotta .dash-v2-kpis {
+  --kpi-bg: linear-gradient(145deg, #4f1f14, #33130c);
+  --kpi-border: #783322;
+  --kpi-shadow: 0 14px 32px rgba(79, 31, 20, 0.24), inset 0 1px 0 rgba(255, 224, 208, 0.12);
+  --kpi-label: #ebd0c4;
+  --kpi-sub: #c49b8c;
+  --kpi-c1: #ff9e7d;
+  --kpi-c2: #f8d49a;
+  --kpi-c3: #f2b5a4;
+  --kpi-c4: #b5e0c8;
+}
+
+.app-shell.pilrig-terracotta .studio-brand b,
+.app-shell.pilrig-terracotta .dash-v2-date {
+  color: #b8472a !important;
+}
+
+/* ==========================================================================
+   Oatmeal Luxury Theme (Inspired by @CHARLES.UNEMPLOYED Sushi Yoronagi)
+   Exact Oatmeal #E6D8C8 · Warm Linen #F4ECE2 · Charcoal Olive #23241E
+   ========================================================================== */
+.app-shell.oatmeal-luxury {
+  color-scheme: light;
+  --bg: #e6d8c8;
+  --sidebar: #ede2d5;
+  --panel: #f4ece2;
+  --panel-2: #e3d4c2;
+  --surface: #f7f0e7;
+  --surface-hover: #dfd0be;
+  --line: #c7b7a3;
+  --line-soft: #d7c9b7;
+  --text: #23241e;
+  --muted: #525144;
+  --quiet: #706d5e;
+
+  --purple: #33342b;
+  --purple-hi: #22231c;
+  --blue: #4a5a5c;
+  --teal: #495e50;
+  --amber: #7d6844;
+  --pink: #6e5252;
+  --danger: #8a3430;
+
+  --craft-accent: #33342b;
+  --craft-accent-ink: #f4ece2;
+  --craft-hairline: #cabaa6;
+  --craft-surface-subtle: #e9dccd;
+  --craft-active: rgba(51, 52, 43, 0.11);
+  --accent-soft: rgba(51, 52, 43, 0.09);
+  --accent-border: rgba(51, 52, 43, 0.3);
+  --accent-strong: #22231c;
+}
+
+.app-shell.oatmeal-luxury .page-scroll {
+  background:
+    radial-gradient(660px 380px at 85% 6%, rgba(255, 250, 240, 0.55), transparent 68%),
+    linear-gradient(180deg, #ede2d5 0%, #dcd0bf 62%, #c9bca9 100%) !important;
+}
+
+.app-shell.oatmeal-luxury .dash-v2-kpis {
+  --kpi-bg: linear-gradient(145deg, #2d2f27, #1c1d18);
+  --kpi-border: #4b4d40;
+  --kpi-shadow: 0 12px 30px rgba(35, 36, 30, 0.28), inset 0 1px 0 rgba(230, 216, 200, 0.12);
+  --kpi-label: #d4cabd;
+  --kpi-sub: #a39a8c;
+  --kpi-c1: #f2e8da;
+  --kpi-c2: #d6cbb3;
+  --kpi-c3: #c3ccb9;
+  --kpi-c4: #c6cdd0;
+}
+
+.app-shell.oatmeal-luxury .studio-brand b,
+.app-shell.oatmeal-luxury .dash-v2-date {
+  color: #33342b !important;
+}
+
+/* ==========================================================================
+   Tromsø Electric Theme (Inspired by @CHARLES.UNEMPLOYED First Flight)
+   Ice Mint #EDF6FF · Cobalt Blue #2463EB · Soft Lavender #A78BFA
+   ========================================================================== */
+.app-shell.tromso-electric {
+  color-scheme: light;
+  --bg: #edf6ff;
+  --sidebar: #f6faff;
+  --panel: #ffffff;
+  --panel-2: #e3f0ff;
+  --surface: #f8fbff;
+  --surface-hover: #dbeaff;
+  --line: #c8def7;
+  --line-soft: #d9e9fa;
+  --text: #0f2042;
+  --muted: #3d5680;
+  --quiet: #647da6;
+
+  --purple: #2463eb;
+  --purple-hi: #1d4ed8;
+  --blue: #0284c7;
+  --teal: #0d9488;
+  --amber: #d97706;
+  --pink: #a78bfa;
+  --danger: #dc2626;
+
+  --craft-accent: #2463eb;
+  --craft-accent-ink: #ffffff;
+  --craft-hairline: #cfe1f6;
+  --craft-surface-subtle: #e6f2ff;
+  --craft-active: rgba(36, 99, 235, 0.11);
+  --accent-soft: rgba(36, 99, 235, 0.1);
+  --accent-border: rgba(36, 99, 235, 0.34);
+  --accent-strong: #1d4ed8;
+}
+
+.app-shell.tromso-electric .page-scroll {
+  background:
+    radial-gradient(640px 400px at 12% 10%, rgba(167, 243, 208, 0.28), transparent 68%),
+    radial-gradient(600px 380px at 88% 12%, rgba(167, 139, 250, 0.26), transparent 68%),
+    radial-gradient(680px 420px at 50% 96%, rgba(36, 99, 235, 0.16), transparent 72%),
+    #edf6ff !important;
+}
+
+.app-shell.tromso-electric .dash-v2-kpis {
+  --kpi-bg: linear-gradient(135deg, #1d4ed8, #1e2a78 65%, #312066);
+  --kpi-border: rgba(147, 197, 253, 0.35);
+  --kpi-shadow: 0 14px 36px rgba(29, 78, 216, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  --kpi-label: #dbeafe;
+  --kpi-sub: #a5c4f5;
+  --kpi-c1: #a5f3fc;
+  --kpi-c2: #d8b4fe;
+  --kpi-c3: #fde68a;
+  --kpi-c4: #bbf7d0;
+}
+
+.app-shell.tromso-electric .primary-btn {
+  background: linear-gradient(135deg, #2463eb, #6366f1) !important;
+  color: #ffffff !important;
+  border-color: transparent !important;
+}
+
+.app-shell.tromso-electric .studio-brand b,
+.app-shell.tromso-electric .dash-v2-date {
+  color: #2463eb !important;
+}
