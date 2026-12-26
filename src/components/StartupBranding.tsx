@@ -1,18 +1,21 @@
 "use client";
 
+import { Capacitor } from "@capacitor/core";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
 export default function StartupBranding() {
   const pathname = usePathname();
   const isAuthPage = pathname === "/login" || pathname.startsWith("/auth/");
+  const isAndroidApp =
+    typeof window !== "undefined" && Capacitor.getPlatform() === "android";
   const videoRef = useRef<HTMLVideoElement>(null);
-  const [mounted, setMounted] = useState(true);
+  const [mounted, setMounted] = useState(isAndroidApp);
   const [ready, setReady] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
 
   useEffect(() => {
-    if (isAuthPage) return;
+    if (!isAndroidApp || isAuthPage) return;
     const motionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
     let hideTimer: number | undefined;
     let fallbackTimer: number | undefined;
@@ -40,7 +43,7 @@ export default function StartupBranding() {
     if (document.documentElement.dataset.studentOsReady === "true") {
       finish();
     } else {
-      fallbackTimer = window.setTimeout(finish, 5000);
+      fallbackTimer = window.setTimeout(finish, 4000);
     }
 
     return () => {
@@ -49,9 +52,10 @@ export default function StartupBranding() {
       if (hideTimer !== undefined) window.clearTimeout(hideTimer);
       if (fallbackTimer !== undefined) window.clearTimeout(fallbackTimer);
     };
-  }, [isAuthPage]);
+  }, [isAndroidApp, isAuthPage]);
 
-  if (isAuthPage || !mounted) return null;
+  // Only show the portrait splash video inside the Android app, never on web browsers.
+  if (!isAndroidApp || isAuthPage || !mounted) return null;
 
   return (
     <div
