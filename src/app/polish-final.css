@@ -3044,3 +3044,147 @@ html[data-sos-theme-vt="1"]::view-transition-new(root) {
   color: var(--craft-accent-ink, #ffffff);
   border-color: transparent;
 }
+
+/* ==========================================================================
+   Staggered Opening Entrance Cascade (60fps GPU-only: transform + opacity)
+   Inspired by calm editorial slide-in reveals. Plays right after splash fades.
+   Uses `animation-fill-mode: backwards` so post-entrance hover/motion stays crisp.
+   ========================================================================== */
+@keyframes sos-slide-down-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -10px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes sos-rise-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 16px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes sos-dock-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0) scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes sos-sidebar-item-in {
+  from {
+    opacity: 0;
+    transform: translate3d(-12px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* 1. Topbar brand, nav pills & right-hand icons */
+  html[data-student-os-ready="true"] .studio-topbar .topbar-left {
+    animation: sos-slide-down-in 0.52s cubic-bezier(0.22, 1, 0.36, 1) 0.06s backwards;
+  }
+
+  html[data-student-os-ready="true"] .studio-nav > .studio-nav-btn,
+  html[data-student-os-ready="true"] .studio-nav > .studio-nav-group {
+    animation: sos-slide-down-in 0.48s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  }
+  html[data-student-os-ready="true"] .studio-nav > :nth-child(1) { animation-delay: 0.08s; }
+  html[data-student-os-ready="true"] .studio-nav > :nth-child(2) { animation-delay: 0.125s; }
+  html[data-student-os-ready="true"] .studio-nav > :nth-child(3) { animation-delay: 0.17s; }
+  html[data-student-os-ready="true"] .studio-nav > :nth-child(4) { animation-delay: 0.215s; }
+  html[data-student-os-ready="true"] .studio-nav > :nth-child(5) { animation-delay: 0.26s; }
+  html[data-student-os-ready="true"] .studio-nav > :nth-child(6) { animation-delay: 0.305s; }
+  html[data-student-os-ready="true"] .studio-nav > :nth-child(7) { animation-delay: 0.35s; }
+
+  html[data-student-os-ready="true"] .studio-actions > * {
+    animation: sos-slide-down-in 0.48s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  }
+  html[data-student-os-ready="true"] .studio-actions > :nth-child(1) { animation-delay: 0.14s; }
+  html[data-student-os-ready="true"] .studio-actions > :nth-child(2) { animation-delay: 0.19s; }
+  html[data-student-os-ready="true"] .studio-actions > :nth-child(3) { animation-delay: 0.24s; }
+  html[data-student-os-ready="true"] .studio-actions > :nth-child(4) { animation-delay: 0.29s; }
+  html[data-student-os-ready="true"] .studio-actions > :nth-child(5) { animation-delay: 0.34s; }
+
+  /* 2. Greeting headline line-by-line calm rise */
+  html[data-student-os-ready="true"] .dash-v2-greeting .dash-v2-date {
+    animation: sos-rise-in 0.56s cubic-bezier(0.22, 1, 0.36, 1) 0.14s backwards;
+  }
+  html[data-student-os-ready="true"] .dash-v2-greeting h1 {
+    animation: sos-rise-in 0.64s cubic-bezier(0.22, 1, 0.36, 1) 0.22s backwards;
+  }
+  html[data-student-os-ready="true"] .dash-v2-greeting p {
+    animation: sos-rise-in 0.58s cubic-bezier(0.22, 1, 0.36, 1) 0.31s backwards;
+  }
+
+  /* 3. Dashboard CTA buttons, Hero Analytics, Quick Start & KPI cards */
+  html[data-student-os-ready="true"] .dash-v2-header .heading-actions > * {
+    animation: sos-rise-in 0.54s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  }
+  html[data-student-os-ready="true"] .dash-v2-header .heading-actions > :nth-child(1) { animation-delay: 0.34s; }
+  html[data-student-os-ready="true"] .dash-v2-header .heading-actions > :nth-child(2) { animation-delay: 0.41s; }
+
+  html[data-student-os-ready="true"] .dashboard-hero-wrap {
+    animation: sos-rise-in 0.66s cubic-bezier(0.22, 1, 0.36, 1) 0.38s backwards;
+  }
+
+  html[data-student-os-ready="true"] .sos-onboard-card {
+    animation: sos-rise-in 0.6s cubic-bezier(0.22, 1, 0.36, 1) 0.46s backwards;
+  }
+
+  html[data-student-os-ready="true"] .dash-v2-kpis > .dash-v2-kpi {
+    animation: sos-rise-in 0.56s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  }
+  html[data-student-os-ready="true"] .dash-v2-kpis > :nth-child(1) { animation-delay: 0.48s; }
+  html[data-student-os-ready="true"] .dash-v2-kpis > :nth-child(2) { animation-delay: 0.545s; }
+  html[data-student-os-ready="true"] .dash-v2-kpis > :nth-child(3) { animation-delay: 0.61s; }
+  html[data-student-os-ready="true"] .dash-v2-kpis > :nth-child(4) { animation-delay: 0.675s; }
+
+  /* 4. Mobile bottom dock icons staggered slide-in */
+  html[data-student-os-ready="true"] .mobile-bottom-nav > button {
+    animation: sos-dock-in 0.48s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  }
+  html[data-student-os-ready="true"] .mobile-bottom-nav > :nth-child(1) { animation-delay: 0.16s; }
+  html[data-student-os-ready="true"] .mobile-bottom-nav > :nth-child(2) { animation-delay: 0.2s; }
+  html[data-student-os-ready="true"] .mobile-bottom-nav > :nth-child(3) { animation-delay: 0.24s; }
+  html[data-student-os-ready="true"] .mobile-bottom-nav > :nth-child(4) { animation-delay: 0.28s; }
+  html[data-student-os-ready="true"] .mobile-bottom-nav > :nth-child(5) { animation-delay: 0.32s; }
+  html[data-student-os-ready="true"] .mobile-bottom-nav > :nth-child(6) { animation-delay: 0.36s; }
+
+  /* 5. Sidebar drawer items slide in softly when opened */
+  .sidebar.sidebar-open .nav-group {
+    animation: sos-sidebar-item-in 0.36s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  }
+  .sidebar.sidebar-open .nav-group:nth-child(1) { animation-delay: 0.04s; }
+  .sidebar.sidebar-open .nav-group:nth-child(2) { animation-delay: 0.085s; }
+  .sidebar.sidebar-open .nav-group:nth-child(3) { animation-delay: 0.13s; }
+  .sidebar.sidebar-open .nav-group:nth-child(4) { animation-delay: 0.175s; }
+  .sidebar.sidebar-open .nav-group:nth-child(5) { animation-delay: 0.22s; }
+  .sidebar.sidebar-open .nav-link {
+    animation: sos-sidebar-item-in 0.34s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  }
+  .sidebar.sidebar-open .nav-link:nth-of-type(1) { animation-delay: 0.06s; }
+  .sidebar.sidebar-open .nav-link:nth-of-type(2) { animation-delay: 0.09s; }
+  .sidebar.sidebar-open .nav-link:nth-of-type(3) { animation-delay: 0.12s; }
+  .sidebar.sidebar-open .nav-link:nth-of-type(4) { animation-delay: 0.15s; }
+  .sidebar.sidebar-open .nav-link:nth-of-type(5) { animation-delay: 0.18s; }
+  .sidebar.sidebar-open .nav-link:nth-of-type(6) { animation-delay: 0.21s; }
+  .sidebar.sidebar-open .sidebar-bottom {
+    animation: sos-sidebar-item-in 0.4s cubic-bezier(0.22, 1, 0.36, 1) 0.24s backwards;
+  }
+}
