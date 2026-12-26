@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Capacitor } from "@capacitor/core";
@@ -697,16 +698,69 @@ export default function Home() {
     }
 
     const fromTheme = themes.find((item) => item.id === activeThemeRef.current) || themes[0];
+    if (fromTheme.id === nextTheme.id) return;
     activeThemeRef.current = nextTheme.id;
-    setTheme(nextTheme.id);
-    setSelectedThemeId(nextTheme.id);
-    setThemeCategory(nextTheme.category);
+
+    const commitTheme = () => {
+      setTheme(nextTheme.id);
+      setSelectedThemeId(nextTheme.id);
+      setThemeCategory(nextTheme.category);
+      try {
+        localStorage.setItem("student-os-theme", nextTheme.id);
+      } catch {
+        // Ignore storage errors.
+      }
+    };
 
     const request: ThemeTransitionRequest = {
       token: ++transitionTokenRef.current,
       fromTheme,
       toTheme: nextTheme,
     };
+
+    const docWithVT = document as Document & {
+      startViewTransition?: (cb: () => void) => {
+        ready: Promise<void>;
+        finished: Promise<void>;
+      };
+    };
+
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (!reduceMotion && typeof docWithVT.startViewTransition === "function") {
+      document.documentElement.dataset.sosThemeVt = "1";
+      document.documentElement.style.setProperty("--sos-vt-accent", nextTheme.colors.accent);
+      themeTransitionRef.current = request;
+      setThemeTransition(request);
+
+      const vt = docWithVT.startViewTransition(() => {
+        flushSync(commitTheme);
+      });
+
+      vt.ready
+        .then(() => {
+          document.documentElement.animate(
+            {
+              clipPath: [
+                "circle(0% at 86% 12%)",
+                "circle(155% at 86% 12%)",
+              ],
+            },
+            {
+              duration: 1350,
+              easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+              pseudoElement: "::view-transition-new(root)",
+            },
+          );
+        })
+        .catch(() => undefined);
+
+      void vt.finished.finally(() => {
+        delete document.documentElement.dataset.sosThemeVt;
+      });
+      return;
+    }
+
+    commitTheme();
     themeTransitionRef.current = request;
     setThemeTransition(request);
   };

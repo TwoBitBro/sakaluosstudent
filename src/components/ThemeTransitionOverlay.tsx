@@ -3,6 +3,11 @@
 import { useEffect, useId, useMemo, useRef } from "react";
 import type { ThemeTransitionRequest } from "@/lib/theme-transitions";
 
+/**
+ * Translucent ink-bleed rim that rides along the real View Transition reveal edge.
+ * Never paints a solid blank white/opaque sheet over the UI — both the real old
+ * theme and real new theme remain visible throughout the transition.
+ */
 export default function ThemeTransitionOverlay({
   transition,
   onComplete,
@@ -11,13 +16,13 @@ export default function ThemeTransitionOverlay({
   onComplete: (token: number) => void;
 }) {
   const filterId = useId().replace(/[^a-zA-Z0-9]/g, "");
-  const maskCircleRef = useRef<SVGCircleElement>(null);
-  const edgeCircleRef = useRef<SVGCircleElement>(null);
+  const rimRef = useRef<SVGCircleElement>(null);
+  const glowRef = useRef<SVGCircleElement>(null);
   const overlayRef = useRef<HTMLDivElement>(null);
 
   const seed = useMemo(() => {
     const id = transition.toTheme.id;
-    let hash = 7;
+    let hash = 11;
     for (let i = 0; i < id.length; i += 1) {
       hash = (hash * 31 + id.charCodeAt(i)) % 997;
     }
@@ -30,35 +35,30 @@ export default function ThemeTransitionOverlay({
       return;
     }
 
-    const maskCircle = maskCircleRef.current;
-    const edgeCircle = edgeCircleRef.current;
+    const rim = rimRef.current;
+    const glow = glowRef.current;
     const overlay = overlayRef.current;
-    if (!maskCircle || !edgeCircle || !overlay) {
+    if (!rim || !glow || !overlay) {
       onComplete(transition.token);
       return;
     }
 
-    const duration = 1850;
+    const duration = 1350;
     const start = performance.now();
     let rafId = 0;
-
-    // Smooth, unhurried curve so the liquid ink splash unfolds visibly across the screen
-    const easeOut = (t: number) => 1 - Math.pow(1 - t, 2.3);
+    const easeOut = (t: number) => 1 - Math.pow(1 - t, 2.4);
 
     const frame = (now: number) => {
       const t = Math.min(1, (now - start) / duration);
-      const eased = easeOut(t);
-      // Expand organic ink drop radius from 0% → 160% of viewport diagonal
-      const r = eased * 160;
-      maskCircle.setAttribute("r", r.toFixed(2));
-      edgeCircle.setAttribute("r", (r + 1.6).toFixed(2));
+      const r = easeOut(t) * 155;
+      rim.setAttribute("r", r.toFixed(2));
+      glow.setAttribute("r", Math.max(0, r - 0.8).toFixed(2));
 
-      // Hold the rich ink edge clearly, then gently fade at the very end
-      if (t > 0.78) {
-        const fade = 1 - (t - 0.78) / 0.22;
+      if (t > 0.72) {
+        const fade = 1 - (t - 0.72) / 0.28;
         overlay.style.opacity = Math.max(0, fade).toFixed(3);
       } else {
-        overlay.style.opacity = "1";
+        overlay.style.opacity = "0.95";
       }
 
       if (t < 1) {
@@ -74,19 +74,15 @@ export default function ThemeTransitionOverlay({
     };
   }, [onComplete, transition.token]);
 
-  const fromBg = transition.fromTheme.colors.background;
-  const fromSurface = transition.fromTheme.colors.surface;
   const toAccent = transition.toTheme.colors.accent;
   const toSecondary = transition.toTheme.colors.secondary;
-  const filterUrl = `url(#ink-disp-${filterId})`;
-  const maskUrl = `url(#ink-mask-${filterId})`;
+  const filterUrl = `url(#ink-rim-disp-${filterId})`;
 
   return (
     <div
       ref={overlayRef}
       className="theme-transition-overlay"
-      data-animation="ink-bleed"
-      data-from-theme={transition.fromTheme.id}
+      data-animation="ink-rim"
       data-to-theme={transition.toTheme.id}
       aria-hidden="true"
       style={{
@@ -95,6 +91,7 @@ export default function ThemeTransitionOverlay({
         zIndex: 9999,
         pointerEvents: "none",
         overflow: "hidden",
+        background: "transparent",
       }}
     >
       <svg
@@ -105,11 +102,10 @@ export default function ThemeTransitionOverlay({
         style={{ display: "block", width: "100%", height: "100%" }}
       >
         <defs>
-          {/* Organic fractal turbulence creates the liquid ink-bleed edge from the video */}
-          <filter id={`ink-disp-${filterId}`} x="-25%" y="-25%" width="150%" height="150%">
+          <filter id={`ink-rim-disp-${filterId}`} x="-25%" y="-25%" width="150%" height="150%">
             <feTurbulence
               type="fractalNoise"
-              baseFrequency="0.035 0.055"
+              baseFrequency="0.032 0.05"
               numOctaves="4"
               seed={seed}
               result="noise"
@@ -117,56 +113,37 @@ export default function ThemeTransitionOverlay({
             <feDisplacementMap
               in="SourceGraphic"
               in2="noise"
-              scale="18"
+              scale="16"
               xChannelSelector="R"
               yChannelSelector="G"
             />
           </filter>
-
-          <linearGradient id={`ink-prev-${filterId}`} x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor={fromBg} />
-            <stop offset="100%" stopColor={fromSurface} />
+          <linearGradient id={`ink-rim-grad-${filterId}`} x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor={toAccent} stopOpacity="0.95" />
+            <stop offset="100%" stopColor={toSecondary} stopOpacity="0.7" />
           </linearGradient>
-
-          <linearGradient id={`ink-ring-${filterId}`} x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor={toAccent} stopOpacity="0.92" />
-            <stop offset="100%" stopColor={toSecondary} stopOpacity="0.72" />
-          </linearGradient>
-
-          {/* Mask: white keeps old theme, black ink splash cuts open the new theme */}
-          <mask id={`ink-mask-${filterId}`}>
-            <rect x="-10" y="-10" width="120" height="120" fill="white" />
-            <circle
-              ref={maskCircleRef}
-              cx="84"
-              cy="14"
-              r="0"
-              fill="black"
-              filter={filterUrl}
-            />
-          </mask>
         </defs>
 
-        {/* Tinted ink-bleed halo rim matching the incoming theme's own palette */}
         <circle
-          ref={edgeCircleRef}
-          cx="84"
-          cy="14"
+          ref={glowRef}
+          cx="86"
+          cy="12"
           r="0"
           fill="none"
-          stroke={`url(#ink-ring-${filterId})`}
-          strokeWidth="3.6"
+          stroke={toAccent}
+          strokeOpacity="0.22"
+          strokeWidth="6.5"
           filter={filterUrl}
         />
-
-        {/* Outgoing theme layer eroded organically by the ink splash */}
-        <rect
-          x="-5"
-          y="-5"
-          width="110"
-          height="110"
-          fill={`url(#ink-prev-${filterId})`}
-          mask={maskUrl}
+        <circle
+          ref={rimRef}
+          cx="86"
+          cy="12"
+          r="0"
+          fill="none"
+          stroke={`url(#ink-rim-grad-${filterId})`}
+          strokeWidth="1.9"
+          filter={filterUrl}
         />
       </svg>
     </div>

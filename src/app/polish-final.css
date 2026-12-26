@@ -2993,3 +2993,18 @@
   background: transparent !important;
   display: block !important;
 }
+
+/* Native View Transitions — Real Old UI → Real New UI (Zero White Curtain) */
+html[data-sos-theme-vt="1"]::view-transition-old(root),
+html[data-sos-theme-vt="1"]::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+html[data-sos-theme-vt="1"]::view-transition-old(root) {
+  z-index: 1;
+}
+
+html[data-sos-theme-vt="1"]::view-transition-new(root) {
+  z-index: 2;
+}
