@@ -1901,6 +1901,110 @@
   --kpi-c4: #b5cfc0;
 }
 
+.app-shell.naruto .dash-v2-kpis {
+  --kpi-bg: linear-gradient(145deg, #271a12, #151924);
+  --kpi-border: #9a4512;
+  --kpi-shadow: 0 14px 34px rgba(249, 115, 22, 0.18), inset 0 1px 0 rgba(250, 204, 21, 0.16);
+  --kpi-label: #fde6cf;
+  --kpi-sub: #c6b09a;
+  --kpi-c1: #fb923c;
+  --kpi-c2: #facc15;
+  --kpi-c3: #60a5fa;
+  --kpi-c4: #f87171;
+}
+
+.app-shell.one-piece .dash-v2-kpis {
+  --kpi-bg: linear-gradient(145deg, #122846, #0d1d33);
+  --kpi-border: #2c5c91;
+  --kpi-shadow: 0 14px 34px rgba(6, 16, 32, 0.58), inset 0 1px 0 rgba(245, 158, 11, 0.16);
+  --kpi-label: #dceafe;
+  --kpi-sub: #94b3d8;
+  --kpi-c1: #fb7185;
+  --kpi-c2: #fbbf24;
+  --kpi-c3: #38bdf8;
+  --kpi-c4: #a7f3d0;
+}
+
+.app-shell.bleach .dash-v2-kpis {
+  --kpi-bg: linear-gradient(145deg, #111827, #0b0d14);
+  --kpi-border: #1e4b73;
+  --kpi-shadow: 0 14px 34px rgba(2, 8, 20, 0.65), inset 0 1px 0 rgba(56, 189, 248, 0.18);
+  --kpi-label: #e0f2fe;
+  --kpi-sub: #8ea6bf;
+  --kpi-c1: #38bdf8;
+  --kpi-c2: #f87171;
+  --kpi-c3: #f1f5f9;
+  --kpi-c4: #818cf8;
+}
+
+/* Theme-scoped Anime Stickers (Naruto, One Piece, Bleach) */
+.anime-theme-sticker {
+  pointer-events: none;
+  user-select: none;
+  overflow: hidden;
+  border-radius: 50%;
+  transition: transform 0.25s ease;
+}
+
+.anime-theme-sticker-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.anime-theme-sticker--header-badge {
+  width: 64px;
+  height: 64px;
+  flex-shrink: 0;
+  margin-left: 12px;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45);
+}
+
+.anime-theme-sticker--naruto.anime-theme-sticker--header-badge {
+  border: 2px solid #f97316;
+  box-shadow: 0 8px 22px rgba(249, 115, 22, 0.35);
+}
+.anime-theme-sticker--one-piece.anime-theme-sticker--header-badge {
+  border: 2px solid #f59e0b;
+  box-shadow: 0 8px 22px rgba(225, 29, 72, 0.32);
+}
+.anime-theme-sticker--bleach.anime-theme-sticker--header-badge {
+  border: 2px solid #38bdf8;
+  box-shadow: 0 8px 22px rgba(56, 189, 248, 0.32);
+}
+
+.anime-theme-sticker--footer-left {
+  position: fixed;
+  left: 20px;
+  bottom: 20px;
+  width: 72px;
+  height: 72px;
+  z-index: 22;
+  opacity: 0.94;
+  box-shadow: 0 12px 26px rgba(0, 0, 0, 0.5);
+  border: 2px solid color-mix(in srgb, var(--craft-accent) 75%, transparent);
+}
+
+@media (max-width: 780px) {
+  .anime-theme-sticker--header-badge {
+    width: 50px;
+    height: 50px;
+    margin-left: 8px;
+  }
+  .anime-theme-sticker--footer-left {
+    display: none;
+  }
+}
+
+/* Custom theme accent shells for Naruto, One Piece & Bleach */
+.app-shell.naruto .theme-card.active { border-color: #f97316; box-shadow: 0 0 0 2px rgba(249, 115, 22, 0.38); }
+.app-shell.naruto .theme-setting { border-color: #9a4512; background: linear-gradient(145deg, #1b1720, #0f1219); }
+.app-shell.one-piece .theme-card.active { border-color: #e11d48; box-shadow: 0 0 0 2px rgba(225, 29, 72, 0.38); }
+.app-shell.one-piece .theme-setting { border-color: #244775; background: linear-gradient(145deg, #12233b, #0b1728); }
+.app-shell.bleach .theme-card.active { border-color: #38bdf8; box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.38); }
+.app-shell.bleach .theme-setting { border-color: #1e3a5f; background: linear-gradient(145deg, #11141b, #08090c); }
+
 /* ==========================================================================
    Awwwards-Inspired Directional Slide-Fade & Sliding Active Nav Pill
    (Inspired by Cyd Stumpel, Greg Lallé '24, & Petra Garmon — GPU-only)

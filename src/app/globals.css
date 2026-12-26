@@ -303,31 +303,33 @@ body{font-size:16px}.page-heading h1{font-size:clamp(28px,3vw,34px)}.page-headin
 .app-shell.aot input:focus,.app-shell.aot textarea:focus,.app-shell.aot select:focus{border-color:#8C583A;box-shadow:0 0 0 3px #8C583A35;outline:0}
 .app-shell.aot .focus-dnd-reminder,.app-shell.aot .focus-panel{border-color:#6E432A;background:linear-gradient(145deg,#1E1916,#14110F)}
 .app-shell.aot .flash-study,.app-shell.aot .ai-panel,.app-shell.aot .ai-tip,.app-shell.aot .focus-panel,.app-shell.aot .library-panel,.app-shell.aot .settings-card{position:relative}
-.app-shell.aot .aot-sticker{position:absolute;pointer-events:none;user-select:none;z-index:6}
-.app-shell.aot .aot-sticker-image{display:block;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 6px 14px #000b)}
-.app-shell.aot .aot-sticker--flashcards-eren{right:16px;top:-48px;width:100px;height:100px}
-.app-shell.aot .aot-sticker--flashcards-sasha{right:16px;bottom:12px;width:100px;height:100px}
-.app-shell.aot .aot-sticker--tutor-levi{right:18px;top:-54px;width:90px;height:113px}
-.app-shell.aot .aot-sticker--tutor-eren{right:12px;bottom:12px;width:92px;height:92px}
-.app-shell.aot .aot-sticker--tutor-eren .aot-sticker-image{mix-blend-mode:multiply;filter:contrast(1.05)}
-.app-shell.aot .aot-sticker--exam-eren{right:18px;top:-54px;width:100px;height:100px}
-.app-shell.aot .aot-sticker--library-group{right:16px;bottom:16px;width:100px;height:100px}
-.app-shell.aot .aot-sticker--focus-colossal{left:-28px;bottom:-18px;width:100px;height:100px}
-.app-shell.aot .aot-sticker--profile-eren{right:16px;top:10px;width:92px;height:92px}
-.app-shell.aot .aot-sticker--theme-eren{right:18px;bottom:18px;width:100px;height:100px}
-.app-shell.aot .aot-sticker--footer{position:fixed;right:18px;bottom:68px;width:100px;height:97px;z-index:29}
-@keyframes aot-sticker-wiggle{0%,92%,100%{transform:rotate(0)}96%{transform:rotate(-2deg)}98%{transform:rotate(2deg)}}
+.app-shell.aot .aot-sticker{position:absolute;pointer-events:none;user-select:none;z-index:4;transition:transform .28s ease}
+.app-shell.aot .aot-sticker-image{display:block;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 8px 18px rgba(0,0,0,.62))}
+.app-shell.aot .aot-sticker--flashcards-eren{right:18px;top:-42px;width:78px;height:78px;transform:rotate(-4deg)}
+.app-shell.aot .aot-sticker--flashcards-sasha{right:16px;bottom:14px;width:74px;height:74px;transform:rotate(3deg);opacity:.92}
+.app-shell.aot .aot-sticker--tutor-levi{right:16px;top:-46px;width:70px;height:88px;transform:rotate(2deg)}
+.app-shell.aot .aot-sticker--tutor-eren{right:16px;bottom:14px;width:68px;height:68px;border-radius:50%;overflow:hidden;border:2px solid #8C583A;box-shadow:0 8px 18px rgba(0,0,0,.55)}
+.app-shell.aot .aot-sticker--tutor-eren .aot-sticker-image{object-fit:cover;filter:contrast(1.06) saturate(1.08);mix-blend-mode:normal}
+.app-shell.aot .aot-sticker--exam-eren{right:18px;top:-44px;width:78px;height:78px;transform:rotate(-3deg)}
+.app-shell.aot .aot-sticker--library-group{right:16px;bottom:14px;width:78px;height:78px;opacity:.92}
+.app-shell.aot .aot-sticker--focus-colossal{right:16px;top:-44px;left:auto;bottom:auto;width:76px;height:76px;transform:rotate(4deg)}
+.app-shell.aot .aot-sticker--profile-eren{right:16px;top:-34px;width:70px;height:70px;transform:rotate(-3deg)}
+.app-shell.aot .aot-sticker--theme-eren{right:16px;top:-42px;bottom:auto;width:76px;height:76px;transform:rotate(3deg)}
+.app-shell.aot .aot-sticker--footer{position:fixed;left:22px;right:auto;bottom:22px;width:78px;height:76px;z-index:22;opacity:.92;transform:rotate(-4deg)}
+@keyframes aot-sticker-wiggle{0%,92%,100%{transform:rotate(0)}96%{transform:rotate(-2.5deg)}98%{transform:rotate(2.5deg)}}
 .app-shell.aot .aot-sticker-image{animation:aot-sticker-wiggle 8s ease-in-out infinite}
 @media(max-width:780px){
-  .app-shell.aot .aot-sticker--flashcards-eren,.app-shell.aot .aot-sticker--flashcards-sasha,.app-shell.aot .aot-sticker--exam-eren,.app-shell.aot .aot-sticker--library-group,.app-shell.aot .aot-sticker--theme-eren{width:84px;height:84px}
-  .app-shell.aot .aot-sticker--tutor-levi{width:76px;height:96px}
-  .app-shell.aot .aot-sticker--tutor-eren,.app-shell.aot .aot-sticker--profile-eren{width:84px;height:84px}
-  .app-shell.aot .aot-sticker--focus-colossal,.app-shell.aot .aot-sticker--footer{width:84px;height:84px}
+  .app-shell.aot .aot-sticker--flashcards-eren,.app-shell.aot .aot-sticker--flashcards-sasha,.app-shell.aot .aot-sticker--exam-eren,.app-shell.aot .aot-sticker--library-group,.app-shell.aot .aot-sticker--theme-eren,.app-shell.aot .aot-sticker--focus-colossal{width:64px;height:64px;top:-34px}
+  .app-shell.aot .aot-sticker--flashcards-sasha,.app-shell.aot .aot-sticker--library-group{top:auto;bottom:10px}
+  .app-shell.aot .aot-sticker--tutor-levi{width:58px;height:74px;top:-36px}
+  .app-shell.aot .aot-sticker--tutor-eren,.app-shell.aot .aot-sticker--profile-eren{width:58px;height:58px}
+  .app-shell.aot .aot-sticker--footer{display:none}
 }
 @media(max-width:540px){
-  .app-shell.aot .aot-sticker--flashcards-eren,.app-shell.aot .aot-sticker--flashcards-sasha,.app-shell.aot .aot-sticker--exam-eren,.app-shell.aot .aot-sticker--library-group,.app-shell.aot .aot-sticker--theme-eren{width:76px;height:76px}
-  .app-shell.aot .aot-sticker--tutor-levi{width:76px;height:96px}
-  .app-shell.aot .aot-sticker--tutor-eren,.app-shell.aot .aot-sticker--profile-eren{width:76px;height:76px}
+  .app-shell.aot .aot-sticker--flashcards-eren,.app-shell.aot .aot-sticker--flashcards-sasha,.app-shell.aot .aot-sticker--exam-eren,.app-shell.aot .aot-sticker--library-group,.app-shell.aot .aot-sticker--theme-eren,.app-shell.aot .aot-sticker--focus-colossal{width:54px;height:54px;top:-28px}
+  .app-shell.aot .aot-sticker--flashcards-sasha,.app-shell.aot .aot-sticker--library-group{top:auto;bottom:8px;right:10px}
+  .app-shell.aot .aot-sticker--tutor-levi{width:52px;height:66px;top:-30px}
+  .app-shell.aot .aot-sticker--tutor-eren,.app-shell.aot .aot-sticker--profile-eren{width:50px;height:50px}
   .app-shell.aot .aot-sticker--focus-colossal,.app-shell.aot .aot-sticker--footer{display:none}
 }
 .scholarship-page{padding-top:28px}

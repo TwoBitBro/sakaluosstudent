@@ -21,6 +21,8 @@ import ThemeTransitionOverlay from "@/components/ThemeTransitionOverlay";
 import BtsThemeStickers from "@/components/BtsThemeStickers";
 import DemonSlayerThemeStickers from "@/components/DemonSlayerThemeStickers";
 import AotThemeStickers from "@/components/AotThemeStickers";
+import AnimeThemeStickers from "@/components/AnimeThemeStickers";
+import { isNewAnimeTheme } from "@/lib/anime-theme-stickers";
 import DocumentLibrary, { type LibraryItem } from "@/components/DocumentLibrary";
 import Timetable from "@/components/Timetable";
 import SujoRobot from "@/components/SujoRobot";
@@ -1319,6 +1321,9 @@ export default function Home() {
                   <BtsThemeStickers themeId={theme}/>
                 </div>
               )}
+              {isNewAnimeTheme(theme) && (
+                <AnimeThemeStickers themeId={theme} placement="header-badge" />
+              )}
             </div>
             <div className="heading-actions">
               <button type="button" className="subtle-button" onClick={() => setView("Focus Mode")}><Icon name="timer" size={15}/> Start focus</button>
@@ -2088,6 +2093,7 @@ export default function Home() {
     )}
     {view === "Dashboard" && <DemonSlayerThemeStickers themeId={theme} placement="peeking"/>}
     {view !== "Dashboard" && <AotThemeStickers themeId={theme} placement="footer"/>}
+    {isNewAnimeTheme(theme) && <AnimeThemeStickers themeId={theme} placement="footer-left" />}
     {menuOpen && <button aria-label="Close menu overlay" className="menu-scrim" onClick={()=>setMenuOpen(false)}/>}
     <SujoRobot isOpen={sujoOpen} onOpen={() => openSujo()} />
     <SujoAssistant

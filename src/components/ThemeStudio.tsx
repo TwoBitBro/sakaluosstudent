@@ -23,7 +23,13 @@ function isBtsTheme(id: string): boolean {
 }
 
 function isAnimeTheme(id: string): boolean {
-  return id === "demon-slayer-tanjiro" || id === "aot";
+  return (
+    id === "demon-slayer-tanjiro" ||
+    id === "aot" ||
+    id === "naruto" ||
+    id === "one-piece" ||
+    id === "bleach"
+  );
 }
 
 export default function ThemeStudio({
@@ -121,7 +127,13 @@ export default function ThemeStudio({
                     ? "DEMON · SLAYER"
                     : item.id === "aot"
                       ? "SURVEY CORPS"
-                      : "♡ ✦ 7 ✦ ♡"}
+                      : item.id === "naruto"
+                        ? "HIDDEN LEAF"
+                        : item.id === "one-piece"
+                          ? "STRAW HAT"
+                          : item.id === "bleach"
+                            ? "SOUL REAPER"
+                            : "♡ ✦ 7 ✦ ♡"}
                 </span>
               )}
             </div>
