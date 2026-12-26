@@ -3007,6 +3007,14 @@ html[data-sos-theme-vt="1"]::view-transition-old(root) {
 
 html[data-sos-theme-vt="1"]::view-transition-new(root) {
   z-index: 2;
+  will-change: clip-path;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .theme-transition-overlay,
+  .theme-transition-wave-ring {
+    display: none !important;
+  }
 }
 
 /* Special Edition Subcategories (BTS / Anime) */
