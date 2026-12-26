@@ -198,8 +198,8 @@ export default function DashboardHeroAnalytics({
                 stroke={metricMeta.color}
                 strokeWidth="2.8"
                 strokeLinecap="round"
-                className="ha-line-draw"
-                pathLength={1}
+                className={totalInRange > 0 ? "ha-line-draw" : undefined}
+                pathLength={totalInRange > 0 ? 1 : undefined}
                 filter={totalInRange > 0 ? "url(#haGlow)" : undefined}
               />
             )}

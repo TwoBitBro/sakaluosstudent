@@ -43,7 +43,7 @@ export default function SujoRobot({
       const size = getRobotSize();
       return {
         x: window.innerWidth - size - EDGE_MARGIN,
-        y: window.innerHeight - size - (window.innerWidth <= 780 ? 106 : 28),
+        y: window.innerHeight - size - (window.innerWidth <= 780 ? 86 : 24),
       };
     };
     let initial = fallback();
@@ -51,8 +51,20 @@ export default function SujoRobot({
       const saved = localStorage.getItem(POSITION_KEY);
       if (saved) {
         const parsed = JSON.parse(saved) as Partial<Position>;
-        if (typeof parsed.x === "number" && typeof parsed.y === "number" && parsed.y > window.innerHeight * 0.28) {
-          initial = clampPosition({ x: parsed.x, y: parsed.y });
+        const size = getRobotSize();
+        const px = parsed.x;
+        const py = parsed.y;
+        const nearRightEdge = typeof px === "number" && px >= window.innerWidth - size - 48;
+        const nearLeftEdge = typeof px === "number" && px <= 48;
+        if (
+          typeof px === "number" &&
+          typeof py === "number" &&
+          (nearRightEdge || nearLeftEdge) &&
+          py >= window.innerHeight * 0.55
+        ) {
+          initial = clampPosition({ x: px, y: py });
+        } else {
+          localStorage.removeItem(POSITION_KEY);
         }
       }
     } catch {

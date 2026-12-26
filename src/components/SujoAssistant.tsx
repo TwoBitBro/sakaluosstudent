@@ -43,7 +43,7 @@ type BrowserSpeechRecognition = {
 };
 
 const VISUAL_MODES: { id: VisualOutputMode; label: string; hint: string }[] = [
-  { id: "auto", label: "Auto visuals", hint: "Use one visual only when it materially helps explain a complex study topic" },
+  { id: "auto", label: "All visuals", hint: "Smart mind map, diagram, cheat sheet, and graph only when real numeric data applies" },
   { id: "text", label: "Text", hint: "Direct answers; detailed explanations when useful" },
   { id: "diagram", label: "Diagram", hint: "Structured flow/concept diagram in blocks" },
   { id: "mindmap", label: "Mind map", hint: "Interactive concept hierarchy" },
@@ -587,9 +587,8 @@ export default function SujoAssistant({
             </button>
             <div className="sujo-thread-meta">
               <b>{activeConversation?.title || "New conversation"}</b>
-              <small>Stored locally on this device · private</small>
+              <small>Saved locally on this device</small>
             </div>
-            <span className="pill-tag">{mode === "voice" ? "Voice mode" : "Text mode"}</span>
           </div>
 
           {mode === "voice" ? (
@@ -692,7 +691,7 @@ export default function SujoAssistant({
               )) : (
                 <div className="sujo-empty">
                   <h3>Ask Sujo anything.</h3>
-                  <p>Get step-by-step explanations, structured mind maps, diagrams, or relationship tables. Raster image generation is not configured on the server yet.</p>
+                  <p>Get step-by-step explanations, mind maps, flow diagrams, and formula tables right here.</p>
                   <div className="command-chips">
                     <button type="button" onClick={() => void sendMessage("Explain Newton's three laws with everyday examples.", "text")}>Newton&apos;s laws</button>
                     <button type="button" onClick={() => { setVisualMode("mindmap"); void sendMessage("Create a mind map for photosynthesis.", "text"); }}>Photosynthesis mind map</button>

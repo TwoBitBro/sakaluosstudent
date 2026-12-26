@@ -171,9 +171,8 @@ export default function NotesEditor() {
             </>
           ) : (
             <div className="empty-state">
-              <b>Select or create a note</b>
-              <span>All notes stay private in your browser/device storage.</span>
-              <button type="button" className="primary-btn" onClick={() => void createNote()}>+ Create first note</button>
+              <b>No note selected</b>
+              <span>Click &ldquo;+ New note&rdquo; above to start writing.</span>
             </div>
           )}
         </section>

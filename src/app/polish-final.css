@@ -1252,3 +1252,53 @@
     transition: none !important;
   }
 }
+
+/* ==========================================================================
+   Director Audit P0/P1 Fixes (2026-12-26)
+   ========================================================================== */
+
+/* P0: Never let flat 0m baseline stop halfway across Peak Study Analytics */
+.hero-analytics__svg .ha-line-draw[filter=""] ,
+.hero-analytics__svg path:not([filter]) {
+  stroke-dasharray: none !important;
+  stroke-dashoffset: 0 !important;
+  animation: none !important;
+}
+
+/* P0: Focus Mode unstarted ring should NOT look 75% filled */
+.focus-panel:not(.focus-panel-active) .focus-ring {
+  background: var(--craft-surface-subtle) !important;
+  border: 6px solid var(--craft-hairline) !important;
+  box-shadow: none !important;
+}
+
+.focus-panel .focus-inner strong {
+  text-shadow: none !important;
+}
+
+/* P0: Keep floating Sujo strictly pinned to viewport edges */
+.sujo-robot {
+  position: fixed !important;
+  left: 0 !important;
+  top: 0 !important;
+  z-index: 45 !important;
+}
+
+/* P1: Dashboard AI shortcut cards should never look faint/washed-out on load */
+.dash-v2-main .gsap-item {
+  opacity: 1 !important;
+}
+
+/* P1: Mobile bottom dock clearance & 1024px hamburger dead-zone fix */
+@media (max-width: 1100px) {
+  .studio-topbar .menu-btn,
+  .studio-topbar .mobile-menu-btn {
+    display: inline-flex !important;
+  }
+}
+
+@media (max-width: 780px) {
+  .page-scroll {
+    padding-bottom: 124px !important;
+  }
+}
