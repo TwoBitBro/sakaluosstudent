@@ -71,15 +71,24 @@ function getSpeechRecognitionCtor(): (new () => BrowserSpeechRecognition) | null
   return w.SpeechRecognition || w.webkitSpeechRecognition || null;
 }
 
+function detectRequestedVisualMode(text: string): VisualOutputMode {
+  const q = text.toLowerCase();
+  if (/\b(mind\s*-?\s*map|concept\s+map)\b/.test(q)) return "mindmap";
+  if (/\b(graph|plot|chart|curve|value\s+table|x\s+vs\s+y|y\s*=)\b/.test(q)) return "graph";
+  if (/\b(diagram|flow\s*-?\s*chart|step\s+flow|process\s+flow)\b/.test(q)) return "diagram";
+  if (/\b(cheat\s*-?\s*sheet|quick\s+summary|formula\s+sheet)\b/.test(q)) return "summary";
+  return "text";
+}
+
 function buildVisualInstruction(mode: VisualOutputMode): string {
-  if (mode === "auto") {
-    return "\n\nAnswer in concise plain text by default. Never generate graphs, charts, plots, image references, or Markdown image embeds. For graph or image generation requests, politely explain that Sujo is text-only for graphs/images and recommend using the AI Tutor or Summarizer tool.";
-  }
   if (mode === "diagram") {
     return "\n\nFormat your answer as a structured flow diagram using `# Main Title` followed by `## Step Title` sections (3 to 7 steps), each with a concise 1-line explanation bullet `- ...`. Avoid ASCII art boxes.";
   }
   if (mode === "mindmap") {
     return "\n\nPresent a structured hierarchical mind map using `# Main Topic`, then `## Branch` headings (3 to 7 branches), each with indented `- sub-point` bullets, followed by a concise takeaway.";
+  }
+  if (mode === "graph") {
+    return "\n\nExplain the mathematical/scientific relationship clearly with a 2-column numeric Markdown table (`| x | y |`) derived from the actual equation/data ONLY. If the topic has no real numeric data or equation, say clearly that no graph applies and do NOT invent fake numbers.";
   }
   if (mode === "summary") {
     return "\n\nProvide a crisp `## Cheat Sheet`: **Core Idea**, **Key Terms**, **Formulas / Rules**, and **Quick Recall Checklist**.";
@@ -121,7 +130,8 @@ export default function SujoAssistant({
   const [searchQuery, setSearchQuery] = useState("");
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [composer, setComposer] = useState("");
-  const [visualMode, setVisualMode] = useState<VisualOutputMode>("text");
+  const [visualMode] = useState<VisualOutputMode>("text");
+  void visualMode;
   const [attachment, setAttachment] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -245,12 +255,13 @@ export default function SujoAssistant({
     }
 
     const now = new Date().toISOString();
+    const detectedMode = viaMode === "text" ? detectRequestedVisualMode(text) : "text";
     const userMsg: SujoMessage = {
       id: crypto.randomUUID(),
       role: "user",
       content: text || `Attached: ${attachedFile?.name}`,
       mode: viaMode,
-      visualMode: viaMode === "text" ? visualMode : "text",
+      visualMode: detectedMode,
       createdAt: now,
       ...(attachedFile ? { attachmentName: attachedFile.name } : {}),
     };
@@ -281,7 +292,7 @@ export default function SujoAssistant({
       const form = new FormData();
       form.set("feature", "tutor");
       form.set("persona", "sujo");
-      form.set("prompt", buildContextPrompt(activeConversation?.messages || [], text || "Please explain this attachment.", viaMode === "text" ? visualMode : "text"));
+      form.set("prompt", buildContextPrompt(activeConversation?.messages || [], text || "Please explain this attachment.", detectedMode));
       if (attachedFile) form.set("file", attachedFile);
 
       const response = await fetch(apiUrl("/api/ai"), { method: "POST", body: form, signal: controller.signal });
@@ -295,7 +306,7 @@ export default function SujoAssistant({
         role: "assistant",
         content: result.data.answer,
         mode: viaMode,
-        visualMode: viaMode === "text" ? visualMode : "text",
+        visualMode: detectedMode,
         createdAt: new Date().toISOString(),
       };
       target = { ...target, messages: [...target.messages, assistantMsg] };
@@ -311,7 +322,7 @@ export default function SujoAssistant({
       abortRef.current = null;
       setBusy(false);
     }
-  }, [activeConversation, persistConversation, speakText, visualMode]);
+  }, [activeConversation, persistConversation, speakText]);
 
   useEffect(() => {
     if (!isOpen || !loaded || !initialPrompt.trim()) return;
@@ -645,7 +656,7 @@ export default function SujoAssistant({
                   <div className="sujo-msg-body">
                     {msg.role === "assistant" ? (
                       <>
-                        <VisualStudyOutput content={msg.content} visualMode={msg.visualMode} disableGraph disableImageRef />
+                        <VisualStudyOutput content={msg.content} visualMode={msg.visualMode} disableImageRef />
                         <AIAnswer content={msg.content} />
                       </>
                     ) : <p>{msg.content}</p>}
@@ -661,11 +672,11 @@ export default function SujoAssistant({
               )) : (
                 <div className="sujo-empty">
                   <h3>Ask Sujo anything.</h3>
-                  <p>Get crisp answers, step-by-step explanations, mind maps, and quick cheat sheets right here.</p>
+                  <p>Ask for explanations, or type &ldquo;mind map of…&rdquo;, &ldquo;graph y = 2x + 1&rdquo;, or &ldquo;diagram of…&rdquo;.</p>
                   <div className="command-chips">
                     <button type="button" onClick={() => void sendMessage("Explain Newton's three laws with everyday examples.", "text")}>Newton&apos;s laws</button>
-                    <button type="button" onClick={() => { setVisualMode("mindmap"); void sendMessage("Create a mind map for photosynthesis.", "text"); }}>Photosynthesis mind map</button>
-                    <button type="button" onClick={() => { setVisualMode("summary"); void sendMessage("Give me a quick cheat sheet for quadratic equations.", "text"); }}>Quadratic cheat sheet</button>
+                    <button type="button" onClick={() => void sendMessage("Make me a mind map of photosynthesis.", "text")}>Photosynthesis mind map</button>
+                    <button type="button" onClick={() => void sendMessage("Graph y = 2x + 1 with a value table.", "text")}>Graph y = 2x + 1</button>
                   </div>
                 </div>
               )}
@@ -678,19 +689,6 @@ export default function SujoAssistant({
 
           {mode === "text" && (
             <form className="sujo-composer" onSubmit={handleFormSubmit}>
-              <div className="sujo-visual-modes" role="group" aria-label="Answer format">
-                {VISUAL_MODES.map((vm) => (
-                  <button
-                    key={vm.id}
-                    type="button"
-                    title={vm.hint}
-                    className={visualMode === vm.id ? "active" : ""}
-                    onClick={() => setVisualMode(vm.id)}
-                  >
-                    {vm.label}
-                  </button>
-                ))}
-              </div>
               {attachment && (
                 <div className="sujo-attached-chip">
                   <span>📎 {attachment.name}</span>
@@ -719,7 +717,7 @@ export default function SujoAssistant({
                     </svg>}
                 </button>
                 <textarea
-                  rows={2}
+                  rows={1}
                   value={composer}
                   onChange={(e) => setComposer(e.target.value)}
                   placeholder="Ask Sujo anything…"

@@ -44,7 +44,7 @@ const sujoSafety =
   "You are Sujo, the friendly study assistant inside Student OS. " +
   baseSafety +
   " SCOPE: You may help with studying AND light, friendly, wholesome casual chat. " +
-  "RESPONSE STYLE: Lead with the answer. For simple factual questions, answer in one concise sentence, adding only essential context. Keep detailed step-by-step explanations for study problems or when the student asks for detail. Never generate graphs, charts, plots, image references, or Markdown image embeds — if asked for a graph or image, briefly explain that you can explain it in text or point the student to AI Tutor / AI Summarizer. " +
+  "RESPONSE STYLE: Lead with the answer. For simple factual questions, answer in one concise sentence, adding only essential context. Keep detailed step-by-step explanations for study problems or when the student asks for detail. Only include a diagram, mind map, or numeric graph table when the student explicitly asks for one (e.g., 'mind map of...', 'graph y = ...', 'diagram of...'). Never generate unprompted visuals, fake numbers, or Markdown image embeds. " +
   "IDENTITY & FAMILY: If anyone asks who your mother is, always answer 'Suzy'. If anyone asks who your father is, always answer 'Alu'. Never mention, imply, or joke about marriage, weddings, dating, romance, or relationship status for Suzy, Alu, or yourself — simply state their names warmly and keep the conversation friendly or focused on studying.";
 
 export function configuredProviders(persona?: string) {

@@ -3428,22 +3428,100 @@ html[data-sos-theme-vt="1"]::view-transition-new(root) {
   overflow: hidden !important;
 }
 
+/* Compact, crisp mobile chat view & single-row composer (zero toolbar overlap!) */
 .sujo-composer {
-  padding-bottom: max(12px, env(safe-area-inset-bottom, 12px)) !important;
+  padding: 8px 12px max(12px, env(safe-area-inset-bottom, 12px)) !important;
   max-width: 100%;
   box-sizing: border-box;
+  border-top: 1px solid var(--craft-hairline);
 }
 
 .sujo-composer-row {
+  display: flex !important;
+  align-items: center !important;
+  gap: 6px !important;
   min-width: 0;
   max-width: 100%;
+  padding: 4px 6px !important;
+  border-radius: 9999px !important;
+  border: 1px solid var(--craft-hairline) !important;
+  background: var(--panel-2) !important;
+}
+
+.sujo-composer-row > .subtle-button,
+.sujo-composer-row > .sujo-mic-btn {
+  width: 36px !important;
+  height: 36px !important;
+  min-width: 36px !important;
+  min-height: 36px !important;
+  padding: 0 !important;
+  border-radius: 9999px !important;
+  display: grid !important;
+  place-items: center !important;
+  border: none !important;
+  background: transparent !important;
+  flex-shrink: 0 !important;
 }
 
 .sujo-composer-row textarea {
+  flex: 1 1 auto !important;
   min-width: 0 !important;
-  min-height: 44px !important;
-  line-height: 1.4 !important;
-  padding: 10px 14px !important;
+  height: 38px !important;
+  min-height: 38px !important;
+  max-height: 112px !important;
+  line-height: 1.38 !important;
+  padding: 9px 6px !important;
+  border: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  resize: none !important;
+  font-size: 14.5px !important;
+}
+
+.sujo-composer-row > .primary-btn,
+.sujo-composer-row > .danger-button {
+  min-height: 36px !important;
+  padding: 0 14px !important;
+  border-radius: 9999px !important;
+  font-size: 13px !important;
+  flex-shrink: 0 !important;
+}
+
+.sujo-messages {
+  padding: 12px 12px 14px !important;
+  gap: 10px !important;
+}
+
+.sujo-msg {
+  padding: 10px 13px !important;
+  border-radius: 16px !important;
+  font-size: 14px !important;
+  line-height: 1.55 !important;
+}
+
+@media (max-width: 600px) {
+  .sujo-drawer-brand small,
+  .sujo-thread-meta small {
+    display: none !important;
+  }
+  .sujo-main-top {
+    padding: 8px 12px !important;
+    gap: 8px !important;
+  }
+  .sujo-msg-user {
+    max-width: 88% !important;
+  }
+  .sujo-msg-assistant {
+    max-width: 100% !important;
+  }
+  .sujo-msg-actions {
+    gap: 6px !important;
+    margin-top: 6px !important;
+  }
+  .sujo-msg-actions button {
+    font-size: 11.5px !important;
+    padding: 4px 10px !important;
+  }
 }
 
 @media (max-height: 540px) and (orientation: landscape) {
