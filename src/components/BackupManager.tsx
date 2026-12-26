@@ -1,7 +1,11 @@
 "use client";
 
 import { Capacitor } from "@capacitor/core";
+import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
+import type { AuthUserSummary } from "@/components/StudentProfileModal";
+import { createSupabaseBrowserClient, isSupabaseConfigured } from "@/lib/supabase/client";
+import { getAuthRedirectUrl } from "@/lib/supabase/redirect";
 import {
   backupFileFromBase64,
   blobToBase64,
@@ -65,8 +69,27 @@ function readAutoBackupPreference(): { enabled: boolean; error: string } {
   }
 }
 
-export default function BackupManager({ onStatus }: { onStatus: (message: string) => void }) {
+const GOOGLE_DRIVE_SCOPE = "https://www.googleapis.com/auth/drive.file";
+
+type DriveBackupFile = {
+  id: string;
+  name: string;
+  size?: string;
+  modifiedTime?: string;
+};
+
+export default function BackupManager({
+  onStatus,
+  authUser,
+}: {
+  onStatus: (message: string) => void;
+  authUser?: AuthUserSummary | null;
+}) {
   const fileInput = useRef<HTMLInputElement>(null);
+  const [driveToken, setDriveToken] = useState<string | null>(null);
+  const [driveFiles, setDriveFiles] = useState<DriveBackupFile[]>([]);
+  const [driveBusy, setDriveBusy] = useState(false);
+  const [driveMsg, setDriveMsg] = useState("");
   const [location, setLocation] = useState<BackupLocation | null>(null);
   const [history, setHistory] = useState<BackupHistoryItem[]>([]);
   const [candidate, setCandidate] = useState<RestoreCandidate | null>(null);
@@ -308,6 +331,139 @@ export default function BackupManager({ onStatus }: { onStatus: (message: string
       ? `${history[0].name} · ${new Date(history[0].lastModified).toLocaleString()}`
       : "No backup created in this folder yet";
 
+  const refreshDriveList = useCallback(async (token: string) => {
+    try {
+      const q = encodeURIComponent("name contains 'student-os-backup' and trashed = false");
+      const res = await fetch(
+        `https://www.googleapis.com/drive/v3/files?q=${q}&orderBy=modifiedTime%20desc&pageSize=8&fields=files(id,name,size,modifiedTime)`,
+        { headers: { Authorization: `Bearer ${token}` } },
+      );
+      if (res.status === 401) {
+        setDriveToken(null);
+        return;
+      }
+      if (!res.ok) return;
+      const body = (await res.json()) as { files?: DriveBackupFile[] };
+      setDriveFiles(body.files || []);
+    } catch {
+      // Non-fatal: offline or transient network error.
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!authUser || !isSupabaseConfigured()) {
+      setDriveToken(null);
+      setDriveFiles([]);
+      return;
+    }
+    const supabase = createSupabaseBrowserClient();
+    void supabase.auth.getSession().then(({ data }) => {
+      const token = data.session?.provider_token || null;
+      setDriveToken(token);
+      if (token) void refreshDriveList(token);
+    });
+  }, [authUser, refreshDriveList]);
+
+  async function connectGoogleDrive() {
+    if (!isSupabaseConfigured()) return;
+    setDriveBusy(true);
+    setDriveMsg("");
+    try {
+      const supabase = createSupabaseBrowserClient();
+      const redirectTo = getAuthRedirectUrl("/auth/callback?next=/profile-and-settings");
+      const { data, error: oauthErr } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: {
+          redirectTo,
+          skipBrowserRedirect: isAndroid,
+          scopes: `openid email profile ${GOOGLE_DRIVE_SCOPE}`,
+          queryParams: { prompt: "consent" },
+        },
+      });
+      if (oauthErr) throw oauthErr;
+      if (isAndroid && data?.url) {
+        window.open(data.url, "_system");
+      }
+    } catch (cause) {
+      setDriveMsg(errorMessage(cause, "Could not connect Google Drive."));
+    } finally {
+      setDriveBusy(false);
+    }
+  }
+
+  async function backupToGoogleDrive() {
+    if (!driveToken) {
+      void connectGoogleDrive();
+      return;
+    }
+    setDriveBusy(true);
+    setDriveMsg("Preparing backup for Google Drive…");
+    try {
+      const nativeFocusPreferences = isAndroid
+        ? await NativeFocus.getBackupPreferences()
+        : null;
+      const backup = await exportBackup({ nativeFocusPreferences });
+      const metadata = {
+        name: backup.filename,
+        mimeType: "application/zip",
+      };
+      const form = new FormData();
+      form.append("metadata", new Blob([JSON.stringify(metadata)], { type: "application/json" }));
+      form.append("file", backup.blob, backup.filename);
+
+      setDriveMsg("Uploading to your Google Drive…");
+      const res = await fetch(
+        "https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name,size,modifiedTime",
+        {
+          method: "POST",
+          headers: { Authorization: `Bearer ${driveToken}` },
+          body: form,
+        },
+      );
+      if (res.status === 401 || res.status === 403) {
+        setDriveToken(null);
+        throw new Error("Google Drive permission expired. Click Reconnect Google Drive and try again.");
+      }
+      if (!res.ok) throw new Error(`Google Drive upload failed (HTTP ${res.status}).`);
+      await refreshDriveList(driveToken);
+      setDriveMsg(`Saved ${backup.filename} directly to your Google Drive.`);
+      onStatus(`Backup uploaded to your Google Drive: ${backup.filename}.`);
+    } catch (cause) {
+      setDriveMsg(errorMessage(cause, "Could not upload backup to Google Drive."));
+    } finally {
+      setDriveBusy(false);
+    }
+  }
+
+  async function restoreFromDriveFile(item: DriveBackupFile) {
+    if (!driveToken) {
+      void connectGoogleDrive();
+      return;
+    }
+    setDriveBusy(true);
+    setDriveMsg(`Downloading ${item.name} from Google Drive…`);
+    try {
+      const res = await fetch(
+        `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(item.id)}?alt=media`,
+        { headers: { Authorization: `Bearer ${driveToken}` } },
+      );
+      if (res.status === 401) {
+        setDriveToken(null);
+        throw new Error("Google Drive session expired. Click Reconnect Google Drive.");
+      }
+      if (!res.ok) throw new Error(`Could not download backup (HTTP ${res.status}).`);
+      const blob = await res.blob();
+      const file = new File([blob], item.name, { type: "application/zip" });
+      const summary = await inspectBackup(file);
+      setCandidate({ file, summary });
+      setDriveMsg("");
+    } catch (cause) {
+      setDriveMsg(errorMessage(cause, "Could not read backup from Google Drive."));
+    } finally {
+      setDriveBusy(false);
+    }
+  }
+
   return (
     <section className="surface backup-manager">
       <div className="section-head">
@@ -404,6 +560,65 @@ export default function BackupManager({ onStatus }: { onStatus: (message: string
           event.target.value = "";
         }}
       />}
+
+      <div className="gdrive-backup-box">
+        <div className="gdrive-backup-head">
+          <div>
+            <b>Google Drive Backup</b>
+            <small>
+              {authUser
+                ? `Uses your signed-in Google account (${authUser.email}). Files are saved privately to your own Drive — never to our server.`
+                : "Sign in with Google to back up and restore directly to your own Google Drive."}
+            </small>
+          </div>
+          <span className={`gdrive-badge${driveToken ? "" : " is-muted"}`}>
+            {driveToken ? "Connected" : authUser ? "Needs permission" : "Sign in required"}
+          </span>
+        </div>
+
+        <div className="backup-controls">
+          {!authUser ? (
+            <Link href="/login?next=/profile-and-settings" className="primary-btn" style={{ textDecoration: "none" }}>
+              Sign in with Google
+            </Link>
+          ) : driveToken ? (
+            <>
+              <button type="button" className="primary-btn" disabled={driveBusy || busy} onClick={() => void backupToGoogleDrive()}>
+                {driveBusy ? "Working…" : "Back up to Google Drive"}
+              </button>
+              <button type="button" className="subtle-button" disabled={driveBusy || busy} onClick={() => void refreshDriveList(driveToken)}>
+                Refresh list
+              </button>
+            </>
+          ) : (
+            <button type="button" className="primary-btn" disabled={driveBusy || busy} onClick={() => void connectGoogleDrive()}>
+              {driveBusy ? "Opening Google…" : "Connect / Reconnect Google Drive"}
+            </button>
+          )}
+        </div>
+
+        {driveMsg && <div className="backup-explanation" role="status">{driveMsg}</div>}
+
+        {driveFiles.length > 0 && (
+          <div className="gdrive-file-list">
+            <div className="section-kicker">DRIVE BACKUPS · {driveFiles.length}</div>
+            {driveFiles.map((item) => (
+              <div className="gdrive-file-row" key={item.id}>
+                <span>
+                  <b>{item.name}</b>
+                  <small>
+                    {item.size ? `${formatBytes(Number(item.size))} · ` : ""}
+                    {item.modifiedTime ? new Date(item.modifiedTime).toLocaleString() : "Saved in Drive"}
+                  </small>
+                </span>
+                <button type="button" className="text-button" disabled={driveBusy || busy} onClick={() => void restoreFromDriveFile(item)}>
+                  Restore
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
 
       {candidate && (
         <div className="backup-confirm-scrim" role="presentation">

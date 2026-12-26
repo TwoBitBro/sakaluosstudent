@@ -1249,6 +1249,25 @@ export default function Home() {
 
           <div className="dash-v2-grid">
             <div className="dash-v2-main">
+              <MagicSpotlight className="dashboard-hero-wrap gsap-item">
+                <DashboardHeroAnalytics
+                  history={{
+                    focusMinutes: focusHistory,
+                    completedTasks: completedTaskHistory,
+                    flashcardsReviewed: flashcardReviewHistory,
+                  }}
+                  completedCount={completeCount}
+                  taskCount={tasks.length}
+                  focusTotal={focusTotal}
+                  dueCardsCount={deckDueCards.length}
+                  totalCardsCount={flashcards.length}
+                  dailyGoalMinutes={dailyGoalMinutes}
+                  isArmyTheme={isArmyTheme}
+                  onStartFocus={() => setView("Focus Mode")}
+                  onOpenAnalytics={() => setView("Performance Analytics")}
+                />
+              </MagicSpotlight>
+
               {localStateLoaded && !onboardingDismissed && tasks.length === 0 && focusTotal === 0 && (
                 <section className="surface sos-onboard-card" aria-label="Quick start setup">
                   <div className="sos-onboard-head">
@@ -1309,24 +1328,6 @@ export default function Home() {
                   </div>
                 </section>
               )}
-              <MagicSpotlight className="dashboard-hero-wrap gsap-item">
-                <DashboardHeroAnalytics
-                  history={{
-                    focusMinutes: focusHistory,
-                    completedTasks: completedTaskHistory,
-                    flashcardsReviewed: flashcardReviewHistory,
-                  }}
-                  completedCount={completeCount}
-                  taskCount={tasks.length}
-                  focusTotal={focusTotal}
-                  dueCardsCount={deckDueCards.length}
-                  totalCardsCount={flashcards.length}
-                  dailyGoalMinutes={dailyGoalMinutes}
-                  isArmyTheme={isArmyTheme}
-                  onStartFocus={() => setView("Focus Mode")}
-                  onOpenAnalytics={() => setView("Performance Analytics")}
-                />
-              </MagicSpotlight>
 
               <div className="dash-v2-kpis gsap-item">
                 <button type="button" className="dash-v2-kpi" onClick={() => setView("To-do List")}>
@@ -1905,7 +1906,7 @@ export default function Home() {
                   <span><b>Saved notes</b><small>Private to this browser and included in your device backup.</small></span>
                   <span className="pill-tag">{items.length} items</span>
                 </div>
-                <BackupManager onStatus={setStatus}/>
+                <BackupManager onStatus={setStatus} authUser={authUser} />
                 <ThemeStudio
                   themes={themes}
                   selectedId={selectedThemeId}

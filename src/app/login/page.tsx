@@ -1,11 +1,14 @@
 "use client";
 
+import { Capacitor } from "@capacitor/core";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import { createSupabaseBrowserClient, isSupabaseConfigured } from "@/lib/supabase/client";
 import { getAuthRedirectUrl, getSafeRedirectPath } from "@/lib/supabase/redirect";
 import "./login.css";
+
+const GOOGLE_DRIVE_BACKUP_SCOPE = "https://www.googleapis.com/auth/drive.file";
 
 function LoginForm() {
   const searchParams = useSearchParams();
@@ -65,19 +68,28 @@ function LoginForm() {
 
       const supabase = createSupabaseBrowserClient();
       const redirectTo = getAuthRedirectUrl(`/auth/callback?next=${encodeURIComponent(safeNext)}`);
-      const { error: oauthError } = await withTimeout(
+      const isAndroidApp = Capacitor.getPlatform() === "android";
+      const { data, error: oauthError } = await withTimeout(
         supabase.auth.signInWithOAuth({
           provider: "google",
           options: {
             redirectTo,
+            skipBrowserRedirect: isAndroidApp,
+            scopes: `openid email profile ${GOOGLE_DRIVE_BACKUP_SCOPE}`,
             queryParams: {
               prompt: "select_account",
+              access_type: "online",
             },
           },
         }),
       );
       if (oauthError) {
         setError("Could not start Google sign-in. Please try again.");
+        setGoogleBusy(false);
+        return;
+      }
+      if (isAndroidApp && data?.url) {
+        window.open(data.url, "_system");
         setGoogleBusy(false);
       }
     } catch (reason) {
