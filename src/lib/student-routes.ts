@@ -21,6 +21,7 @@ const studentRoutes = [
   { view: "Document Library", path: "/document-library" },
   { view: "Notifications", path: "/notifications" },
   { view: "Privacy Policy", path: "/privacy-policy" },
+  { view: "Terms and Conditions", path: "/terms" },
   { view: "Profile and Settings", path: "/profile-and-settings" },
 ] as const;
 

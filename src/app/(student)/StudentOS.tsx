@@ -35,6 +35,7 @@ import { attachNativeAuthCallbackListener } from "@/lib/supabase/native-callback
 import StudyDuel from "@/components/StudyDuel";
 import VisualStudyOutput from "@/components/VisualStudyOutput";
 import PrivacyPolicy from "@/components/PrivacyPolicy";
+import TermsOfService from "@/components/TermsOfService";
 import SignOutAllDevicesButton from "@/components/SignOutAllDevicesButton";
 import AmbientMotionBg from "@/components/AmbientMotionBg";
 import GsapReveal from "@/components/GsapReveal";
@@ -124,6 +125,7 @@ const pageDescriptions: Record<View, string> = {
   "Document Library": "Browse and manage notes and study materials saved on this device.",
   Notifications: "Review Student OS status messages and keep your workspace up to date.",
   "Privacy Policy": "Read how Student OS handles local-first storage, AI processing, device backups, and Android permissions.",
+  "Terms and Conditions": "Read the terms for using Student OS, AI study tools, Google Drive backup, and Study Duel rooms.",
   "Profile and Settings": "Manage your private device workspace, backups, and Student OS themes.",
 };
 
@@ -1468,7 +1470,7 @@ export default function Home() {
               </section>
             </aside>
           </div>
-          <footer className="page-footer"><span>STUDENT OS <i>·</i> PRIVATE &amp; LOCAL-FIRST</span><span className="footer-links"><button onClick={() => setView("Privacy Policy")}>Privacy Policy</button><button onClick={() => setView("Profile and Settings")}>Settings &amp; backup</button></span><DemonSlayerThemeStickers themeId={theme} placement="giyu"/></footer>
+          <footer className="page-footer"><span>STUDENT OS <i>·</i> PRIVATE &amp; LOCAL-FIRST</span><span className="footer-links"><button onClick={() => setView("Privacy Policy")}>Privacy Policy</button><button onClick={() => setView("Terms and Conditions")}>Terms</button><button onClick={() => setView("Profile and Settings")}>Settings &amp; backup</button></span><DemonSlayerThemeStickers themeId={theme} placement="giyu"/></footer>
         </GsapReveal>}
 
         {isAiView && <div className="page-content tool-page"><div className="page-heading tool-heading"><div><div className="eyebrow"><span className="live-dot"/> AI STUDY SPACE</div><h1>{view}</h1><p>{aiDesc[feature] || "A little support for the next step in your learning."}</p></div></div>
@@ -1533,6 +1535,7 @@ export default function Home() {
         {view === "Mistake Notebook" && <MistakeNotebook/>}
         {view === "Vocabulary Builder" && <VocabularyBuilder/>}
         {view === "Privacy Policy" && <PrivacyPolicy onBack={() => setView("Dashboard")}/>}
+        {view === "Terms and Conditions" && <TermsOfService onBack={() => setView("Dashboard")}/>}
         {view === "Student Community" && (
           <StudyDuel
             authUser={authUser}
@@ -1857,33 +1860,30 @@ export default function Home() {
           <div className="page-content tool-page">
             <div className="page-heading tool-heading">
               <div>
-                <div className="eyebrow"><span className="live-dot"/> PRIVATE ON THIS DEVICE</div>
+                <div className="eyebrow"><span className="live-dot"/> WORKSPACE PREFERENCES</div>
                 <h1>Settings &amp; privacy</h1>
-                <p>Your study data stays in this browser unless you choose to save a backup.</p>
+                <p>Manage your account, appearance, Sujo voice, backups, and legal policies in one clean view.</p>
               </div>
             </div>
-            <div className="settings-layout">
+
+            <div className="settings-grid-cards">
               <section className="surface settings-card">
                 <div className="section-head">
-                  <div><div className="section-kicker">DEVICE STORAGE</div><h3>Your private workspace</h3></div>
+                  <div><div className="section-kicker">01 · ACCOUNT</div><h3>Profile &amp; daily goal</h3></div>
                 </div>
-                  <div className="settings-profile">
-                    <span className="avatar large-avatar">{avatarInitial}</span>
-                    <div>
-                      <b>{authUser ? authUser.displayName : studentProfile ? `@${studentProfile.username}` : "No username set"}</b>
-                      <small>{authUser ? `Signed in as ${authUser.email} · synced to your account` : "Saved privately on this device · no login required"}</small>
-                    </div>
-                    <button type="button" className="subtle-button" style={{ marginLeft: "auto" }} onClick={() => setProfileModalOpen(true)}>
-                      {authUser ? "Change name" : studentProfile ? "Change username" : "Set username"}
-                    </button>
+                <div className="settings-profile">
+                  <span className="avatar large-avatar">{avatarInitial}</span>
+                  <div>
+                    <b>{authUser ? authUser.displayName : studentProfile ? `@${studentProfile.username}` : "Guest workspace"}</b>
+                    <small>{authUser ? `${authUser.email} · synced to your account` : "Saved locally on this device"}</small>
                   </div>
+                  <button type="button" className="subtle-button" style={{ marginLeft: "auto" }} onClick={() => setProfileModalOpen(true)}>
+                    {authUser ? "Change name" : studentProfile ? "Change username" : "Set username"}
+                  </button>
+                </div>
                 <AotThemeStickers themeId={theme} placement="profile-eren"/>
                 <div className="settings-row">
-                  <span><b>Monthly AI allowance</b><small>Everyone shares the server’s monthly AI allowance. Provider keys stay on the server.</small></span>
-                  <span className="pill-tag">{aiMonthlyRemaining} of {aiMonthlyLimit} remaining this month</span>
-                </div>
-                <div className="settings-row">
-                  <span><b>Daily focus goal</b><small>Used by your mobile Round Tracker and dashboard progress.</small></span>
+                  <span><b>Daily focus goal</b><small>Used by your dashboard rings and Progress Tracker.</small></span>
                   <div className="goal-pill-group" role="group" aria-label="Daily focus goal">
                     {[60, 90, 120, 180].map((mins) => (
                       <button
@@ -1902,11 +1902,18 @@ export default function Home() {
                   </div>
                 </div>
                 <div className="settings-row">
-                  <span><b>Saved notes</b><small>Private to this browser and included in your device backup.</small></span>
-                  <span className="pill-tag">{items.length} items</span>
+                  <span><b>Account &amp; sessions</b><small>{authUser ? `Signed in as ${authUser.email}.` : "Sign in with Google to unlock live Study Duels and Drive backup."}</small></span>
+                  <div className="demon-slayer-alert-actions">
+                    {!authUser && <Link href="/login" className="primary-btn" style={{ textDecoration: "none" }}>Sign in</Link>}
+                    <SignOutAllDevicesButton onStatus={setStatus} />
+                  </div>
                 </div>
-                <BackupManager onStatus={setStatus} authUser={authUser} />
-                <VoiceSettingsCard onStatus={setStatus} />
+              </section>
+
+              <section className="surface settings-card">
+                <div className="section-head">
+                  <div><div className="section-kicker">02 · APPEARANCE</div><h3>Theme Studio</h3></div>
+                </div>
                 <ThemeStudio
                   themes={themes}
                   selectedId={selectedThemeId}
@@ -1915,16 +1922,36 @@ export default function Home() {
                   onSelect={selectTheme}
                 />
                 <AotThemeStickers themeId={theme} placement="theme-eren"/>
-                <div className="settings-row">
-                  <span><b>Account &amp; Sessions</b><small>{authUser ? `Signed in as ${authUser.email}. Change your display name above or sign out across devices.` : "Sign in with Google or Email OTP, or end all active sessions across devices."}</small></span>
-                  <div className="demon-slayer-alert-actions">
-                    {!authUser && <Link href="/login" className="subtle-button">Open login</Link>}
-                    <SignOutAllDevicesButton onStatus={setStatus} />
+              </section>
+
+              <section className="surface settings-card">
+                <div className="section-head">
+                  <div><div className="section-kicker">03 · VOICE</div><h3>Sujo speech settings</h3></div>
+                </div>
+                <VoiceSettingsCard onStatus={setStatus} />
+              </section>
+
+              <section className="surface settings-card">
+                <div className="section-head">
+                  <div><div className="section-kicker">04 · DATA &amp; LEGAL</div><h3>Backups, usage &amp; policies</h3></div>
+                </div>
+                <div className="settings-stats-row">
+                  <div className="settings-mini-stat">
+                    <small>Saved notes</small>
+                    <b>{items.length} items</b>
+                  </div>
+                  <div className="settings-mini-stat">
+                    <small>AI allowance</small>
+                    <b>{aiMonthlyRemaining} / {aiMonthlyLimit}</b>
                   </div>
                 </div>
+                <BackupManager onStatus={setStatus} authUser={authUser} />
                 <div className="settings-row">
-                  <span><b>Privacy Policy</b><small>Read how Student OS handles local data, AI requests, Drive backup, and Android permissions.</small></span>
-                  <button type="button" className="subtle-button" onClick={() => setView("Privacy Policy")}>View policy</button>
+                  <span><b>Legal policies</b><small>Review how Student OS protects your data and terms of use.</small></span>
+                  <div className="demon-slayer-alert-actions">
+                    <button type="button" className="subtle-button" onClick={() => setView("Privacy Policy")}>Privacy Policy</button>
+                    <button type="button" className="subtle-button" onClick={() => setView("Terms and Conditions")}>Terms &amp; Conditions</button>
+                  </div>
                 </div>
                 <div className="settings-row danger-row">
                   <span><b>Clear this device</b><small>Permanently remove local study data from this browser.</small></span>
@@ -1968,7 +1995,7 @@ export default function Home() {
             </section>
           </div>
         )}
-        {!["Dashboard","Notes Editor","Syllabus Tracker","Mistake Notebook","Vocabulary Builder","Student Community","Privacy Policy","Notifications","To-do List","Study Planner","Focus Mode","Smart Flashcards","Document Library","Performance Analytics","Profile and Settings",...Object.keys(featureFor),"Exam Mode","Revision Centre"].includes(view) && <div className="page-content tool-page"><div className="page-heading tool-heading"><div><div className="eyebrow">YOUR STUDENT SPACE</div><h1>{view}</h1><p>A thoughtful place to keep your academic life moving.</p></div></div><section className="surface module-placeholder"><span className="quick-icon qi-purple"><Icon name="users" size={20}/></span><div className="section-kicker">IN YOUR STUDENT OS</div><h2>Ready to study</h2><div className="placeholder-actions"><button className="primary-btn" onClick={()=>setView("Study Planner")}>Open your planner <Icon name="arrow" size={15}/></button><button className="subtle-button" onClick={()=>setView("Dashboard")}>Back to dashboard</button></div></section></div>}
+        {!["Dashboard","Notes Editor","Syllabus Tracker","Mistake Notebook","Vocabulary Builder","Student Community","Privacy Policy","Terms and Conditions","Notifications","To-do List","Study Planner","Focus Mode","Smart Flashcards","Document Library","Performance Analytics","Profile and Settings",...Object.keys(featureFor),"Exam Mode","Revision Centre"].includes(view) && <div className="page-content tool-page"><div className="page-heading tool-heading"><div><div className="eyebrow">YOUR STUDENT SPACE</div><h1>{view}</h1><p>A thoughtful place to keep your academic life moving.</p></div></div><section className="surface module-placeholder"><span className="quick-icon qi-purple"><Icon name="users" size={20}/></span><div className="section-kicker">IN YOUR STUDENT OS</div><h2>Ready to study</h2><div className="placeholder-actions"><button className="primary-btn" onClick={()=>setView("Study Planner")}>Open your planner <Icon name="arrow" size={15}/></button><button className="subtle-button" onClick={()=>setView("Dashboard")}>Back to dashboard</button></div></section></div>}
         </motion.div>
         <div className={`mobile-bottom-nav${dockCompact ? " is-compact" : ""}`} role="navigation" aria-label="Quick navigation">{[["Dashboard","grid"],["To-do List","check"],["Focus Mode","timer"],["Notes Editor","file"]].map(([v,icon])=>{const active=view===v;return <button className={active?"on":""} aria-current={active?"page":undefined} key={v} onClick={()=>setView(v as View)}>{active&&<motion.span layoutId="sos-dock-pill" className="sos-dock-pill" transition={{type:"spring",stiffness:500,damping:36,mass:0.7}} aria-hidden="true"/>}<Icon name={icon} size={19}/><span>{v==="To-do List"?"Tasks":v==="Notes Editor"?"Notes":v}</span></button>;})}<button type="button" onClick={() => setCmdOpen(true)} aria-label="Search tools"><Icon name="search" size={19}/><span>Find</span></button><button onClick={()=>setMenuOpen(true)}><Icon name="menu" size={19}/><span>More</span></button></div>
       </div>

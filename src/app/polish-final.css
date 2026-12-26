@@ -2916,3 +2916,55 @@
   height: 38px;
   cursor: pointer;
 }
+
+/* Clean 4-Card Settings Layout */
+.settings-grid-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  max-width: 960px;
+}
+
+.settings-grid-cards > .settings-card {
+  padding: 22px 24px !important;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.settings-stats-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 10px;
+}
+
+.settings-mini-stat {
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--craft-hairline);
+  background: var(--panel-2);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.settings-mini-stat small {
+  font-size: 11px;
+  font-weight: 650;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--quiet);
+}
+
+.settings-mini-stat b {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 600px) {
+  .settings-grid-cards > .settings-card {
+    padding: 16px !important;
+  }
+}
