@@ -71,6 +71,16 @@ function getSpeechRecognitionCtor(): (new () => BrowserSpeechRecognition) | null
   return w.SpeechRecognition || w.webkitSpeechRecognition || null;
 }
 
+const AGE_QUERY_RE = /\b(how\s+old|your\s+age|ur\s+age|you\s+age|what'?s\s+your\s+age|whts?\s+ur\s+age|age\??)\b/i;
+const AGE_BIT_FIRST = "Huh—ayo, I forgot. Lemme ask my mom.";
+const AGE_BIT_SECOND = "Okay, update: it's 17. Mom says I'm not allowed to lose track of my own lore again.";
+
+function hasAgeBitInMessages(messages: SujoMessage[]): boolean {
+  return messages.some(
+    (m) => m.role === "assistant" && m.content.includes("Lemme ask my mom"),
+  );
+}
+
 function detectRequestedVisualMode(text: string): VisualOutputMode {
   const q = text.toLowerCase();
   if (/\b(mind\s*-?\s*map|concept\s+map)\b/.test(q)) return "mindmap";
@@ -137,6 +147,18 @@ export default function SujoAssistant({
   const [error, setError] = useState("");
   const [renamingId, setRenamingId] = useState<string | null>(null);
   const [renameValue, setRenameValue] = useState("");
+  const ageBitTimerRef = useRef<number | null>(null);
+  const ageBitShownRef = useRef<boolean>(false);
+
+  // Clean up any pending two-step age gag timer on unmount.
+  useEffect(() => {
+    return () => {
+      if (ageBitTimerRef.current !== null) {
+        window.clearTimeout(ageBitTimerRef.current);
+        ageBitTimerRef.current = null;
+      }
+    };
+  }, []);
 
   // Voice conversation state (separate mode)
   const [voiceInputEnabled, setVoiceInputEnabled] = useState(true);
@@ -284,6 +306,51 @@ export default function SujoAssistant({
       setAttachment(null);
       if (fileRef.current) fileRef.current.value = "";
     }
+
+    // Two-step interactive age bit (runs before calling LLM API; resets per session).
+    const alreadyShown = ageBitShownRef.current || hasAgeBitInMessages(activeConversation?.messages || []);
+    if (!attachedFile && !alreadyShown && AGE_QUERY_RE.test(text)) {
+      ageBitShownRef.current = true;
+      if (ageBitTimerRef.current !== null) {
+        window.clearTimeout(ageBitTimerRef.current);
+        ageBitTimerRef.current = null;
+      }
+      const firstMsg: SujoMessage = {
+        id: crypto.randomUUID(),
+        role: "assistant",
+        content: AGE_BIT_FIRST,
+        mode: viaMode,
+        visualMode: "text",
+        createdAt: new Date().toISOString(),
+      };
+      target = { ...target, messages: [...target.messages, firstMsg] };
+      setBusy(true);
+      await persistConversation(target);
+      if (viaMode === "voice") speakText(AGE_BIT_FIRST);
+
+      const snapshotTarget = target;
+      ageBitTimerRef.current = window.setTimeout(() => {
+        ageBitTimerRef.current = null;
+        const secondMsg: SujoMessage = {
+          id: crypto.randomUUID(),
+          role: "assistant",
+          content: AGE_BIT_SECOND,
+          mode: viaMode,
+          visualMode: "text",
+          createdAt: new Date().toISOString(),
+        };
+        const updated: SujoConversation = {
+          ...snapshotTarget,
+          messages: [...snapshotTarget.messages, secondMsg],
+        };
+        void persistConversation(updated).finally(() => {
+          setBusy(false);
+          if (viaMode === "voice") speakText(AGE_BIT_SECOND);
+        });
+      }, 1200);
+      return;
+    }
+
     setBusy(true);
     try {
       await persistConversation(target);
@@ -346,6 +413,12 @@ export default function SujoAssistant({
   function startNewChat() {
     abortRef.current?.abort();
     stopSpeech();
+    if (ageBitTimerRef.current !== null) {
+      window.clearTimeout(ageBitTimerRef.current);
+      ageBitTimerRef.current = null;
+    }
+    ageBitShownRef.current = false;
+    setBusy(false);
     setActiveId("");
     setError("");
     setComposer("");
@@ -368,7 +441,15 @@ export default function SujoAssistant({
     if (!window.confirm(`Delete "${convo.title}" from this device?`)) return;
     await deleteRecord("aiStudyMaterials", convo.id);
     setConversations((current) => current.filter((c) => c.id !== convo.id));
-    if (activeId === convo.id) setActiveId("");
+    if (activeId === convo.id) {
+      if (ageBitTimerRef.current !== null) {
+        window.clearTimeout(ageBitTimerRef.current);
+        ageBitTimerRef.current = null;
+      }
+      ageBitShownRef.current = false;
+      setBusy(false);
+      setActiveId("");
+    }
     onStatus?.("Conversation removed from this device.");
   }
 
@@ -376,6 +457,12 @@ export default function SujoAssistant({
     if (!conversations.length) return;
     if (!window.confirm("Delete ALL Sujo conversations saved on this device? This cannot be undone.")) return;
     await Promise.all(conversations.map((c) => deleteRecord("aiStudyMaterials", c.id)));
+    if (ageBitTimerRef.current !== null) {
+      window.clearTimeout(ageBitTimerRef.current);
+      ageBitTimerRef.current = null;
+    }
+    ageBitShownRef.current = false;
+    setBusy(false);
     setConversations([]);
     setActiveId("");
     onStatus?.("All Sujo chat history cleared from this device.");
@@ -539,7 +626,16 @@ export default function SujoAssistant({
                     <button
                       type="button"
                       className="sujo-history-select"
-                      onClick={() => { setActiveId(convo.id); setSidebarOpen(false); }}
+                      onClick={() => {
+                        if (ageBitTimerRef.current !== null) {
+                          window.clearTimeout(ageBitTimerRef.current);
+                          ageBitTimerRef.current = null;
+                          setBusy(false);
+                        }
+                        ageBitShownRef.current = hasAgeBitInMessages(convo.messages);
+                        setActiveId(convo.id);
+                        setSidebarOpen(false);
+                      }}
                     >
                       <b>{convo.pinned ? "📌 " : ""}{convo.title}</b>
                       <small>{convo.messages.length} msgs</small>
