@@ -2910,3 +2910,9 @@
   width: 100%;
   height: 38px;
 }
+
+.voice-speed-slider {
+  accent-color: var(--craft-accent, #ea580c);
+  height: 38px;
+  cursor: pointer;
+}
