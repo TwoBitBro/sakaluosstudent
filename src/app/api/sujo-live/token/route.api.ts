@@ -33,11 +33,38 @@ function checkRateLimit(ip: string): boolean {
   return true;
 }
 
+const ALLOWED_ORIGINS = new Set([
+  "https://sakaluosstudent.vercel.app",
+  "https://localhost",
+  "http://localhost",
+  "capacitor://localhost",
+  "http://localhost:3000",
+]);
+
+function corsHeaders(request: NextRequest): Record<string, string> {
+  const origin = request.headers.get("origin") || "";
+  if (!origin) return {};
+  if (ALLOWED_ORIGINS.has(origin) || origin.endsWith(".vercel.app")) {
+    return {
+      "Access-Control-Allow-Origin": origin,
+      "Access-Control-Allow-Methods": "POST, OPTIONS",
+      "Access-Control-Allow-Headers": "Content-Type, Authorization",
+      Vary: "Origin",
+    };
+  }
+  return {};
+}
+
+export async function OPTIONS(request: NextRequest) {
+  return new NextResponse(null, { status: 204, headers: corsHeaders(request) });
+}
+
 export async function POST(request: NextRequest) {
+  const cors = corsHeaders(request);
   if (process.env.AI_DISABLED === "true") {
     return NextResponse.json(
       { error: "AI features are temporarily disabled by the administrator." },
-      { status: 503 },
+      { status: 503, headers: cors },
     );
   }
 
@@ -45,7 +72,7 @@ export async function POST(request: NextRequest) {
   if (!apiKey) {
     return NextResponse.json(
       { error: "Gemini API is not configured on this server." },
-      { status: 503 },
+      { status: 503, headers: cors },
     );
   }
 
@@ -57,7 +84,7 @@ export async function POST(request: NextRequest) {
   if (!checkRateLimit(clientIp)) {
     return NextResponse.json(
       { error: "Too many Sujo Live sessions started recently. Please wait a few minutes and try again." },
-      { status: 429 },
+      { status: 429, headers: cors },
     );
   }
 
@@ -92,7 +119,7 @@ export async function POST(request: NextRequest) {
     if (response.status === 429) {
       return NextResponse.json(
         { error: "Gemini Live quota is temporarily busy. Please try again in a minute or use Sujo Text chat." },
-        { status: 429 },
+        { status: 429, headers: cors },
       );
     }
 
@@ -100,7 +127,7 @@ export async function POST(request: NextRequest) {
       console.error("Failed to mint Gemini Live ephemeral token", response.status);
       return NextResponse.json(
         { error: "Could not start Sujo Live right now. Please try again or continue in Text chat." },
-        { status: 502 },
+        { status: 502, headers: cors },
       );
     }
 
@@ -108,7 +135,7 @@ export async function POST(request: NextRequest) {
     if (!payload?.name) {
       return NextResponse.json(
         { error: "Auth token service returned an empty token." },
-        { status: 502 },
+        { status: 502, headers: cors },
       );
     }
 
@@ -119,12 +146,12 @@ export async function POST(request: NextRequest) {
       expiresAt: expireTime,
       systemInstruction: SUJO_LIVE_INSTRUCTION,
       voiceName: "Aoede",
-    });
+    }, { headers: cors });
   } catch (err) {
     console.error("Sujo Live token error", err instanceof Error ? err.message : "unknown");
     return NextResponse.json(
       { error: "Network error preparing Sujo Live session. Check your connection and try again." },
-      { status: 502 },
+      { status: 502, headers: cors },
     );
   }
 }

@@ -181,10 +181,13 @@ export class SujoLiveClient {
     this.setupComplete = false;
 
     try {
-      // 1. Run microphone permission + ephemeral token fetch in PARALLEL to cut startup latency.
-      const micPromise = this.micStream
-        ? Promise.resolve(this.micStream)
-        : navigator.mediaDevices.getUserMedia({
+      // 1. Run microphone capture + ephemeral token fetch in parallel,
+      //    BUT keep their error reporting completely separate so a network/token
+      //    error is never mislabeled as a microphone error!
+      const micTask = (async () => {
+        if (this.micStream) return { ok: true as const, stream: this.micStream };
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({
             audio: {
               echoCancellation: true,
               noiseSuppression: true,
@@ -192,29 +195,59 @@ export class SujoLiveClient {
               channelCount: 1,
             },
           });
-      const tokenPromise = fetch(this.tokenEndpoint, { method: "POST" }).then(async (res) => ({
-        ok: res.ok,
-        data: (await res.json().catch(() => ({}))) as TokenResponse,
-      }));
+          return { ok: true as const, stream };
+        } catch (firstErr) {
+          // Some Android WebViews reject strict audio constraints (OverconstrainedError).
+          const firstName = firstErr instanceof DOMException ? firstErr.name : "";
+          if (firstName !== "NotAllowedError" && firstName !== "PermissionDeniedError" && firstName !== "NotFoundError") {
+            try {
+              const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+              return { ok: true as const, stream };
+            } catch (fallbackErr) {
+              return { ok: false as const, error: fallbackErr };
+            }
+          }
+          return { ok: false as const, error: firstErr };
+        }
+      })();
 
-      let tokenOutcome: { ok: boolean; data: TokenResponse };
-      try {
-        const [stream, tok] = await Promise.all([micPromise, tokenPromise]);
-        this.micStream = stream;
-        this.micStream.getAudioTracks().forEach((t) => {
-          t.enabled = !this.muted;
-        });
-        tokenOutcome = tok;
-      } catch (micErr) {
-        const name = micErr instanceof DOMException ? micErr.name : "";
+      const tokenTask = (async () => {
+        try {
+          const res = await fetch(this.tokenEndpoint, { method: "POST" });
+          const data = (await res.json().catch(() => ({}))) as TokenResponse;
+          return { ok: res.ok, status: res.status, data };
+        } catch (netErr) {
+          return { ok: false, status: 0, data: {} as TokenResponse, netErr };
+        }
+      })();
+
+      const [micOutcome, tokenOutcome] = await Promise.all([micTask, tokenTask]);
+
+      if (!micOutcome.ok) {
+        const micErr = micOutcome.error;
+        const name = micErr instanceof DOMException ? micErr.name : (micErr instanceof Error ? micErr.name : "");
+        const msg = micErr instanceof Error ? micErr.message : "";
         this.setState("error");
         if (name === "NotAllowedError" || name === "PermissionDeniedError") {
           this.callbacks.onError("Microphone permission was denied. Allow microphone access in your browser or Android app settings and try again.");
         } else if (name === "NotFoundError" || name === "DevicesNotFoundError") {
           this.callbacks.onError("No microphone was detected on this device.");
         } else {
-          this.callbacks.onError("Could not access your microphone. Close other apps using the mic and try again.");
+          this.callbacks.onError(`Could not access your microphone (${name || "error"}${msg ? `: ${msg}` : ""}).`);
         }
+        return;
+      }
+
+      this.micStream = micOutcome.stream;
+      this.micStream.getAudioTracks().forEach((t) => {
+        t.enabled = !this.muted;
+      });
+
+      if ("netErr" in tokenOutcome && tokenOutcome.netErr) {
+        this.cleanupAudioOnly();
+        this.setState("error");
+        const detail = tokenOutcome.netErr instanceof Error ? tokenOutcome.netErr.message : "network error";
+        this.callbacks.onError(`Could not reach the Sujo Live server (${detail}). Check your internet connection and try again.`);
         return;
       }
 
@@ -222,7 +255,7 @@ export class SujoLiveClient {
       if (!tokenOutcome.ok || !tokenData?.token || !tokenData?.wsUrl) {
         this.cleanupAudioOnly();
         this.setState("error");
-        this.callbacks.onError(tokenData?.error || "Could not start Sujo Live session. Please try again.");
+        this.callbacks.onError(tokenData?.error || `Could not start Sujo Live session (HTTP ${tokenOutcome.status}). Please try again.`);
         return;
       }
 
