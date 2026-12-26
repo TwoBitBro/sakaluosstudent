@@ -35,7 +35,7 @@ const stickersByPlacement = {
     height: 688,
   },
   "tutor-eren": {
-    src: "/images/aot/the-yegar.jpg",
+    src: "/images/aot/the-yegar-transparent.png",
     width: 736,
     height: 736,
   },
