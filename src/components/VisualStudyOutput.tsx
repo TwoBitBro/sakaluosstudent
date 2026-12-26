@@ -9,11 +9,42 @@ type MindBranch = {
   items: string[];
 };
 
+const SUB_DIGITS: Record<string, string> = {
+  "0": "₀", "1": "₁", "2": "₂", "3": "₃", "4": "₄",
+  "5": "₅", "6": "₆", "7": "₇", "8": "₈", "9": "₉",
+  "+": "₊", "-": "₋", "=": "₌", "(": "₍", ")": "₎",
+};
+
+const SUP_DIGITS: Record<string, string> = {
+  "0": "⁰", "1": "¹", "2": "²", "3": "³", "4": "⁴",
+  "5": "⁵", "6": "⁶", "7": "⁷", "8": "⁸", "9": "⁹",
+  "+": "⁺", "-": "⁻",
+};
+
+function toUnicodeScript(raw: string, map: Record<string, string>): string {
+  return [...raw].map((ch) => map[ch] ?? ch).join("");
+}
+
 function stripMd(text: string): string {
   return text
     .replace(/\*\*/g, "")
     .replace(/__|`/g, "")
     .replace(/\$([^$]+)\$/g, "$1")
+    .replace(/\\text\{([^}]*)\}/g, "$1")
+    .replace(/\\mathrm\{([^}]*)\}/g, "$1")
+    .replace(/\\rightarrow|\\to/g, "→")
+    .replace(/\\leftarrow/g, "←")
+    .replace(/\\leftrightarrow/g, "↔")
+    .replace(/\\times/g, "×")
+    .replace(/\\div/g, "÷")
+    .replace(/\\pm/g, "±")
+    .replace(/\\geq|\\ge/g, "≥")
+    .replace(/\\leq|\\le/g, "≤")
+    .replace(/\\neq|\\ne/g, "≠")
+    .replace(/_\{([^}]+)\}/g, (_m, s: string) => toUnicodeScript(s, SUB_DIGITS))
+    .replace(/_([0-9+\-])/g, (_m, s: string) => toUnicodeScript(s, SUB_DIGITS))
+    .replace(/\^\{([^}]+)\}/g, (_m, s: string) => toUnicodeScript(s, SUP_DIGITS))
+    .replace(/\^([0-9+\-])/g, (_m, s: string) => toUnicodeScript(s, SUP_DIGITS))
     .replace(/\s+/g, " ")
     .trim();
 }

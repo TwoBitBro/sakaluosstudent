@@ -722,7 +722,7 @@ export default function SujoAssistant({
                   rows={2}
                   value={composer}
                   onChange={(e) => setComposer(e.target.value)}
-                  placeholder="Ask Sujo anything… (Enter to send, Shift+Enter for new line)"
+                  placeholder="Ask Sujo anything…"
                   onKeyDown={(e) => {
                     if (e.key === "Enter" && !e.shiftKey) {
                       e.preventDefault();
