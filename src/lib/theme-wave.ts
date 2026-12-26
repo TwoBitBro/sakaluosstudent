@@ -4,7 +4,7 @@
  * so both desktop and lower-end Android phones render a smooth 60fps liquid wave.
  */
 
-export const THEME_WAVE_DURATION_MS = 1850;
+export const THEME_WAVE_DURATION_MS = 2200;
 export const THEME_WAVE_EASING = "cubic-bezier(0.38, 0.02, 0.24, 1)";
 export const THEME_WAVE_ORIGIN_X_PCT = 86;
 export const THEME_WAVE_ORIGIN_Y_PCT = 6;
