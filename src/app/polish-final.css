@@ -1970,8 +1970,17 @@
   box-shadow: 0 8px 22px rgba(225, 29, 72, 0.32);
 }
 .anime-theme-sticker--bleach.anime-theme-sticker--header-badge {
-  border: 2px solid #38bdf8;
-  box-shadow: 0 8px 22px rgba(56, 189, 248, 0.32);
+  border: none !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  overflow: visible !important;
+  width: 66px;
+  height: 98px;
+}
+.anime-theme-sticker--bleach.anime-theme-sticker--header-badge .anime-theme-sticker-img {
+  object-fit: contain !important;
+  filter: drop-shadow(0 0 12px rgba(56, 189, 248, 0.55)) drop-shadow(0 6px 14px rgba(0, 0, 0, 0.65));
 }
 
 .anime-theme-sticker--footer-left {
