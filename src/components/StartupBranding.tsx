@@ -1,14 +1,18 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
 export default function StartupBranding() {
+  const pathname = usePathname();
+  const isAuthPage = pathname === "/login" || pathname.startsWith("/auth/");
   const videoRef = useRef<HTMLVideoElement>(null);
   const [mounted, setMounted] = useState(true);
   const [ready, setReady] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
 
   useEffect(() => {
+    if (isAuthPage) return;
     const motionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
     let hideTimer: number | undefined;
     let fallbackTimer: number | undefined;
@@ -45,9 +49,9 @@ export default function StartupBranding() {
       if (hideTimer !== undefined) window.clearTimeout(hideTimer);
       if (fallbackTimer !== undefined) window.clearTimeout(fallbackTimer);
     };
-  }, []);
+  }, [isAuthPage]);
 
-  if (!mounted) return null;
+  if (isAuthPage || !mounted) return null;
 
   return (
     <div

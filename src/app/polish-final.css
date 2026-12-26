@@ -1302,3 +1302,38 @@
     padding-bottom: 124px !important;
   }
 }
+
+/* Fix sticky peach highlight on previously clicked inactive nav pills */
+.studio-tool-pill:not(.active) {
+  background: var(--panel) !important;
+  color: var(--muted) !important;
+  border-color: var(--craft-hairline) !important;
+}
+
+.studio-nav-btn:not(.active) {
+  background: transparent !important;
+  color: var(--muted) !important;
+}
+
+@media (hover: hover) {
+  .studio-tool-pill:not(.active):hover {
+    color: var(--text) !important;
+    border-color: color-mix(in srgb, var(--craft-accent) 40%, var(--craft-hairline)) !important;
+  }
+  .studio-nav-btn:not(.active):hover {
+    color: var(--text) !important;
+    background: var(--craft-hover) !important;
+  }
+}
+
+/* High-contrast link inside Focus Mode summary */
+.focus-summary button {
+  color: var(--craft-accent, #c2410c) !important;
+  font-weight: 650 !important;
+  text-decoration: underline !important;
+  text-underline-offset: 3px;
+}
+
+.focus-summary button:hover {
+  filter: brightness(0.92);
+}
