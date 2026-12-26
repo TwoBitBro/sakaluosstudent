@@ -4,10 +4,29 @@ import { useEffect, useId, useMemo, useRef } from "react";
 import type { ThemeTransitionRequest } from "@/lib/theme-transitions";
 
 /**
- * Translucent ink-bleed rim that rides along the real View Transition reveal edge.
- * Never paints a solid blank white/opaque sheet over the UI — both the real old
- * theme and real new theme remain visible throughout the transition.
+ * Calm, synchronized glowing ink wave that rides the exact same origin (86%, 6%),
+ * radius (0 → 165%), duration (1900ms), and cubic-bezier(0.38, 0.02, 0.24, 1)
+ * curve as the real View Transition clip-path so the wave and theme change move
+ * together as one silky fluid reveal.
  */
+function cubicBezierY(xTarget: number, p1x: number, p1y: number, p2x: number, p2y: number): number {
+  const sampleX = (t: number) =>
+    3 * (1 - t) * (1 - t) * t * p1x + 3 * (1 - t) * t * t * p2x + t * t * t;
+  const sampleY = (t: number) =>
+    3 * (1 - t) * (1 - t) * t * p1y + 3 * (1 - t) * t * t * p2y + t * t * t;
+  const sampleDX = (t: number) =>
+    3 * (1 - t) * (1 - t) * p1x + 6 * (1 - t) * t * (p2x - p1x) + 3 * t * t * (1 - p2x);
+
+  let t = xTarget;
+  for (let i = 0; i < 6; i += 1) {
+    const err = sampleX(t) - xTarget;
+    const dx = sampleDX(t);
+    if (Math.abs(err) < 1e-4 || Math.abs(dx) < 1e-5) break;
+    t = Math.max(0, Math.min(1, t - err / dx));
+  }
+  return sampleY(t);
+}
+
 export default function ThemeTransitionOverlay({
   transition,
   onComplete,
@@ -43,22 +62,23 @@ export default function ThemeTransitionOverlay({
       return;
     }
 
-    const duration = 1350;
+    const duration = 1900;
     const start = performance.now();
     let rafId = 0;
-    const easeOut = (t: number) => 1 - Math.pow(1 - t, 2.4);
 
     const frame = (now: number) => {
       const t = Math.min(1, (now - start) / duration);
-      const r = easeOut(t) * 155;
+      // EXACT same easing as StudentOS.tsx ::view-transition-new(root) clipPath
+      const eased = cubicBezierY(t, 0.38, 0.02, 0.24, 1);
+      const r = eased * 165;
       rim.setAttribute("r", r.toFixed(2));
-      glow.setAttribute("r", Math.max(0, r - 0.8).toFixed(2));
+      glow.setAttribute("r", Math.max(0, r - 0.5).toFixed(2));
 
-      if (t > 0.72) {
-        const fade = 1 - (t - 0.72) / 0.28;
+      if (t > 0.78) {
+        const fade = 1 - (t - 0.78) / 0.22;
         overlay.style.opacity = Math.max(0, fade).toFixed(3);
       } else {
-        overlay.style.opacity = "0.95";
+        overlay.style.opacity = "0.92";
       }
 
       if (t < 1) {
@@ -82,7 +102,7 @@ export default function ThemeTransitionOverlay({
     <div
       ref={overlayRef}
       className="theme-transition-overlay"
-      data-animation="ink-rim"
+      data-animation="calm-wave"
       data-to-theme={transition.toTheme.id}
       aria-hidden="true"
       style={{
@@ -102,47 +122,47 @@ export default function ThemeTransitionOverlay({
         style={{ display: "block", width: "100%", height: "100%" }}
       >
         <defs>
-          <filter id={`ink-rim-disp-${filterId}`} x="-25%" y="-25%" width="150%" height="150%">
+          <filter id={`ink-rim-disp-${filterId}`} x="-20%" y="-20%" width="140%" height="140%">
             <feTurbulence
               type="fractalNoise"
-              baseFrequency="0.032 0.05"
-              numOctaves="4"
+              baseFrequency="0.025 0.04"
+              numOctaves="3"
               seed={seed}
               result="noise"
             />
             <feDisplacementMap
               in="SourceGraphic"
               in2="noise"
-              scale="16"
+              scale="6.5"
               xChannelSelector="R"
               yChannelSelector="G"
             />
           </filter>
           <linearGradient id={`ink-rim-grad-${filterId}`} x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor={toAccent} stopOpacity="0.95" />
-            <stop offset="100%" stopColor={toSecondary} stopOpacity="0.7" />
+            <stop offset="0%" stopColor={toAccent} stopOpacity="0.9" />
+            <stop offset="100%" stopColor={toSecondary} stopOpacity="0.6" />
           </linearGradient>
         </defs>
 
         <circle
           ref={glowRef}
           cx="86"
-          cy="12"
+          cy="6"
           r="0"
           fill="none"
           stroke={toAccent}
-          strokeOpacity="0.22"
-          strokeWidth="6.5"
+          strokeOpacity="0.18"
+          strokeWidth="5.5"
           filter={filterUrl}
         />
         <circle
           ref={rimRef}
           cx="86"
-          cy="12"
+          cy="6"
           r="0"
           fill="none"
           stroke={`url(#ink-rim-grad-${filterId})`}
-          strokeWidth="1.9"
+          strokeWidth="1.6"
           filter={filterUrl}
         />
       </svg>

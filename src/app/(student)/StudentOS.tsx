@@ -741,14 +741,15 @@ export default function Home() {
           document.documentElement.animate(
             {
               clipPath: [
-                "circle(0% at 86% 12%)",
-                "circle(155% at 86% 12%)",
+                "circle(0% at 86% 6%)",
+                "circle(165% at 86% 6%)",
               ],
             },
             {
-              duration: 1350,
-              easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+              duration: 1900,
+              easing: "cubic-bezier(0.38, 0.02, 0.24, 1)",
               pseudoElement: "::view-transition-new(root)",
+              fill: "forwards",
             },
           );
         })
