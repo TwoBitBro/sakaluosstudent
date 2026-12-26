@@ -336,8 +336,25 @@ export default function DashboardHeroAnalytics({
                 </g>
               );
             })}
-            <text x="100" y="96" textAnchor="middle" className="round-tracker-pct">{averagePct}%</text>
-            <text x="100" y="114" textAnchor="middle" className="round-tracker-label">TODAY</text>
+            <text
+              x="100"
+              y="91"
+              textAnchor="middle"
+              dominantBaseline="central"
+              className="round-tracker-pct"
+            >
+              {averagePct}%
+            </text>
+            <text
+              x="100"
+              y="116"
+              dx="0.05em"
+              textAnchor="middle"
+              dominantBaseline="central"
+              className="round-tracker-label"
+            >
+              TODAY
+            </text>
           </svg>
         </div>
 

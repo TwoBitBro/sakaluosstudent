@@ -2560,3 +2560,353 @@
 .app-shell.tromso-electric .dash-v2-date {
   color: #2463eb !important;
 }
+
+/* ==========================================================================
+   Sujo Live — Full-Screen Bidirectional Realtime Voice Mode
+   Inherits all 31 Student OS themes cleanly via CSS variables
+   ========================================================================== */
+.sujo-live-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: max(18px, env(safe-area-inset-top)) clamp(16px, 4vw, 36px) max(22px, env(safe-area-inset-bottom));
+  background:
+    radial-gradient(620px 420px at 50% 42%, color-mix(in srgb, var(--craft-accent, #ea580c) 16%, transparent), transparent 70%),
+    var(--bg);
+  color: var(--text);
+}
+
+.sujo-live-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.sujo-live-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.sujo-live-brand b {
+  display: block;
+  font-size: 16px;
+  color: var(--text);
+}
+
+.sujo-live-brand small {
+  display: block;
+  font-size: 12px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.sujo-live-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 9999px;
+  background: var(--muted);
+}
+
+.sujo-live-dot.is-listening,
+.sujo-live-dot.is-speaking {
+  background: #16a34a;
+  box-shadow: 0 0 12px rgba(22, 163, 74, 0.7);
+}
+
+.sujo-live-dot.is-connecting,
+.sujo-live-dot.is-reconnecting,
+.sujo-live-dot.is-processing {
+  background: #f59e0b;
+}
+
+.sujo-live-dot.is-error {
+  background: #dc2626;
+}
+
+.sujo-live-center {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  padding: 16px 0;
+  min-height: 0;
+}
+
+.sujo-live-orb {
+  --live-scale: 1;
+  position: relative;
+  width: min(210px, 54vw);
+  height: min(210px, 54vw);
+  border-radius: 9999px;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transform: scale(var(--live-scale));
+  background: radial-gradient(circle at 32% 28%, color-mix(in srgb, var(--craft-accent, #ea580c) 52%, white 18%), color-mix(in srgb, var(--craft-accent, #ea580c) 82%, #090d16 42%));
+  box-shadow: 0 22px 58px color-mix(in srgb, var(--craft-accent, #ea580c) 34%, transparent);
+  transition: transform 0.14s ease-out, box-shadow 0.25s ease, opacity 0.2s ease;
+}
+
+.sujo-live-orb.is-muted {
+  opacity: 0.65;
+  filter: grayscale(0.4);
+}
+
+.sujo-live-orb.is-speaking {
+  box-shadow: 0 0 0 16px color-mix(in srgb, var(--craft-accent, #ea580c) 18%, transparent), 0 24px 64px color-mix(in srgb, var(--craft-accent, #ea580c) 44%, transparent);
+}
+
+.sujo-live-orb.is-interrupted {
+  box-shadow: 0 0 0 14px rgba(245, 158, 11, 0.28);
+}
+
+.sujo-live-ring {
+  position: absolute;
+  inset: -14px;
+  border-radius: 9999px;
+  border: 1.5px solid color-mix(in srgb, var(--craft-accent, #ea580c) 42%, transparent);
+  pointer-events: none;
+  animation: orb-breathe 3s ease-in-out infinite;
+}
+
+.sujo-live-ring-2 {
+  inset: -30px;
+  animation-delay: 1s;
+}
+
+.sujo-live-orb.is-connecting .sujo-live-ring-1,
+.sujo-live-orb.is-reconnecting .sujo-live-ring-1,
+.sujo-live-orb.is-processing .sujo-live-ring-1 {
+  border-style: dashed;
+  border-width: 2px;
+  animation: orb-spin 2.2s linear infinite;
+}
+
+.sujo-live-orb-core {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 650;
+  z-index: 1;
+}
+
+.sujo-live-waves {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 32px;
+}
+
+.sujo-live-waves i {
+  display: block;
+  width: 5px;
+  height: 9px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.94);
+}
+
+.sujo-live-orb.is-listening .sujo-live-waves i,
+.sujo-live-orb.is-speaking .sujo-live-waves i {
+  animation: orb-wave-bar 0.72s ease-in-out infinite;
+}
+
+.sujo-live-waves i:nth-child(2) { animation-delay: 0.12s; }
+.sujo-live-waves i:nth-child(3) { animation-delay: 0.24s; }
+.sujo-live-waves i:nth-child(4) { animation-delay: 0.36s; }
+.sujo-live-waves i:nth-child(5) { animation-delay: 0.48s; }
+
+.sujo-live-hint {
+  margin: 0;
+  max-width: 440px;
+  text-align: center;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.sujo-live-captions {
+  width: min(560px, 100%);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sujo-live-cap {
+  padding: 10px 14px;
+  border-radius: 14px;
+  border: 1px solid var(--craft-hairline);
+  background: var(--panel);
+}
+
+.sujo-live-cap small {
+  display: block;
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--quiet);
+  margin-bottom: 2px;
+}
+
+.sujo-live-cap p {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: var(--text);
+}
+
+.sujo-live-error {
+  max-width: 480px;
+  text-align: center;
+}
+
+.sujo-live-sheet {
+  position: fixed;
+  right: 16px;
+  bottom: 92px;
+  width: min(380px, calc(100vw - 32px));
+  max-height: 56vh;
+  border-radius: 18px;
+  border: 1px solid var(--craft-hairline);
+  background: var(--panel);
+  box-shadow: 0 20px 56px rgba(0, 0, 0, 0.28);
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  z-index: 125;
+}
+
+.sujo-live-sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.sujo-live-sheet-body {
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1;
+}
+
+.sujo-live-turn {
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--panel-2);
+}
+
+.sujo-live-turn small {
+  display: block;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--craft-accent);
+}
+
+.sujo-live-turn p {
+  margin: 2px 0 0;
+  font-size: 13px;
+  color: var(--text);
+}
+
+.sujo-live-empty {
+  font-size: 13px;
+  color: var(--muted);
+  text-align: center;
+  padding: 16px 8px;
+}
+
+.sujo-live-dock {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.sujo-live-ctl,
+.sujo-live-start,
+.sujo-live-end {
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 9999px;
+  font-size: 13.5px;
+  font-weight: 650;
+  cursor: pointer;
+  border: 1px solid var(--craft-hairline);
+  background: var(--panel);
+  color: var(--text);
+  transition: transform 0.14s ease, background 0.16s ease, border-color 0.16s ease;
+}
+
+.sujo-live-ctl.is-active {
+  background: color-mix(in srgb, var(--craft-accent, #ea580c) 16%, var(--panel));
+  border-color: var(--craft-accent, #ea580c);
+  color: var(--craft-accent, #ea580c);
+}
+
+.sujo-live-ctl.is-warn {
+  border-color: #f59e0b;
+  color: #b45309;
+}
+
+.sujo-live-ctl:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.sujo-live-start {
+  background: var(--craft-accent, #ea580c);
+  color: var(--craft-accent-ink, #ffffff);
+  border-color: transparent;
+  padding: 0 24px;
+}
+
+.sujo-live-end {
+  background: #dc2626;
+  color: #ffffff;
+  border-color: transparent;
+  padding: 0 24px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sujo-live-orb,
+  .sujo-live-ring,
+  .sujo-live-waves i {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* Voice Settings Grid inside Settings & privacy */
+.voice-settings-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 10px;
+}
+
+.voice-settings-grid .voice-language-label {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.voice-settings-grid .voice-language {
+  width: 100%;
+  height: 38px;
+}

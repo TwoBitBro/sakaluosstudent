@@ -3,12 +3,18 @@
 import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import AIAnswer from "@/components/AIAnswer";
 import VisualStudyOutput from "@/components/VisualStudyOutput";
+import SujoLiveModal from "@/components/SujoLiveModal";
+import type { SujoLiveTurn } from "@/lib/sujo-live-client";
 import { readAPIResponse } from "@/lib/api-client";
 import { apiUrl } from "@/lib/api-url";
 import { aiNetworkErrorMessage, OFFLINE_AI_MESSAGE } from "@/lib/ai-offline";
 import { deleteRecord, listRecords, putRecord, type StoredRecord } from "@/lib/storage/storageService";
-import { composeVoiceTranscript } from "@/lib/voice-transcript";
-import { isAndroidNativeSpeechAvailable, recognizeNativeSpeech } from "@/lib/native-speech";
+import {
+  insertDictatedText,
+  studentOSVoiceDictation,
+  type DictationState,
+} from "@/lib/student-os-voice-dictation";
+import { naturalVoiceEngine } from "@/lib/student-os-natural-voice";
 
 type SujoMessage = {
   id: string;
@@ -132,6 +138,7 @@ export default function SujoAssistant({
   const [voiceLang, setVoiceLang] = useState("en-US");
   const [speechRate, setSpeechRate] = useState(0.96);
   const [listening, setListening] = useState(false);
+  const [dictationState, setDictationState] = useState<DictationState>("idle");
   const [speaking, setSpeaking] = useState(false);
   const [liveTranscript, setLiveTranscript] = useState("");
   const [voiceNotice, setVoiceNotice] = useState("");
@@ -143,8 +150,8 @@ export default function SujoAssistant({
   const scrollEndRef = useRef<HTMLDivElement>(null);
 
   const speechRecognitionSupported = typeof window !== "undefined"
-    && (isAndroidNativeSpeechAvailable() || Boolean(getSpeechRecognitionCtor()));
-  const ttsSupported = typeof window !== "undefined" && "speechSynthesis" in window;
+    && (Boolean(navigator.mediaDevices?.getUserMedia) || Boolean(getSpeechRecognitionCtor()));
+  const ttsSupported = typeof window !== "undefined";
 
   useEffect(() => {
     let active = true;
@@ -194,34 +201,28 @@ export default function SujoAssistant({
   }, [activeConversation?.messages.length, busy]);
 
   const stopSpeech = useCallback(() => {
-    if (typeof window !== "undefined" && "speechSynthesis" in window) {
-      window.speechSynthesis.cancel();
-    }
+    naturalVoiceEngine.stop();
     setSpeaking(false);
   }, []);
 
   const speakText = useCallback((text: string) => {
-    if (!ttsEnabled || typeof window === "undefined" || !("speechSynthesis" in window)) return;
-    try {
-      window.speechSynthesis.cancel();
-      window.speechSynthesis.resume?.();
-      const cleaned = text.replace(/```[\s\S]*?```/g, " code block ").replace(/[#*_`$]/g, " ").trim();
-      if (!cleaned) return;
-      const utterance = new SpeechSynthesisUtterance(cleaned);
-      const targetLang = /[\u0980-\u09FF]/.test(text) ? "bn-BD" : /[\u0900-\u097F]/.test(text) ? "hi-IN" : voiceLang;
-      utterance.lang = targetLang;
-      const voices = window.speechSynthesis.getVoices?.() || [];
-      const matchingVoice = voices.find((v) => v.lang.toLowerCase().startsWith(targetLang.slice(0, 2).toLowerCase()));
-      if (matchingVoice) utterance.voice = matchingVoice;
-      utterance.rate = speechRate;
-      utterance.onend = () => setSpeaking(false);
-      utterance.onerror = () => setSpeaking(false);
-      setSpeaking(true);
-      window.speechSynthesis.speak(utterance);
-    } catch {
-      setSpeaking(false);
-    }
+    if (!ttsEnabled) return;
+    setSpeaking(true);
+    const preferredLang = voiceLang.startsWith("bn") ? "bn" : voiceLang.startsWith("hi") ? "hi" : "auto";
+    void naturalVoiceEngine.speak(
+      text,
+      { language: preferredLang, rate: speechRate },
+      (msg) => setVoiceNotice(msg),
+    ).finally(() => {
+      if (naturalVoiceEngine.getState() === "idle" || naturalVoiceEngine.getState() === "error") {
+        setSpeaking(false);
+      }
+    });
   }, [ttsEnabled, voiceLang, speechRate]);
+
+  useEffect(() => naturalVoiceEngine.subscribe((st) => {
+    setSpeaking(st === "speaking" || st === "loading");
+  }), []);
 
   const sendMessage = useCallback(async (
     rawText: string,
@@ -376,118 +377,89 @@ export default function SujoAssistant({
   async function startVoiceListening(intoComposer = false) {
     setVoiceNotice("");
     setError("");
-    if (!voiceInputEnabled && !intoComposer) {
-      setVoiceNotice("Voice input is turned off. Enable it below to speak to Sujo.");
+    if (dictationState === "recording") {
+      studentOSVoiceDictation.stop();
       return;
     }
-    if (isAndroidNativeSpeechAvailable()) {
-      stopSpeech();
-      finalTranscriptRef.current = "";
-      setLiveTranscript("");
-      setListening(true);
-      try {
-        const result = await recognizeNativeSpeech(voiceLang);
-        if (result.cancelled) {
-          setVoiceNotice("Voice input was cancelled.");
-          return;
-        }
-        const transcript = result.transcript.trim();
-        if (!transcript) {
-          setVoiceNotice("No speech was recognized. Check your microphone and try again.");
-          return;
-        }
-        finalTranscriptRef.current = transcript;
-        setLiveTranscript(transcript);
-        if (intoComposer) {
-          setComposer((cur) => (cur.trim() ? `${cur.trim()} ${transcript}` : transcript));
-        } else {
-          await sendMessage(transcript, "voice");
-        }
-      } catch (reason) {
-        setVoiceNotice(reason instanceof Error
-          ? reason.message
-          : "Could not start Android speech recognition.");
-      } finally {
-        setListening(false);
-      }
-      return;
-    }
+    if (dictationState === "transcribing") return;
 
-    if (
-      typeof window !== "undefined"
-      && !window.isSecureContext
-      && window.location.hostname !== "localhost"
-      && window.location.hostname !== "127.0.0.1"
-    ) {
-      setVoiceNotice("Microphone access requires HTTPS or localhost.");
-      return;
-    }
-
-    const Ctor = getSpeechRecognitionCtor();
-    if (!Ctor) {
-      setVoiceNotice("Speech recognition is not supported in this browser (try Chrome, Edge, or the Android app). You can still type to Sujo.");
-      return;
-    }
     stopSpeech();
-    let hadError = false;
-    try {
-      const recognition = new Ctor();
-      recognition.lang = voiceLang;
-      recognition.continuous = false;
-      recognition.interimResults = true;
-      finalTranscriptRef.current = "";
-      setLiveTranscript("");
-      recognition.onresult = (event) => {
-        const transcript = composeVoiceTranscript("", event.results);
-        finalTranscriptRef.current = transcript;
-        setLiveTranscript(transcript);
-        if (intoComposer && transcript) {
-          setComposer(transcript);
-        }
-      };
-      recognition.onerror = (event) => {
-        hadError = true;
-        setListening(false);
-        const code = event.error;
-        if (code === "not-allowed" || code === "service-not-allowed") {
-          setVoiceNotice("Microphone permission was denied. Allow microphone access in your browser/device settings and try again.");
-        } else if (code === "no-speech") {
-          setVoiceNotice("No speech was heard. Speak closer to your mic and try again.");
-        } else if (code === "audio-capture") {
-          setVoiceNotice("No microphone detected. Connect or enable a microphone and try again.");
-        } else if (code === "network") {
-          setVoiceNotice("Browser speech recognition needs an active internet connection (Chrome/Edge).");
-        } else if (code === "language-not-supported") {
-          setVoiceNotice("This voice language isn't supported in your browser. Try English.");
-        } else if (code === "aborted") {
-          setVoiceNotice("Voice input was cancelled.");
-        } else {
-          setVoiceNotice("Could not capture speech. Try again or type your message.");
-        }
-      };
-      recognition.onend = () => {
-        setListening(false);
-        recognitionRef.current = null;
-        const captured = finalTranscriptRef.current.trim();
-        if (!hadError && captured && !intoComposer) {
-          setLiveTranscript(captured);
-          void sendMessage(captured, "voice");
-        }
-      };
-      recognitionRef.current = recognition;
-      setListening(true);
-      recognition.start();
-    } catch {
-      setListening(false);
-      recognitionRef.current = null;
-      setVoiceNotice("Could not start microphone recognition on this device.");
-    }
+    const baseText = composer;
+    await studentOSVoiceDictation.start({
+      language: "auto",
+      mode: "smart",
+      callbacks: {
+        onStateChange: (next) => {
+          setDictationState(next);
+          setListening(next === "recording");
+        },
+        onStatus: (msg) => setVoiceNotice(msg),
+        onInterim: (interim) => {
+          if (intoComposer) setComposer(insertDictatedText(baseText, interim));
+        },
+        onFinal: (finalText) => {
+          setVoiceNotice("");
+          if (intoComposer) {
+            setComposer(insertDictatedText(baseText, finalText));
+          } else {
+            void sendMessage(finalText, "voice");
+          }
+        },
+        onError: (msg) => {
+          setVoiceNotice(msg);
+          setError(msg);
+        },
+      },
+    });
   }
 
   function stopVoiceListening() {
-    recognitionRef.current?.stop();
+    if (studentOSVoiceDictation.isRecording()) {
+      studentOSVoiceDictation.stop();
+    } else {
+      recognitionRef.current?.stop();
+    }
     setListening(false);
   }
+
+  const [liveOpen, setLiveOpen] = useState(false);
+
+  const handleSaveLiveTranscript = useCallback(async (turns: SujoLiveTurn[]) => {
+    if (!turns.length) return;
+    const summaryText = turns
+      .map((t) => `**${t.role === "user" ? "You" : "Sujo"}:** ${t.text}`)
+      .join("\n\n");
+    const now = new Date().toISOString();
+    const userMsg: SujoMessage = {
+      id: crypto.randomUUID(),
+      role: "user",
+      content: "Sujo Live voice session transcript",
+      mode: "voice",
+      createdAt: now,
+    };
+    const assistantMsg: SujoMessage = {
+      id: crypto.randomUUID(),
+      role: "assistant",
+      content: `### Sujo Live Session (${turns.length} turns)\n\n${summaryText}`,
+      mode: "voice",
+      createdAt: now,
+    };
+    const target: SujoConversation = activeConversation
+      ? { ...activeConversation, messages: [...activeConversation.messages, userMsg, assistantMsg] }
+      : {
+          id: crypto.randomUUID(),
+          kind: "sujo-conversation",
+          title: `Sujo Live · ${new Date().toLocaleDateString()}`,
+          pinned: false,
+          messages: [userMsg, assistantMsg],
+          createdAt: now,
+          updatedAt: now,
+        };
+    setActiveId(target.id);
+    await persistConversation(target);
+    setMode("text");
+    onStatus?.("Saved Sujo Live transcript to your chat.");
+  }, [activeConversation, persistConversation, onStatus]);
 
   function handleFormSubmit(event: FormEvent) {
     event.preventDefault();
@@ -522,9 +494,13 @@ export default function SujoAssistant({
             role="tab"
             aria-selected={mode === "voice"}
             className={mode === "voice" ? "active" : ""}
-            onClick={() => setMode("voice")}
+            onClick={() => {
+              stopVoiceListening();
+              stopSpeech();
+              setLiveOpen(true);
+            }}
           >
-            Voice
+            Sujo Live
           </button>
         </div>
         <button type="button" className="icon-btn" onClick={() => { stopVoiceListening(); stopSpeech(); onClose(); }} aria-label="Close Sujo">×</button>
@@ -605,9 +581,7 @@ export default function SujoAssistant({
               </div>
               <p className="sujo-voice-sub">
                 {speechRecognitionSupported
-                  ? isAndroidNativeSpeechAvailable()
-                    ? "Tap Start speaking to open Android speech recognition. Your transcript is saved in this chat."
-                    : "Tap the mic button to speak naturally. Your transcript is saved right in this chat."
+                  ? "Tap the mic button to speak naturally. Your transcript is saved right in this chat."
                   : "Speech recognition isn’t supported in this browser/WebView. You can still listen to replies or switch to Text mode."}
               </p>
               {liveTranscript && (
@@ -622,7 +596,7 @@ export default function SujoAssistant({
                   type="button"
                   className={`primary-btn${listening ? " is-recording" : ""}`}
                   onClick={() => { if (listening) stopVoiceListening(); else void startVoiceListening(); }}
-                  disabled={busy || (listening && isAndroidNativeSpeechAvailable())}
+                  disabled={busy || dictationState === "transcribing"}
                 >
                   {listening ? "Stop listening" : "Start speaking"}
                 </button>
@@ -771,6 +745,14 @@ export default function SujoAssistant({
         </section>
       </div>
       </div>
+      <SujoLiveModal
+        isOpen={liveOpen}
+        onClose={() => {
+          setLiveOpen(false);
+          setMode("text");
+        }}
+        onSaveTranscript={(turns) => void handleSaveLiveTranscript(turns)}
+      />
     </div>
   );
 }

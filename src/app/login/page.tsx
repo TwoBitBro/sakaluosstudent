@@ -2,15 +2,17 @@
 
 import { Capacitor } from "@capacitor/core";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
-import { Suspense, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useState } from "react";
 import { createSupabaseBrowserClient, isSupabaseConfigured } from "@/lib/supabase/client";
+import { attachNativeAuthCallbackListener } from "@/lib/supabase/native-callback";
 import { getAuthRedirectUrl, getSafeRedirectPath } from "@/lib/supabase/redirect";
 import "./login.css";
 
 const GOOGLE_DRIVE_BACKUP_SCOPE = "https://www.googleapis.com/auth/drive.file";
 
 function LoginForm() {
+  const router = useRouter();
   const searchParams = useSearchParams();
   const safeNext = getSafeRedirectPath(searchParams.get("next"), "/dashboard");
   const urlError = searchParams.get("error");
@@ -21,6 +23,12 @@ function LoginForm() {
 
   const [googleBusy, setGoogleBusy] = useState(false);
   const [error, setError] = useState(initialUrlError);
+
+  useEffect(() => attachNativeAuthCallbackListener(() => {
+    setGoogleBusy(false);
+    router.replace(safeNext);
+    router.refresh();
+  }), [router, safeNext]);
 
   function withTimeout<T>(promise: Promise<T>, ms = 15000): Promise<T> {
     return new Promise((resolve, reject) => {

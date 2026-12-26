@@ -8,6 +8,8 @@ import { StatusBar, Style } from "@capacitor/status-bar";
 import { studentPathForView, studentViewFromPath, type StudentView } from "@/lib/student-routes";
 import AIAnswer from "@/components/AIAnswer";
 import BackupManager from "@/components/BackupManager";
+import VoiceSettingsCard from "@/components/VoiceSettingsCard";
+import { naturalVoiceEngine } from "@/lib/student-os-natural-voice";
 import ScholarshipFinder from "@/components/ScholarshipFinder";
 import FocusDeviceControls from "@/components/FocusDeviceControls";
 import VoiceInput from "@/components/VoiceInput";
@@ -29,6 +31,7 @@ import VocabularyBuilder from "@/components/VocabularyBuilder";
 import DashboardHeroAnalytics from "@/components/DashboardHeroAnalytics";
 import StudentProfileModal, { type AuthUserSummary } from "@/components/StudentProfileModal";
 import { createSupabaseBrowserClient, isSupabaseConfigured } from "@/lib/supabase/client";
+import { attachNativeAuthCallbackListener } from "@/lib/supabase/native-callback";
 import StudyDuel from "@/components/StudyDuel";
 import VisualStudyOutput from "@/components/VisualStudyOutput";
 import PrivacyPolicy from "@/components/PrivacyPolicy";
@@ -878,44 +881,32 @@ export default function Home() {
   }
 
   function listenToAnswer() {
-    if (!("speechSynthesis" in window) || !aiAnswer) {
-      setStatus("Text-to-speech is not supported by this browser.");
-      return;
-    }
-    window.speechSynthesis.cancel();
-    const utterance = new SpeechSynthesisUtterance(aiAnswer.replace(/[#*_`$]/g, " "));
-    utterance.lang = /[\u0980-\u09FF]/.test(aiAnswer) ? "bn-BD" : "en-US";
-    utterance.rate = 0.95;
-    utterance.onend = () => setTtsActive(false);
-    utterance.onerror = () => {
-      setTtsActive(false);
-      setTtsPaused(false);
-      setStatus("Could not play the spoken answer. Check your device’s text-to-speech settings.");
-    };
+    if (!aiAnswer) return;
     setTtsActive(true);
     setTtsPaused(false);
-    window.speechSynthesis.speak(utterance);
+    void naturalVoiceEngine.speak(aiAnswer, undefined, (msg) => setStatus(msg));
   }
 
   function stopListening() {
-    if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+    naturalVoiceEngine.stop();
     setTtsActive(false);
     setTtsPaused(false);
   }
 
   function pauseListening() {
-    if ("speechSynthesis" in window && window.speechSynthesis.speaking) {
-      window.speechSynthesis.pause();
-      setTtsPaused(true);
-    }
+    naturalVoiceEngine.pause();
+    setTtsPaused(true);
   }
 
   function resumeListening() {
-    if ("speechSynthesis" in window && window.speechSynthesis.paused) {
-      window.speechSynthesis.resume();
-      setTtsPaused(false);
-    }
+    naturalVoiceEngine.resume();
+    setTtsPaused(false);
   }
+
+  useEffect(() => naturalVoiceEngine.subscribe((st) => {
+    setTtsActive(st === "speaking" || st === "loading" || st === "paused");
+    setTtsPaused(st === "paused");
+  }), []);
 
   const deckCards = flashcardDeckFilter === "all"
     ? flashcards
@@ -1016,8 +1007,16 @@ export default function Home() {
       void hydrateUser(session?.user ?? null);
     });
 
+    const detachNativeAuth = attachNativeAuthCallbackListener(() => {
+      void supabase.auth.getUser().then(({ data }) => {
+        void hydrateUser(data.user);
+      });
+      setStatus("Signed in with Google!");
+    });
+
     return () => {
       active = false;
+      detachNativeAuth();
       authSub.subscription.unsubscribe();
     };
   }, []);
@@ -1907,6 +1906,7 @@ export default function Home() {
                   <span className="pill-tag">{items.length} items</span>
                 </div>
                 <BackupManager onStatus={setStatus} authUser={authUser} />
+                <VoiceSettingsCard onStatus={setStatus} />
                 <ThemeStudio
                   themes={themes}
                   selectedId={selectedThemeId}
