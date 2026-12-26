@@ -3587,6 +3587,32 @@ html[data-sos-theme-vt="1"]::view-transition-new(root) {
   min-width: 560px;
 }
 
+.visual-study-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.visual-download-btn {
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 9999px;
+  border: 1px solid var(--craft-hairline);
+  background: var(--panel-2);
+  color: var(--text);
+  font-size: 11px;
+  font-weight: 650;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.14s ease, border-color 0.14s ease;
+}
+
+.visual-download-btn:hover {
+  border-color: var(--craft-accent);
+  background: var(--craft-accent-soft);
+}
+
 /* ==========================================================================
    Android / Mobile Locked-60fps Performance Mode
    Kills expensive per-frame `backdrop-filter: blur(...)` repaints during

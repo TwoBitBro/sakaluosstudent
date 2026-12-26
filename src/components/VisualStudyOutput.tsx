@@ -1,6 +1,84 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useRef } from "react";
+
+function triggerDownload(blob: Blob, filename: string) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1500);
+}
+
+function resolveSvgCssVars(svgEl: SVGSVGElement): string {
+  const style = getComputedStyle(svgEl);
+  const fallback: Record<string, string> = {
+    "--craft-accent": "#ea580c",
+    "--panel": "#171c28",
+    "--panel-2": "#1f2536",
+    "--line": "#334155",
+    "--line-soft": "#243041",
+    "--text": "#f1f5f9",
+    "--muted": "#cbd5e1",
+    "--quiet": "#94a3b8",
+  };
+  let markup = new XMLSerializer().serializeToString(svgEl);
+  markup = markup.replace(/var\((--[a-zA-Z0-9-]+)(?:,\s*([^)]+))?\)/g, (_m, name: string, fb?: string) => {
+    const val = style.getPropertyValue(name).trim();
+    return val || (fb ? fb.trim() : fallback[name] || "#64748b");
+  });
+  return markup;
+}
+
+function downloadSvgAsPng(svgEl: SVGSVGElement | null, filename: string) {
+  if (!svgEl) return;
+  const vb = svgEl.viewBox.baseVal;
+  const width = Math.max(400, Math.ceil(vb?.width || svgEl.clientWidth || 700));
+  const height = Math.max(200, Math.ceil(vb?.height || svgEl.clientHeight || 300));
+  const scale = 2;
+  const bg = getComputedStyle(svgEl.closest(".visual-study-card") || document.body).backgroundColor || "#141722";
+  const xml = resolveSvgCssVars(svgEl);
+  const svgBlob = new Blob([xml], { type: "image/svg+xml;charset=utf-8" });
+  const svgUrl = URL.createObjectURL(svgBlob);
+
+  const img = new Image();
+  img.onload = () => {
+    const canvas = document.createElement("canvas");
+    canvas.width = width * scale;
+    canvas.height = height * scale;
+    const ctx = canvas.getContext("2d");
+    if (ctx) {
+      ctx.fillStyle = bg && bg !== "rgba(0, 0, 0, 0)" ? bg : "#141722";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      canvas.toBlob((pngBlob) => {
+        if (pngBlob) triggerDownload(pngBlob, `${filename}.png`);
+        else triggerDownload(svgBlob, `${filename}.svg`);
+      }, "image/png");
+    } else {
+      triggerDownload(svgBlob, `${filename}.svg`);
+    }
+    URL.revokeObjectURL(svgUrl);
+  };
+  img.onerror = () => {
+    triggerDownload(svgBlob, `${filename}.svg`);
+    URL.revokeObjectURL(svgUrl);
+  };
+  img.src = svgUrl;
+}
+
+function downloadTextOutline(filename: string, title: string, lines: string[]) {
+  const body = `${title}\n${"=".repeat(Math.min(48, title.length))}\n\n${lines.join("\n")}\n`;
+  triggerDownload(new Blob([body], { type: "text/plain;charset=utf-8" }), `${filename}.txt`);
+}
+
+function slugFile(label: string, fallback: string): string {
+  const clean = label.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 36);
+  return clean || fallback;
+}
 
 export type VisualMode = "auto" | "text" | "diagram" | "mindmap" | "graph" | "summary";
 
@@ -248,6 +326,7 @@ function parseTableSeries(content: string): { xLabel: string; yLabel: string; po
 const NODE_COLORS = ["#ea580c", "#16a34a", "#0284c7", "#9333ea", "#d97706", "#0f766e", "#e11d48"];
 
 function GraphCard({ graphData }: { graphData: { xLabel: string; yLabel: string; points: { x: number; y: number; label: string }[] } }) {
+  const svgRef = useRef<SVGSVGElement>(null);
   const W = 620;
   const H = 240;
   const padX = 52;
@@ -274,9 +353,19 @@ function GraphCard({ graphData }: { graphData: { xLabel: string; yLabel: string;
     <div className="visual-study-card">
       <div className="visual-study-head">
         <span>Plotted Graph ({graphData.yLabel} vs {graphData.xLabel})</span>
-        <small>{coords.length} real points</small>
+        <div className="visual-study-actions">
+          <small>{coords.length} pts</small>
+          <button
+            type="button"
+            className="visual-download-btn"
+            onClick={() => downloadSvgAsPng(svgRef.current, slugFile(`${graphData.yLabel}-vs-${graphData.xLabel}`, "student-os-graph"))}
+            title="Download graph as PNG"
+          >
+            Download
+          </button>
+        </div>
       </div>
-      <svg viewBox={`0 0 ${W} ${H}`} className="visual-study-svg" role="img" aria-label="Plotted graph">
+      <svg ref={svgRef} viewBox={`0 0 ${W} ${H}`} className="visual-study-svg" role="img" aria-label="Plotted graph">
         <defs>
           <linearGradient id="vsoGraphFill" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stopColor="var(--craft-accent, #ea580c)" stopOpacity="0.28" />
@@ -313,7 +402,23 @@ function FlowCard({ root, branches }: { root: string; branches: MindBranch[] }) 
     <div className="visual-study-card">
       <div className="visual-study-head">
         <span>Flow Diagram: {root}</span>
-        <small>{branches.length} steps</small>
+        <div className="visual-study-actions">
+          <small>{branches.length} steps</small>
+          <button
+            type="button"
+            className="visual-download-btn"
+            onClick={() =>
+              downloadTextOutline(
+                slugFile(root, "student-os-diagram"),
+                `Flow Diagram: ${root}`,
+                branches.map((b, i) => `${i + 1}. ${b.title}${b.items[0] ? `\n   - ${b.items[0]}` : ""}`),
+              )
+            }
+            title="Download flow diagram"
+          >
+            Download
+          </button>
+        </div>
       </div>
       <div className="visual-flow-list">
         {branches.map((step, idx) => {
@@ -339,6 +444,7 @@ function FlowCard({ root, branches }: { root: string; branches: MindBranch[] }) 
 }
 
 function MindMapCard({ root, branches }: { root: string; branches: MindBranch[] }) {
+  const svgRef = useRef<SVGSVGElement>(null);
   const W = 700;
   const H = Math.max(240, branches.length * 64 + 36);
   const rootX = 96;
@@ -349,9 +455,19 @@ function MindMapCard({ root, branches }: { root: string; branches: MindBranch[] 
     <div className="visual-study-card">
       <div className="visual-study-head">
         <span>Interactive Mind Map</span>
-        <small>{branches.length} branches</small>
+        <div className="visual-study-actions">
+          <small>{branches.length} branches</small>
+          <button
+            type="button"
+            className="visual-download-btn"
+            onClick={() => downloadSvgAsPng(svgRef.current, slugFile(`${root}-mindmap`, "student-os-mindmap"))}
+            title="Download mind map as PNG"
+          >
+            Download
+          </button>
+        </div>
       </div>
-      <svg viewBox={`0 0 ${W} ${H}`} className="visual-study-svg" role="img" aria-label={root}>
+      <svg ref={svgRef} viewBox={`0 0 ${W} ${H}`} className="visual-study-svg" role="img" aria-label={root}>
         {branches.map((branch, idx) => {
           const by = ((idx + 0.5) / branches.length) * (H - 30) + 15;
           const color = NODE_COLORS[idx % NODE_COLORS.length];
@@ -450,7 +566,23 @@ export default function VisualStudyOutput({
       <div className="visual-study-card">
         <div className="visual-study-head">
           <span>Cheat Sheet</span>
-          <small>{cheatItems.length} key points</small>
+          <div className="visual-study-actions">
+            <small>{cheatItems.length} pts</small>
+            <button
+              type="button"
+              className="visual-download-btn"
+              onClick={() =>
+                downloadTextOutline(
+                  "student-os-cheat-sheet",
+                  "Cheat Sheet",
+                  cheatItems.map((item) => `• ${item}`),
+                )
+              }
+              title="Download cheat sheet"
+            >
+              Download
+            </button>
+          </div>
         </div>
         <div className="visual-cheat-grid">
           {cheatItems.map((item, i) => <div key={i} className="visual-cheat-item">{item}</div>)}
