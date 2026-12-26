@@ -49,11 +49,10 @@ type BrowserSpeechRecognition = {
 };
 
 const VISUAL_MODES: { id: VisualOutputMode; label: string; hint: string }[] = [
-  { id: "auto", label: "All visuals", hint: "Smart mind map, diagram, cheat sheet, and graph only when real numeric data applies" },
+  { id: "auto", label: "Smart", hint: "Concise text with mind map, flow diagram, or cheat sheet when useful" },
   { id: "text", label: "Text", hint: "Direct answers; detailed explanations when useful" },
   { id: "diagram", label: "Diagram", hint: "Structured flow/concept diagram in blocks" },
   { id: "mindmap", label: "Mind map", hint: "Interactive concept hierarchy" },
-  { id: "graph", label: "Graph", hint: "Plotted graph only when numeric data/equation exists" },
   { id: "summary", label: "Cheat sheet", hint: "Key terms, formulas & quick recall points" },
 ];
 
@@ -74,16 +73,13 @@ function getSpeechRecognitionCtor(): (new () => BrowserSpeechRecognition) | null
 
 function buildVisualInstruction(mode: VisualOutputMode): string {
   if (mode === "auto") {
-    return "\n\nAnswer in concise plain text by default. Add at most one visual only when it materially improves understanding of a complex study concept. Never add a visual, image reference, chart, graph, or table to a simple factual answer, and never include images unless the student explicitly asks for one.";
+    return "\n\nAnswer in concise plain text by default. Never generate graphs, charts, plots, image references, or Markdown image embeds. For graph or image generation requests, politely explain that Sujo is text-only for graphs/images and recommend using the AI Tutor or Summarizer tool.";
   }
   if (mode === "diagram") {
     return "\n\nFormat your answer as a structured flow diagram using `# Main Title` followed by `## Step Title` sections (3 to 7 steps), each with a concise 1-line explanation bullet `- ...`. Avoid ASCII art boxes.";
   }
   if (mode === "mindmap") {
     return "\n\nPresent a structured hierarchical mind map using `# Main Topic`, then `## Branch` headings (3 to 7 branches), each with indented `- sub-point` bullets, followed by a concise takeaway.";
-  }
-  if (mode === "graph") {
-    return "\n\nExplain the mathematical/scientific relationship clearly with a 2-column numeric Markdown table (`| x | y |`) derived from the actual equation/data ONLY. If the topic has no real numeric data or equation, say clearly that no graph applies and do NOT invent fake numbers.";
   }
   if (mode === "summary") {
     return "\n\nProvide a crisp `## Cheat Sheet`: **Core Idea**, **Key Terms**, **Formulas / Rules**, and **Quick Recall Checklist**.";
@@ -649,7 +645,7 @@ export default function SujoAssistant({
                   <div className="sujo-msg-body">
                     {msg.role === "assistant" ? (
                       <>
-                        <VisualStudyOutput content={msg.content} visualMode={msg.visualMode} />
+                        <VisualStudyOutput content={msg.content} visualMode={msg.visualMode} disableGraph disableImageRef />
                         <AIAnswer content={msg.content} />
                       </>
                     ) : <p>{msg.content}</p>}
@@ -665,11 +661,11 @@ export default function SujoAssistant({
               )) : (
                 <div className="sujo-empty">
                   <h3>Ask Sujo anything.</h3>
-                  <p>Get step-by-step explanations, mind maps, flow diagrams, and formula tables right here.</p>
+                  <p>Get crisp answers, step-by-step explanations, mind maps, and quick cheat sheets right here.</p>
                   <div className="command-chips">
                     <button type="button" onClick={() => void sendMessage("Explain Newton's three laws with everyday examples.", "text")}>Newton&apos;s laws</button>
                     <button type="button" onClick={() => { setVisualMode("mindmap"); void sendMessage("Create a mind map for photosynthesis.", "text"); }}>Photosynthesis mind map</button>
-                    <button type="button" onClick={() => { setVisualMode("graph"); void sendMessage("Explain y = 2x + 1 with a value table and slope intuition.", "text"); }}>Graph y = 2x + 1</button>
+                    <button type="button" onClick={() => { setVisualMode("summary"); void sendMessage("Give me a quick cheat sheet for quadratic equations.", "text"); }}>Quadratic cheat sheet</button>
                   </div>
                 </div>
               )}

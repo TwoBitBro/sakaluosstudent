@@ -1,7 +1,7 @@
 import { db } from "./db";
 import { randomUUID } from "node:crypto";
 
-export type ProviderId = "gemini" | "openrouter";
+export type ProviderId = "gemini" | "openrouter" | "groq" | "groq_backup" | "groq_study" | "github" | "mistral";
 const PUBLIC_QUOTA_USER_ID = "00000000-0000-4000-8000-000000000001";
 
 export async function ensurePublicQuotaUser() {
@@ -45,8 +45,22 @@ export async function reserveAIRequest({ userId, feature, provider, model }: {
   const globalLimit = envLimit("MAX_GLOBAL_DAILY_AI_REQUESTS", 500, 1000000);
   const providerLimit = provider === "gemini"
     ? envLimit("MAX_DAILY_GEMINI_REQUESTS", 100, 1000000)
-    : envLimit("MAX_DAILY_OPENROUTER_REQUESTS", 45, 1000000);
-  const providerName = provider === "gemini" ? "Gemini" : "OpenRouter";
+    : provider === "openrouter"
+      ? envLimit("MAX_DAILY_OPENROUTER_REQUESTS", 45, 1000000)
+      : provider === "groq" || provider === "groq_backup" || provider === "groq_study"
+        ? envLimit("MAX_DAILY_GROQ_REQUESTS", 250, 1000000)
+        : provider === "github"
+          ? envLimit("MAX_DAILY_GITHUB_REQUESTS", 150, 1000000)
+          : envLimit("MAX_DAILY_MISTRAL_REQUESTS", 150, 1000000);
+  const providerName = provider === "gemini"
+    ? "Gemini"
+    : provider === "openrouter"
+      ? "OpenRouter"
+      : provider === "groq" || provider === "groq_backup" || provider === "groq_study"
+        ? "Groq"
+        : provider === "github"
+          ? "GitHub Models"
+          : "Mistral";
 
   return db().transaction(async (database) => {
     if (process.env.DATABASE_URL || process.env.POSTGRES_URL) {

@@ -1,6 +1,6 @@
 import { Buffer } from "node:buffer";
 import { db } from "./db";
-import { configuredProviders, generateWithProvider, type StudyFile } from "./ai-providers";
+import { configuredProviders, generateWithFailover, type StudyFile } from "./ai-providers";
 import { ensurePublicQuotaUser, quotaSnapshot, reserveAIRequest, type ProviderId } from "./usage";
 
 const MAX_REQUEST_BYTES = 16 * 1024 * 1024 + 64 * 1024;
@@ -74,17 +74,18 @@ async function postAI(request: Request, cors: Record<string, string>) {
     if (!basePrompt) return json({ error: "Choose an AI study action." }, 400, cors);
 
     const providers = configuredProviders(persona);
-    if (persona === "sujo" && !providers.some((item) => item.id === "gemini")) {
-      return json({ error: "Sujo's Gemini model is not configured. Add GEMINI_API_KEY to the server environment." }, 503, cors);
+    if (!providers.length) {
+      return json({
+        error: persona === "sujo"
+          ? "Sujo's AI models are not configured. Add GROQ_API_KEY or GITHUB_MODELS_TOKEN."
+          : "AI is not configured on this server.",
+      }, 503, cors);
     }
-    const requestedProvider = (persona === "sujo"
-      ? "gemini"
-      : String(form.get("provider") || "")) as ProviderId;
-    if (requestedProvider && !providers.some((item) => item.id === requestedProvider)) {
-      return json({ error: "Choose a configured AI provider." }, 400, cors);
-    }
+    const requestedRaw = persona === "sujo" ? "" : String(form.get("provider") || "");
+    const requestedProvider = (requestedRaw && providers.some((item) => item.id === requestedRaw)
+      ? requestedRaw
+      : providers[0].id) as ProviderId;
     const selectedProvider = providers.find((item) => item.id === requestedProvider) || providers[0];
-    if (!selectedProvider) return json({ error: "AI is not configured on this server." }, 503, cors);
 
     const prompt = String(form.get("prompt") ?? "").trim();
     if (prompt.length > MAX_PROMPT_LENGTH) {
@@ -132,8 +133,13 @@ async function postAI(request: Request, cors: Record<string, string>) {
     reservationId = reserved.requestId;
 
     let result;
+    let activeProviderId: ProviderId = selectedProvider.id;
+    let autoSwitched = false;
     try {
-      result = await generateWithProvider(selectedProvider.id, basePrompt, prompt, file, persona);
+      const failover = await generateWithFailover(providers, requestedProvider, basePrompt, prompt, file, persona);
+      result = failover.result;
+      activeProviderId = failover.providerId;
+      autoSwitched = failover.switched;
     } catch (error) {
       await db().query("UPDATE ai_usage SET status='failed' WHERE id=? AND user_id=?", [reservationId, userId]);
       const message = error instanceof Error ? error.message : "";
@@ -155,9 +161,10 @@ async function postAI(request: Request, cors: Record<string, string>) {
     }
 
     await db().query(
-      "UPDATE ai_usage SET input_tokens=?,output_tokens=?,model=?,status='complete' WHERE id=? AND user_id=?",
-      [result.inputTokens, result.outputTokens, result.model, reservationId, userId],
+      "UPDATE ai_usage SET provider=?,input_tokens=?,output_tokens=?,model=?,status='complete' WHERE id=? AND user_id=?",
+      [activeProviderId, result.inputTokens, result.outputTokens, result.model, reservationId, userId],
     );
+    void autoSwitched;
     const quota = await quotaSnapshot(userId);
     return json({
       answer: result.answer,

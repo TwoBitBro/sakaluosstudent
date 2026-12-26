@@ -363,15 +363,19 @@ function MindMapCard({ root, branches }: { root: string; branches: MindBranch[] 
 export default function VisualStudyOutput({
   content,
   visualMode = "text",
+  disableGraph = false,
+  disableImageRef = false,
 }: {
   content: string;
   visualMode?: VisualMode;
+  disableGraph?: boolean;
+  disableImageRef?: boolean;
 }) {
   const showVisual = visualMode !== "text";
   const mindMap = useMemo(() => (showVisual ? parseMindMap(content) : null), [content, showVisual]);
   const graphData = useMemo(
-    () => (visualMode === "auto" || visualMode === "graph" ? parseTableSeries(content) : null),
-    [content, visualMode],
+    () => (!disableGraph && (visualMode === "auto" || visualMode === "graph") ? parseTableSeries(content) : null),
+    [content, visualMode, disableGraph],
   );
   const cheatItems = useMemo(
     () => (visualMode === "auto" || visualMode === "summary"
@@ -380,16 +384,17 @@ export default function VisualStudyOutput({
     [content, visualMode],
   );
   const imageRefItems = useMemo(
-    () => (visualMode === "auto"
+    () => (!disableImageRef && visualMode === "auto"
       ? extractSection(content, /(image|visual)\s*(reference|explanation|guide)|diagram\s*to\s*look/i)
       : []),
-    [content, visualMode],
+    [content, visualMode, disableImageRef],
   );
 
   if (!showVisual || !content.trim()) return null;
 
   // Explicit single-mode overrides
   if (visualMode === "graph") {
+    if (disableGraph) return null;
     if (graphData) return <GraphCard graphData={graphData} />;
     return (
       <div className="visual-study-card">
