@@ -2278,3 +2278,93 @@
   font-size: 11.5px;
   color: var(--muted);
 }
+
+/* ==========================================================================
+   Stromness Teal Theme (Inspired by @CHARLES.UNEMPLOYED Gradient Video)
+   Turquoise #36D9C6 · Teal #0D7F7B · Deep Marine Canvas #052026
+   ========================================================================== */
+.app-shell.stromness-teal {
+  color-scheme: dark;
+  --bg: #052026;
+  --sidebar: #04191e;
+  --panel: #0a2d33;
+  --panel-2: #0f3a40;
+  --surface: #0d353c;
+  --surface-hover: #13464d;
+  --line: #1a585e;
+  --line-soft: #124349;
+  --text: #ecfffc;
+  --muted: #9fd0cb;
+  --quiet: #69a6a1;
+
+  --purple: #36d9c6;
+  --purple-hi: #67f0df;
+  --blue: #52c8ff;
+  --teal: #0d7f7b;
+  --amber: #f5d08a;
+  --pink: #7ee8d8;
+  --danger: #ff8e96;
+
+  --craft-accent: #36d9c6;
+  --craft-accent-ink: #042024;
+  --craft-hairline: rgba(54, 217, 198, 0.22);
+  --craft-surface-subtle: #0d373e;
+  --craft-active: rgba(54, 217, 198, 0.16);
+  --accent-soft: rgba(54, 217, 198, 0.14);
+  --accent-border: rgba(54, 217, 198, 0.42);
+  --accent-strong: #67f0df;
+}
+
+.app-shell.stromness-teal .page-scroll {
+  background:
+    radial-gradient(640px 420px at 14% 8%, rgba(54, 217, 198, 0.24), transparent 68%),
+    radial-gradient(560px 380px at 88% 18%, rgba(13, 127, 123, 0.34), transparent 70%),
+    radial-gradient(620px 420px at 50% 96%, rgba(8, 47, 73, 0.5), transparent 72%),
+    #052026 !important;
+}
+
+.app-shell.stromness-teal .surface,
+.app-shell.stromness-teal .hero-analytics,
+.app-shell.stromness-teal .dash-v2-panel,
+.app-shell.stromness-teal .dash-v2-tool,
+.app-shell.stromness-teal .account-modal {
+  background: rgba(10, 45, 51, 0.82) !important;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(54, 217, 198, 0.22) !important;
+  box-shadow: 0 12px 32px rgba(2, 16, 20, 0.42) !important;
+}
+
+.app-shell.stromness-teal .dash-v2-kpis {
+  --kpi-bg: linear-gradient(145deg, #0d4548, #07292e);
+  --kpi-border: rgba(54, 217, 198, 0.38);
+  --kpi-shadow: 0 14px 36px rgba(2, 16, 20, 0.52), inset 0 1px 0 rgba(103, 240, 223, 0.22);
+  --kpi-label: #bdeae5;
+  --kpi-sub: #7fb5b0;
+  --kpi-c1: #36d9c6;
+  --kpi-c2: #67e8f9;
+  --kpi-c3: #f5d08a;
+  --kpi-c4: #a7f3d0;
+}
+
+.app-shell.stromness-teal .primary-btn {
+  background: linear-gradient(135deg, #36d9c6, #0d7f7b) !important;
+  color: #031e22 !important;
+  font-weight: 700 !important;
+  border-color: transparent !important;
+}
+
+.app-shell.stromness-teal .studio-brand b,
+.app-shell.stromness-teal .dash-v2-date {
+  color: #36d9c6 !important;
+}
+
+.app-shell.stromness-teal .sujo-robot {
+  background: linear-gradient(145deg, #0d7f7b, #052026) !important;
+  border-color: rgba(54, 217, 198, 0.45) !important;
+}
+
+.app-shell.stromness-teal .sujo-robot__eye,
+.app-shell.stromness-teal .sujo-robot__spark {
+  fill: #36d9c6 !important;
+}
