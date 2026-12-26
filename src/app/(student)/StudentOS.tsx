@@ -2016,16 +2016,12 @@ export default function Home() {
 
               <section className="surface settings-card">
                 <div className="section-head">
-                  <div><div className="section-kicker">04 · DATA &amp; LEGAL</div><h3>Backups, usage &amp; policies</h3></div>
+                  <div><div className="section-kicker">04 · DATA &amp; LEGAL</div><h3>Backups &amp; policies</h3></div>
                 </div>
                 <div className="settings-stats-row">
                   <div className="settings-mini-stat">
                     <small>Saved notes</small>
                     <b>{items.length} items</b>
-                  </div>
-                  <div className="settings-mini-stat">
-                    <small>AI allowance</small>
-                    <b>{aiMonthlyRemaining} / {aiMonthlyLimit}</b>
                   </div>
                 </div>
                 <BackupManager onStatus={setStatus} authUser={authUser} />
