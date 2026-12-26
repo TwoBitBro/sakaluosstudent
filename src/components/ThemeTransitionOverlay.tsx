@@ -38,24 +38,24 @@ export default function ThemeTransitionOverlay({
       return;
     }
 
-    const duration = 760;
+    const duration = 1850;
     const start = performance.now();
     let rafId = 0;
 
-    // Cubic expo-out for fluid, weighty ink expansion
-    const easeOut = (t: number) => 1 - Math.pow(1 - t, 3.4);
+    // Smooth, unhurried curve so the liquid ink splash unfolds visibly across the screen
+    const easeOut = (t: number) => 1 - Math.pow(1 - t, 2.3);
 
     const frame = (now: number) => {
       const t = Math.min(1, (now - start) / duration);
       const eased = easeOut(t);
-      // Expand organic ink drop radius from 0% → 155% of viewport diagonal
-      const r = eased * 155;
+      // Expand organic ink drop radius from 0% → 160% of viewport diagonal
+      const r = eased * 160;
       maskCircle.setAttribute("r", r.toFixed(2));
-      edgeCircle.setAttribute("r", (r + 1.4).toFixed(2));
+      edgeCircle.setAttribute("r", (r + 1.6).toFixed(2));
 
-      // Gently fade the tinted ink edge and full overlay as it settles
-      if (t > 0.72) {
-        const fade = 1 - (t - 0.72) / 0.28;
+      // Hold the rich ink edge clearly, then gently fade at the very end
+      if (t > 0.78) {
+        const fade = 1 - (t - 0.78) / 0.22;
         overlay.style.opacity = Math.max(0, fade).toFixed(3);
       } else {
         overlay.style.opacity = "1";
