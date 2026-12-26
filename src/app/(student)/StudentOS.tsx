@@ -974,23 +974,6 @@ export default function Home() {
   const aiTitle: Record<string, string> = { tutor: "Your personal tutor", explain: "Explain this material", summarize: "A clearer set of notes", questions: "Practice that sticks", notes: "Answers from your notes", doubt: "Let’s solve this together" };
   const aiDesc: Record<string, string> = { tutor: "Ask anything. We’ll take it one step at a time.", explain: "Upload a page, diagram or worksheet to unpack it together.", summarize: "Turn a dense chapter into focused revision notes.", questions: "Build a practice set from your class material.", notes: "Ask a question and get a grounded answer from the document you share.", doubt: "Show us where you got stuck. We’ll work through it together." };
   const isAiView = ["AI Personal Tutor", "AI Question Generator", "AI Summarizer", "Ask My Notes", "AI Doubt Solver", "Exam Mode", "Revision Centre"].includes(view);
-  if (!localStateLoaded) {
-    return <main className="app-shell purple">
-      <section className="page-content tool-page">
-        <div className="surface module-placeholder">
-          <div className="section-kicker">PRIVATE DEVICE STORAGE</div>
-          <h2>{localStateError ? "Your local workspace could not be opened" : "Opening your local workspace…"}</h2>
-          <p>{localStateError
-            ? `${localStateError} Existing data has not been replaced.`
-            : "Your tasks, notes, planner, focus history and flashcards are being loaded from this device."}</p>
-          {localStateError && <button className="primary-btn" onClick={() => setLocalStateAttempt((attempt) => attempt + 1)}>
-            Try again <Icon name="refresh" size={15}/>
-          </button>}
-        </div>
-      </section>
-    </main>;
-  }
-
   useEffect(() => {
     if (!isSupabaseConfigured()) return;
     let active = true;
@@ -1038,6 +1021,23 @@ export default function Home() {
       authSub.subscription.unsubscribe();
     };
   }, []);
+
+  if (!localStateLoaded) {
+    return <main className="app-shell purple">
+      <section className="page-content tool-page">
+        <div className="surface module-placeholder">
+          <div className="section-kicker">PRIVATE DEVICE STORAGE</div>
+          <h2>{localStateError ? "Your local workspace could not be opened" : "Opening your local workspace…"}</h2>
+          <p>{localStateError
+            ? `${localStateError} Existing data has not been replaced.`
+            : "Your tasks, notes, planner, focus history and flashcards are being loaded from this device."}</p>
+          {localStateError && <button className="primary-btn" onClick={() => setLocalStateAttempt((attempt) => attempt + 1)}>
+            Try again <Icon name="refresh" size={15}/>
+          </button>}
+        </div>
+      </section>
+    </main>;
+  }
 
   const activeDisplayName = authUser?.displayName || studentProfile?.username || "";
   const activeFirstName = activeDisplayName.split(/\s+/)[0] || "";
