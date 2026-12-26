@@ -2033,8 +2033,13 @@
   object-fit: contain !important;
   filter: drop-shadow(0 0 10px rgba(56, 189, 248, 0.48)) drop-shadow(0 4px 10px rgba(0, 0, 0, 0.5));
 }
+.anime-theme-sticker--bleach.anime-theme-sticker--bleach-flames {
+  background: radial-gradient(circle at 50% 50%, rgba(226, 232, 240, 0.28) 0%, rgba(56, 189, 248, 0.14) 50%, transparent 74%) !important;
+  border-radius: 50% !important;
+  padding: 2px;
+}
 .anime-theme-sticker--bleach.anime-theme-sticker--bleach-flames .anime-theme-sticker-img {
-  filter: drop-shadow(0 0 10px rgba(241, 245, 249, 0.35)) drop-shadow(0 4px 10px rgba(0, 0, 0, 0.55));
+  filter: drop-shadow(0 0 6px rgba(241, 245, 249, 0.65));
 }
 .anime-theme-sticker--bleach.anime-theme-sticker--footer-left {
   border: none !important;
@@ -2073,7 +2078,19 @@
     margin-left: 8px;
   }
   .anime-theme-sticker--footer-left {
-    display: none;
+    display: block !important;
+    left: 10px !important;
+    bottom: 84px !important;
+    width: 52px !important;
+    height: 52px !important;
+    opacity: 0.92 !important;
+    z-index: 20 !important;
+  }
+  .anime-theme-sticker--bleach.anime-theme-sticker--footer-left {
+    width: auto !important;
+    height: 76px !important;
+    left: 8px !important;
+    bottom: 82px !important;
   }
 }
 
@@ -2249,8 +2266,12 @@
     min-width: 0;
     flex: 1 1 auto;
   }
-  .anime-theme-sticker-pair { gap: 5px; margin-left: 4px; }
+  .anime-theme-sticker-pair { gap: 6px; margin-left: 4px; }
   .anime-theme-sticker-pair .anime-theme-sticker--header-badge { width: 42px; height: 42px; }
+  .anime-theme-sticker-pair--bleach .anime-theme-sticker--header-badge {
+    width: auto !important;
+    height: 74px !important;
+  }
   .aot-header-badge,
   .app-shell.aot .aot-header-badge .aot-sticker--theme-eren { width: 48px !important; height: 48px !important; margin-left: 4px; }
 }

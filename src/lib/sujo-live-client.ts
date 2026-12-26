@@ -181,10 +181,10 @@ export class SujoLiveClient {
     this.setupComplete = false;
 
     try {
-      // 1. Ensure microphone permission & capture stream (with echoCancellation to prevent feedback loops).
-      if (!this.micStream) {
-        try {
-          this.micStream = await navigator.mediaDevices.getUserMedia({
+      // 1. Run microphone permission + ephemeral token fetch in PARALLEL to cut startup latency.
+      const micPromise = this.micStream
+        ? Promise.resolve(this.micStream)
+        : navigator.mediaDevices.getUserMedia({
             audio: {
               echoCancellation: true,
               noiseSuppression: true,
@@ -192,27 +192,34 @@ export class SujoLiveClient {
               channelCount: 1,
             },
           });
-        } catch (micErr) {
-          const name = micErr instanceof DOMException ? micErr.name : "";
-          this.setState("error");
-          if (name === "NotAllowedError" || name === "PermissionDeniedError") {
-            this.callbacks.onError("Microphone permission was denied. Allow microphone access in your browser or Android app settings and try again.");
-          } else if (name === "NotFoundError" || name === "DevicesNotFoundError") {
-            this.callbacks.onError("No microphone was detected on this device.");
-          } else {
-            this.callbacks.onError("Could not access your microphone. Close other apps using the mic and try again.");
-          }
-          return;
-        }
+      const tokenPromise = fetch(this.tokenEndpoint, { method: "POST" }).then(async (res) => ({
+        ok: res.ok,
+        data: (await res.json().catch(() => ({}))) as TokenResponse,
+      }));
+
+      let tokenOutcome: { ok: boolean; data: TokenResponse };
+      try {
+        const [stream, tok] = await Promise.all([micPromise, tokenPromise]);
+        this.micStream = stream;
         this.micStream.getAudioTracks().forEach((t) => {
           t.enabled = !this.muted;
         });
+        tokenOutcome = tok;
+      } catch (micErr) {
+        const name = micErr instanceof DOMException ? micErr.name : "";
+        this.setState("error");
+        if (name === "NotAllowedError" || name === "PermissionDeniedError") {
+          this.callbacks.onError("Microphone permission was denied. Allow microphone access in your browser or Android app settings and try again.");
+        } else if (name === "NotFoundError" || name === "DevicesNotFoundError") {
+          this.callbacks.onError("No microphone was detected on this device.");
+        } else {
+          this.callbacks.onError("Could not access your microphone. Close other apps using the mic and try again.");
+        }
+        return;
       }
 
-      // 2. Request short-lived single-use ephemeral token from Student OS backend.
-      const tokenRes = await fetch(this.tokenEndpoint, { method: "POST" });
-      const tokenData = (await tokenRes.json().catch(() => ({}))) as TokenResponse;
-      if (!tokenRes.ok || !tokenData?.token || !tokenData?.wsUrl) {
+      const tokenData = tokenOutcome.data;
+      if (!tokenOutcome.ok || !tokenData?.token || !tokenData?.wsUrl) {
         this.cleanupAudioOnly();
         this.setState("error");
         this.callbacks.onError(tokenData?.error || "Could not start Sujo Live session. Please try again.");
@@ -323,7 +330,7 @@ export class SujoLiveClient {
       // Throttled mic RMS level for orb visualizer (~16fps max to avoid React churn).
       if (this.callbacks.onAudioLevel) {
         const now = performance.now();
-        if (now - this.lastLevelEmit > 60) {
+        if (now - this.lastLevelEmit > 90) {
           let sum = 0;
           for (let i = 0; i < inputData.length; i += 8) sum += inputData[i] * inputData[i];
           const rms = Math.sqrt(sum / (inputData.length / 8));
