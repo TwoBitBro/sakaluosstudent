@@ -1975,15 +1975,17 @@
   background: transparent !important;
   box-shadow: none !important;
   overflow: visible !important;
-  width: 66px;
-  height: 98px;
+  width: auto;
+  height: 92px;
 }
 .anime-theme-sticker--bleach.anime-theme-sticker--header-badge .anime-theme-sticker-img {
+  width: auto !important;
+  height: 100% !important;
   object-fit: contain !important;
-  filter: drop-shadow(0 0 12px rgba(56, 189, 248, 0.55)) drop-shadow(0 6px 14px rgba(0, 0, 0, 0.65));
+  filter: drop-shadow(0 0 10px rgba(56, 189, 248, 0.48)) drop-shadow(0 4px 10px rgba(0, 0, 0, 0.5));
 }
 .anime-theme-sticker--bleach.anime-theme-sticker--bleach-flames .anime-theme-sticker-img {
-  filter: drop-shadow(0 0 12px rgba(241, 245, 249, 0.42)) drop-shadow(0 6px 14px rgba(0, 0, 0, 0.72));
+  filter: drop-shadow(0 0 10px rgba(241, 245, 249, 0.35)) drop-shadow(0 4px 10px rgba(0, 0, 0, 0.55));
 }
 .anime-theme-sticker--bleach.anime-theme-sticker--footer-left {
   border: none !important;
@@ -1991,14 +1993,16 @@
   background: transparent !important;
   box-shadow: none !important;
   overflow: visible !important;
-  width: 78px !important;
-  height: 118px !important;
+  width: auto !important;
+  height: 112px !important;
   left: 16px !important;
-  bottom: 16px !important;
+  bottom: 18px !important;
 }
 .anime-theme-sticker--bleach.anime-theme-sticker--footer-left .anime-theme-sticker-img {
+  width: auto !important;
+  height: 100% !important;
   object-fit: contain !important;
-  filter: drop-shadow(0 0 14px rgba(220, 38, 38, 0.45)) drop-shadow(0 8px 18px rgba(0, 0, 0, 0.75));
+  filter: drop-shadow(0 0 12px rgba(220, 38, 38, 0.36)) drop-shadow(0 6px 14px rgba(0, 0, 0, 0.6));
 }
 
 .anime-theme-sticker--footer-left {
@@ -2156,8 +2160,8 @@
   height: 58px;
 }
 .anime-theme-sticker-pair--bleach .anime-theme-sticker--header-badge {
-  width: 56px;
-  height: 86px;
+  width: auto;
+  height: 88px;
 }
 .anime-theme-sticker-pair .anime-theme-sticker--ship {
   border-color: #38bdf8 !important;
