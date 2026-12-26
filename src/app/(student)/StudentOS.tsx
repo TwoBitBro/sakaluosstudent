@@ -1148,15 +1148,15 @@ export default function Home() {
           <button className="icon-btn theme-btn" onClick={openThemeStudio} aria-label="Open Theme Studio" title="Theme Studio"><Icon name="palette"/></button>
           <button className="icon-btn notification-btn" onClick={() => setView("Notifications")} aria-label="Notifications" title="Notifications"><Icon name="bell"/></button>
           {authUser ? (
-            <button type="button" className="studio-login-btn" onClick={() => setProfileModalOpen(true)} title={`Signed in as ${authUser.email} — click to change name`}>
+            <button type="button" className="studio-login-btn" onClick={() => setView("Profile and Settings")} title={`Signed in as ${authUser.email} — open Settings`}>
               {authUser.displayName}
             </button>
           ) : (
             <Link href="/login" className="studio-login-btn" style={{ textDecoration: "none", display: "inline-flex", alignItems: "center" }}>
-              {studentProfile ? `@${studentProfile.username}` : "Sign in"}
+              Sign in
             </Link>
           )}
-          <button className="top-avatar" onClick={() => setProfileModalOpen(true)} aria-label={activeDisplayName ? `Account profile ${activeDisplayName}` : "Set your username"} title={authUser ? `${authUser.displayName} (${authUser.email})` : studentProfile ? `@${studentProfile.username}` : "Set your username"}>{avatarInitial}</button>
+          <button className="top-avatar" onClick={() => setView("Profile and Settings")} aria-label={activeDisplayName ? `Open Settings for ${activeDisplayName}` : "Open Settings"} title={authUser ? `${authUser.displayName} (${authUser.email})` : "Open Settings"}>{avatarInitial}</button>
         </div>
       </header>
       {cmdOpen && (
