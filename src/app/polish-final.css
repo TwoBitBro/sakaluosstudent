@@ -728,19 +728,39 @@
   }
 }
 
-/* Notes Editor Markdown formatting bar & live word count */
-.notes-md-bar {
+/* Notes Editor formatting bar, live word count & comfortable textarea */
+.notes-md-bar-wrap {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   padding: 6px 0 8px;
   border-bottom: 1px solid var(--craft-hairline);
 }
 
+.notes-md-bar {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  max-width: 100%;
+  flex: 1 1 auto;
+  min-width: 0;
+  padding-bottom: 2px;
+}
+
+.notes-md-bar::-webkit-scrollbar {
+  display: none;
+}
+
 .notes-md-bar button {
-  padding: 4px 10px;
-  border-radius: 8px;
+  flex: 0 0 auto;
+  white-space: nowrap;
+  padding: 5px 11px;
+  border-radius: 9999px;
   border: 1px solid var(--craft-hairline);
   background: var(--craft-surface-subtle);
   color: var(--text);
@@ -756,10 +776,39 @@
 }
 
 .notes-word-meta {
+  flex: 0 0 auto;
   margin-left: auto;
   font-size: 11.5px;
   color: var(--quiet);
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.notes-textarea {
+  width: 100% !important;
+  min-height: 240px !important;
+  box-sizing: border-box !important;
+  line-height: 1.65 !important;
+  padding: 14px 16px !important;
+  border-radius: 14px !important;
+  font-size: 14.5px !important;
+  resize: vertical !important;
+}
+
+@media (max-width: 600px) {
+  .notes-textarea {
+    min-height: 220px !important;
+    font-size: 15px !important;
+  }
+  .notes-md-bar-wrap {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 5px;
+  }
+  .notes-word-meta {
+    margin-left: 0;
+    text-align: right;
+  }
 }
 
 /* Prevent Studio topbar nav from ever overlapping the studentOS logo */

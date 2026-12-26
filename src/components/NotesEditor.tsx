@@ -141,25 +141,27 @@ export default function NotesEditor() {
                   aria-label="Note title"
                 />
                 <span className="mod-save-pill">{saveState === "saving" ? "Saving…" : saveState === "saved" ? "Saved locally" : "Local"}</span>
-                <button type="button" className="subtle-button" onClick={exportMarkdown}>Export .md</button>
+                <button type="button" className="subtle-button" onClick={exportMarkdown} title="Download note file">Download</button>
                 <button type="button" className="subtle-button" onClick={() => updateActive({ pinned: !active.pinned })}>{active.pinned ? "Unpin" : "Pin"}</button>
                 <button type="button" className="subtle-button" onClick={() => setPreview(!preview)}>{preview ? "Edit" : "Preview"}</button>
                 <button type="button" className="danger-button" onClick={() => void removeActive()}>Delete</button>
               </div>
-              <div className="notes-md-bar" role="toolbar" aria-label="Markdown formatting">
-                <button type="button" onClick={() => insertSnippet("## Heading")}>H2</button>
-                <button type="button" onClick={() => insertSnippet("**bold text**")}>Bold</button>
-                <button type="button" onClick={() => insertSnippet("- Bullet point")}>• List</button>
-                <button type="button" onClick={() => insertSnippet("- [ ] Task item")}>☐ Check</button>
-                <button type="button" onClick={() => insertSnippet("$E = mc^2$")}>∑ Formula</button>
-                <button type="button" onClick={() => insertSnippet("```\ncode\n```")}>&lt;/&gt; Code</button>
-                <span className="notes-word-meta">{wordCount} words{readMins ? ` · ${readMins} min read` : ""}</span>
+              <div className="notes-md-bar-wrap">
+                <div className="notes-md-bar" role="toolbar" aria-label="Note formatting">
+                  <button type="button" onClick={() => insertSnippet("## Heading")}>H2</button>
+                  <button type="button" onClick={() => insertSnippet("**bold text**")}>Bold</button>
+                  <button type="button" onClick={() => insertSnippet("- Bullet point")}>• List</button>
+                  <button type="button" onClick={() => insertSnippet("- [ ] Task item")}>☐ Check</button>
+                  <button type="button" onClick={() => insertSnippet("$E = mc^2$")}>∑ Formula</button>
+                  <button type="button" onClick={() => insertSnippet("```\ncode\n```")}>&lt;/&gt; Code</button>
+                </div>
+                <span className="notes-word-meta">{wordCount} {wordCount === 1 ? "word" : "words"}{readMins ? ` · ${readMins}m read` : ""}</span>
               </div>
               <input
                 className="notes-tags-input"
                 value={(active.tags || []).join(", ")}
                 onChange={(e) => updateActive({ tags: e.target.value.split(",").map((t) => t.trim()).filter(Boolean) })}
-                placeholder="Tags (comma separated) — e.g. Physics, Chapter 3, Formulas"
+                placeholder="Tags (e.g. Physics, Ch. 4)"
                 aria-label="Note tags"
               />
               {preview ? (
@@ -171,7 +173,7 @@ export default function NotesEditor() {
                   className="notes-textarea"
                   value={active.content}
                   onChange={(e) => updateActive({ content: e.target.value })}
-                  placeholder="Write your notes here… Markdown & LaTeX formulas ($E = mc^2$) are supported in Preview."
+                  placeholder="Write your notes here… Type formulas like $E = mc^2$ and tap Preview to format them."
                 />
               )}
             </>
