@@ -1,21 +1,18 @@
 "use client";
 
-import { Capacitor } from "@capacitor/core";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
 export default function StartupBranding() {
   const pathname = usePathname();
   const isAuthPage = pathname === "/login" || pathname.startsWith("/auth/");
-  const isAndroidApp =
-    typeof window !== "undefined" && Capacitor.getPlatform() === "android";
   const videoRef = useRef<HTMLVideoElement>(null);
-  const [mounted, setMounted] = useState(isAndroidApp);
+  const [mounted, setMounted] = useState(true);
   const [ready, setReady] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
 
   useEffect(() => {
-    if (!isAndroidApp || isAuthPage) return;
+    if (isAuthPage) return;
     const motionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
     let hideTimer: number | undefined;
     let fallbackTimer: number | undefined;
@@ -32,7 +29,7 @@ export default function StartupBranding() {
       setReady(true);
       hideTimer = window.setTimeout(
         () => setMounted(false),
-        motionPreference.matches ? 0 : 220,
+        motionPreference.matches ? 0 : 280,
       );
     };
 
@@ -52,10 +49,9 @@ export default function StartupBranding() {
       if (hideTimer !== undefined) window.clearTimeout(hideTimer);
       if (fallbackTimer !== undefined) window.clearTimeout(fallbackTimer);
     };
-  }, [isAndroidApp, isAuthPage]);
+  }, [isAuthPage]);
 
-  // Only show the portrait splash video inside the Android app, never on web browsers.
-  if (!isAndroidApp || isAuthPage || !mounted) return null;
+  if (isAuthPage || !mounted) return null;
 
   return (
     <div
