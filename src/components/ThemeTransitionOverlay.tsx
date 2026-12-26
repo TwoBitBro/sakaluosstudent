@@ -40,9 +40,11 @@ export default function ThemeTransitionOverlay({
   // Normalized paths in a fixed viewBox (-125..125) scaled to exact viewport diameter.
   const paths = useMemo(
     () => ({
-      main: buildWavySvgPath(100, harmonics, 84, 1),
-      inner: buildWavySvgPath(93, harmonics, 72, 1.25),
-      outer: buildWavySvgPath(107, harmonics, 72, 0.85),
+      main: buildWavySvgPath(100, harmonics, 92, 1),
+      inner: buildWavySvgPath(93.5, harmonics, 80, 1.28),
+      innerFine: buildWavySvgPath(88.5, harmonics, 72, 1.4),
+      outer: buildWavySvgPath(106.5, harmonics, 80, 0.9),
+      foam: buildWavySvgPath(102.2, harmonics, 84, 1.08),
     }),
     [harmonics],
   );
@@ -170,51 +172,95 @@ export default function ThemeTransitionOverlay({
         background: "transparent",
       }}
     >
-      {/* Outer soft ripple wave */}
+      {/* Outer soft watercolor band & ripple grain */}
       <svg ref={trailRef} viewBox="-125 -125 250 250" style={commonStyle}>
+        <defs>
+          <pattern
+            id={`wave-grain-${gradId}`}
+            width="8"
+            height="8"
+            patternUnits="userSpaceOnUse"
+            patternTransform="rotate(24)"
+          >
+            <circle cx="2" cy="2" r="0.9" fill={toAccent} fillOpacity="0.42" />
+            <circle cx="6" cy="5.5" r="0.65" fill={toSecondary} fillOpacity="0.34" />
+            <line x1="0" y1="7" x2="8" y2="7" stroke={toSecondary} strokeWidth="0.4" strokeOpacity="0.2" />
+          </pattern>
+        </defs>
+        <path
+          d={paths.outer}
+          fill="none"
+          stroke={`url(#wave-grain-${gradId})`}
+          strokeWidth="12"
+          strokeLinecap="round"
+        />
         <path
           d={paths.outer}
           fill="none"
           stroke={toSecondary}
-          strokeWidth="3.2"
-          strokeOpacity="0.45"
+          strokeWidth="2.8"
+          strokeOpacity="0.4"
+          strokeDasharray="18 7 3 7"
+          strokeLinecap="round"
         />
       </svg>
 
-      {/* Secondary inner counter-wave */}
+      {/* Secondary inner counter-wave with organic stipple & brushstroke dashes */}
       <svg ref={secondaryRef} viewBox="-125 -125 250 250" style={commonStyle}>
         <path
           d={paths.inner}
           fill="none"
           stroke={toSecondary}
-          strokeWidth="1.4"
-          strokeOpacity="0.85"
-          strokeDasharray="10 6"
+          strokeWidth="2.2"
+          strokeOpacity="0.72"
+          strokeDasharray="14 6 2 6"
+          strokeLinecap="round"
+        />
+        <path
+          d={paths.innerFine}
+          fill="none"
+          stroke={toAccent}
+          strokeWidth="1.2"
+          strokeOpacity="0.48"
+          strokeDasharray="1.5 7"
           strokeLinecap="round"
         />
       </svg>
 
-      {/* Primary wavy crest locked directly to the View Transition edge */}
+      {/* Primary textured wavy crest locked directly to the View Transition edge */}
       <svg ref={primaryRef} viewBox="-125 -125 250 250" style={commonStyle}>
         <defs>
           <linearGradient id={`wave-grad-${gradId}`} x1="0%" y1="0%" x2="100%" y2="100%">
             <stop offset="0%" stopColor={toAccent} stopOpacity="1" />
-            <stop offset="55%" stopColor={toSecondary} stopOpacity="0.92" />
-            <stop offset="100%" stopColor={toAccent} stopOpacity="0.85" />
+            <stop offset="52%" stopColor={toSecondary} stopOpacity="0.94" />
+            <stop offset="100%" stopColor={toAccent} stopOpacity="0.88" />
           </linearGradient>
         </defs>
+        {/* Soft feathered pigment wash behind crest */}
         <path
           d={paths.main}
           fill="none"
           stroke={toAccent}
-          strokeWidth="4.4"
-          strokeOpacity="0.22"
+          strokeWidth="7.5"
+          strokeOpacity="0.16"
         />
+        {/* Textured foam / droplet scatter along crest */}
+        <path
+          d={paths.foam}
+          fill="none"
+          stroke={toSecondary}
+          strokeWidth="2"
+          strokeOpacity="0.58"
+          strokeDasharray="2 9 6 11"
+          strokeLinecap="round"
+        />
+        {/* Crisp primary gradient ribbon */}
         <path
           d={paths.main}
           fill="none"
           stroke={`url(#wave-grad-${gradId})`}
-          strokeWidth="1.3"
+          strokeWidth="1.7"
+          strokeLinecap="round"
         />
       </svg>
     </div>
