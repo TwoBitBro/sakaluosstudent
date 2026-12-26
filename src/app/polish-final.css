@@ -3552,6 +3552,73 @@ html[data-sos-theme-vt="1"]::view-transition-new(root) {
 }
 
 /* ==========================================================================
+   Android / Mobile Locked-60fps Performance Mode
+   Kills expensive per-frame `backdrop-filter: blur(...)` repaints during
+   scroll and simplifies decorative infinite filters on touch/mobile screens.
+   ========================================================================== */
+@media (max-width: 900px), (hover: none) and (pointer: coarse) {
+  .mobile-bottom-nav,
+  .studio-topbar,
+  .topbar,
+  .modal-backdrop,
+  .sujo-drawer-head,
+  .menu-scrim,
+  .status-toast,
+  .visual-study-card,
+  .surface,
+  .dash-v2-kpi,
+  .studio-popover {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+
+  /* Keep bottom nav crisp & opaque-glass looking without GPU blur cost */
+  .mobile-bottom-nav {
+    background: color-mix(in srgb, var(--panel) 96%, transparent) !important;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16) !important;
+  }
+
+  .studio-topbar,
+  .topbar {
+    background: color-mix(in srgb, var(--bg) 96%, transparent) !important;
+  }
+
+  /* Remove heavy continuous filter/wiggle repaints during scroll */
+  .aot-sticker-image,
+  .anime-theme-sticker-img {
+    animation: none !important;
+  }
+  .anime-theme-sticker--bleach.anime-theme-sticker--header-badge .anime-theme-sticker-img,
+  .anime-theme-sticker--bleach.anime-theme-sticker--footer-left .anime-theme-sticker-img {
+    filter: none !important;
+  }
+
+  /* Faster native touch momentum scrolling */
+  .page-scroll,
+  .sujo-messages,
+  .sujo-history-list {
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-y: contain;
+  }
+
+  /* Avoid extra Three.js canvas on tablets/touch laptops too */
+  .ambient-three-bg {
+    display: none !important;
+  }
+}
+
+/* Remove double-stacked drop-shadow even on desktop for snappier scroll */
+.anime-theme-sticker--bleach.anime-theme-sticker--header-badge .anime-theme-sticker-img {
+  filter: drop-shadow(0 0 8px rgba(56, 189, 248, 0.38)) !important;
+}
+.anime-theme-sticker--bleach.anime-theme-sticker--bleach-flames .anime-theme-sticker-img {
+  filter: drop-shadow(0 0 8px rgba(241, 245, 249, 0.28)) !important;
+}
+.anime-theme-sticker--bleach.anime-theme-sticker--footer-left .anime-theme-sticker-img {
+  filter: drop-shadow(0 0 10px rgba(220, 38, 38, 0.32)) !important;
+}
+
+/* ==========================================================================
    Staggered Opening Entrance Cascade (60fps GPU-only: transform + opacity)
    Inspired by calm editorial slide-in reveals. Plays right after splash fades.
    Uses `animation-fill-mode: backwards` so post-entrance hover/motion stays crisp.

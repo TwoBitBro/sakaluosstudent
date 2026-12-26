@@ -49,11 +49,6 @@ import { apiUrl } from "@/lib/api-url";
 import { hasBtsThemeStickers } from "@/lib/bts-theme-stickers";
 import { themes, type ThemeCategory } from "@/lib/themes";
 import type { ThemeTransitionRequest } from "@/lib/theme-transitions";
-import {
-  THEME_WAVE_DURATION_MS,
-  THEME_WAVE_EASING,
-  buildWavyPolygonClipKeyframes,
-} from "@/lib/theme-wave";
 import { clearAllLocalData, initializeLocalStorage, requestPersistentStorage } from "@/lib/storage/storageManager";
 import { listRecords, putRecord, replaceRecords, replaceRecordsAtomically, type StoredRecord } from "@/lib/storage/storageService";
 import { aiNetworkErrorMessage, OFFLINE_AI_MESSAGE } from "@/lib/ai-offline";
@@ -745,18 +740,16 @@ export default function Home() {
 
       vt.ready
         .then(() => {
-          const [startClip, endClip] = buildWavyPolygonClipKeyframes(
-            nextTheme.id,
-            window.innerWidth || 1,
-            window.innerHeight || 1,
-          );
           document.documentElement.animate(
             {
-              clipPath: [startClip, endClip],
+              clipPath: [
+                "circle(0% at 86% 6%)",
+                "circle(160% at 86% 6%)",
+              ],
             },
             {
-              duration: THEME_WAVE_DURATION_MS,
-              easing: THEME_WAVE_EASING,
+              duration: 950,
+              easing: "cubic-bezier(0.22, 1, 0.36, 1)",
               pseudoElement: "::view-transition-new(root)",
               fill: "forwards",
             },
