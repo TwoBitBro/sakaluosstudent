@@ -1,4 +1,4 @@
-const CACHE_NAME = "student-os-shell-v8";
+const CACHE_NAME = "student-os-shell-v9";
 const APP_SHELL = [
   "/",
   "/manifest.webmanifest",
@@ -14,6 +14,7 @@ const STICKER_ASSETS = [
   "/images/one-piece/op-hat.png",
   "/images/one-piece/op-ship.png",
   "/images/bleach/bleach-blade.png",
+  "/images/bleach/bleach-flames.png",
   "/images/bleach/bleach-mask.png",
   "/images/aot/bgclear_transparent_736x736(9).png",
   "/images/aot/bgclear_transparent_736x714.png",

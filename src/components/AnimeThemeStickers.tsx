@@ -53,6 +53,38 @@ export default function AnimeThemeStickers({
     );
   }
 
+  // Bleach: display Ichigo Zangetsu blade AND black-flames Hollow crest side-by-side.
+  if (themeId === "bleach" && placement === "header-badge") {
+    return (
+      <div className="anime-theme-sticker-pair anime-theme-sticker-pair--bleach" aria-hidden="true">
+        <div className="anime-theme-sticker anime-theme-sticker--header-badge anime-theme-sticker--bleach">
+          <Image
+            className="anime-theme-sticker-img"
+            src={sticker.src}
+            alt=""
+            width={sticker.width}
+            height={sticker.height}
+            sizes="(max-width: 600px) 48px, 68px"
+            unoptimized
+            loading="eager"
+          />
+        </div>
+        <div className="anime-theme-sticker anime-theme-sticker--header-badge anime-theme-sticker--bleach anime-theme-sticker--bleach-flames">
+          <Image
+            className="anime-theme-sticker-img"
+            src="/images/bleach/bleach-flames.png"
+            alt=""
+            width={400}
+            height={560}
+            sizes="(max-width: 600px) 48px, 68px"
+            unoptimized
+            loading="eager"
+          />
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div
       className={`anime-theme-sticker anime-theme-sticker--${placement} anime-theme-sticker--${themeId}`}

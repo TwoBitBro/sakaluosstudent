@@ -1982,6 +1982,24 @@
   object-fit: contain !important;
   filter: drop-shadow(0 0 12px rgba(56, 189, 248, 0.55)) drop-shadow(0 6px 14px rgba(0, 0, 0, 0.65));
 }
+.anime-theme-sticker--bleach.anime-theme-sticker--bleach-flames .anime-theme-sticker-img {
+  filter: drop-shadow(0 0 12px rgba(241, 245, 249, 0.42)) drop-shadow(0 6px 14px rgba(0, 0, 0, 0.72));
+}
+.anime-theme-sticker--bleach.anime-theme-sticker--footer-left {
+  border: none !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  overflow: visible !important;
+  width: 78px !important;
+  height: 118px !important;
+  left: 16px !important;
+  bottom: 16px !important;
+}
+.anime-theme-sticker--bleach.anime-theme-sticker--footer-left .anime-theme-sticker-img {
+  object-fit: contain !important;
+  filter: drop-shadow(0 0 14px rgba(220, 38, 38, 0.45)) drop-shadow(0 8px 18px rgba(0, 0, 0, 0.75));
+}
 
 .anime-theme-sticker--footer-left {
   position: fixed;
@@ -2136,6 +2154,10 @@
   margin-left: 0;
   width: 58px;
   height: 58px;
+}
+.anime-theme-sticker-pair--bleach .anime-theme-sticker--header-badge {
+  width: 56px;
+  height: 86px;
 }
 .anime-theme-sticker-pair .anime-theme-sticker--ship {
   border-color: #38bdf8 !important;
