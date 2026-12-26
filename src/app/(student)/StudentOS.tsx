@@ -35,7 +35,7 @@ import SignOutAllDevicesButton from "@/components/SignOutAllDevicesButton";
 import AmbientMotionBg from "@/components/AmbientMotionBg";
 import GsapReveal from "@/components/GsapReveal";
 import MagicSpotlight from "@/components/MagicSpotlight";
-import { MotionConfig } from "motion/react";
+import { MotionConfig, motion } from "motion/react";
 import { readAPIResponse } from "@/lib/api-client";
 import { apiUrl } from "@/lib/api-url";
 import { hasBtsThemeStickers } from "@/lib/bts-theme-stickers";
@@ -193,10 +193,42 @@ export default function Home() {
   const pathname = usePathname();
   const router = useRouter();
   const view = studentViewFromPath(pathname);
+  const navOrder: Partial<Record<View, number>> = {
+    Dashboard: 0,
+    "Study Planner": 1,
+    "To-do List": 2,
+    "Focus Mode": 3,
+    "Notes Editor": 4,
+    "AI Personal Tutor": 5,
+    "AI Question Generator": 6,
+    "AI Summarizer": 7,
+    "Ask My Notes": 8,
+    "AI Doubt Solver": 9,
+    "Exam Mode": 10,
+    "Revision Centre": 11,
+    "Smart Flashcards": 12,
+    "Vocabulary Builder": 13,
+    "Mistake Notebook": 14,
+    "Syllabus Tracker": 15,
+    "Performance Analytics": 16,
+    "Scholarship Finder": 17,
+    "Document Library": 18,
+    "Student Community": 19,
+    Notifications: 20,
+    "Profile and Settings": 21,
+  };
+  const navDirRef = useRef<1 | -1 | 0>(0);
   const setView = useCallback((nextView: View) => {
+    const prevIdx = navOrder[view];
+    const nextIdx = navOrder[nextView];
+    if (prevIdx !== undefined && nextIdx !== undefined && prevIdx !== nextIdx) {
+      navDirRef.current = nextIdx > prevIdx ? 1 : -1;
+    } else {
+      navDirRef.current = 0;
+    }
     const path = studentPathForView(nextView);
     if (pathname !== path) router.push(path);
-  }, [pathname, router]);
+  }, [pathname, router, view]);
   const [tasks, setTasks] = useState<Task[]>([]);
   const [items, setItems] = useState<LibraryItem[]>([]);
   const [query, setQuery] = useState("");
@@ -236,6 +268,36 @@ export default function Home() {
   const [taskError, setTaskError] = useState("");
   const [focusMinutes, setFocusMinutes] = useState(DEFAULT_FOCUS_MINUTES);
   const [dailyGoalMinutes, setDailyGoalMinutes] = useState(120);
+  const [isOffline, setIsOffline] = useState(false);
+  const [dockCompact, setDockCompact] = useState(false);
+  const [onboardingDismissed, setOnboardingDismissed] = useState(true);
+  const [onboardTask, setOnboardTask] = useState("");
+  const lastScrollTopRef = useRef(0);
+
+  useEffect(() => {
+    const syncOnline = () => setIsOffline(!navigator.onLine);
+    syncOnline();
+    window.addEventListener("online", syncOnline);
+    window.addEventListener("offline", syncOnline);
+    try {
+      setOnboardingDismissed(localStorage.getItem("student-os-onboarding-dismissed-v1") === "1");
+    } catch {
+      setOnboardingDismissed(false);
+    }
+    return () => {
+      window.removeEventListener("online", syncOnline);
+      window.removeEventListener("offline", syncOnline);
+    };
+  }, []);
+
+  function dismissOnboarding() {
+    setOnboardingDismissed(true);
+    try {
+      localStorage.setItem("student-os-onboarding-dismissed-v1", "1");
+    } catch {
+      // Ignore storage errors.
+    }
+  }
   const [breakMinutes, setBreakMinutes] = useState(DEFAULT_BREAK_MINUTES);
   const [seconds, setSeconds] = useState(DEFAULT_FOCUS_MINUTES * 60);
   const [timerRunning, setTimerRunning] = useState(false);
@@ -948,13 +1010,40 @@ export default function Home() {
         </div>
 
         <nav className="studio-nav" aria-label="Primary navigation">
-          <button type="button" className={`studio-nav-btn${view === "Dashboard" ? " active" : ""}`} onClick={() => { setView("Dashboard"); setNavDropdown(null); }}>Home</button>
-          <button type="button" className={`studio-nav-btn${view === "Study Planner" ? " active" : ""}`} onClick={() => { setView("Study Planner"); setNavDropdown(null); }}>Timetable</button>
-          <button type="button" className={`studio-nav-btn${view === "To-do List" ? " active" : ""}`} onClick={() => { setView("To-do List"); setNavDropdown(null); }}>Tasks</button>
-          <button type="button" className={`studio-nav-btn${view === "Focus Mode" ? " active" : ""}`} onClick={() => { setView("Focus Mode"); setNavDropdown(null); }}>Focus</button>
-          <button type="button" className={`studio-nav-btn${view === "Notes Editor" ? " active" : ""}`} onClick={() => { setView("Notes Editor"); setNavDropdown(null); }}>Notes</button>
+          {([
+            ["Dashboard", "Home"],
+            ["Study Planner", "Timetable"],
+            ["To-do List", "Tasks"],
+            ["Focus Mode", "Focus"],
+            ["Notes Editor", "Notes"],
+          ] as [View, string][]).map(([target, label]) => {
+            const active = view === target;
+            return (
+              <button key={target} type="button" className={`studio-nav-btn${active ? " active" : ""}`} onClick={() => { setView(target); setNavDropdown(null); }}>
+                {active && (
+                  <motion.span
+                    layoutId="sos-nav-pill"
+                    className="sos-nav-pill"
+                    transition={{ type: "spring", stiffness: 520, damping: 38, mass: 0.7 }}
+                    aria-hidden="true"
+                  />
+                )}
+                <span className="sos-nav-label">{label}</span>
+              </button>
+            );
+          })}
           <div className="studio-nav-group">
-            <button type="button" className={`studio-nav-btn${isAiView ? " active" : ""}`} aria-expanded={navDropdown === "ai"} onClick={() => setNavDropdown((curr) => curr === "ai" ? null : "ai")}>AI Tools ▾</button>
+            <button type="button" className={`studio-nav-btn${isAiView ? " active" : ""}`} aria-expanded={navDropdown === "ai"} onClick={() => setNavDropdown((curr) => curr === "ai" ? null : "ai")}>
+              {isAiView && (
+                <motion.span
+                  layoutId="sos-nav-pill"
+                  className="sos-nav-pill"
+                  transition={{ type: "spring", stiffness: 520, damping: 38, mass: 0.7 }}
+                  aria-hidden="true"
+                />
+              )}
+              <span className="sos-nav-label">AI Tools ▾</span>
+            </button>
             {navDropdown === "ai" && (
               <div className="studio-popover" role="menu">
                 <div className="studio-popover-caption">AI Study Tools</div>
@@ -968,7 +1057,22 @@ export default function Home() {
             )}
           </div>
           <div className="studio-nav-group">
-            <button type="button" className={`studio-nav-btn${["Smart Flashcards", "Vocabulary Builder", "Mistake Notebook", "Syllabus Tracker", "Performance Analytics", "Scholarship Finder", "Document Library", "Student Community"].includes(view) ? " active" : ""}`} aria-expanded={navDropdown === "more"} onClick={() => setNavDropdown((curr) => curr === "more" ? null : "more")}>More ▾</button>
+            {(() => {
+              const isMoreActive = ["Smart Flashcards", "Vocabulary Builder", "Mistake Notebook", "Syllabus Tracker", "Performance Analytics", "Scholarship Finder", "Document Library", "Student Community"].includes(view);
+              return (
+                <button type="button" className={`studio-nav-btn${isMoreActive ? " active" : ""}`} aria-expanded={navDropdown === "more"} onClick={() => setNavDropdown((curr) => curr === "more" ? null : "more")}>
+                  {isMoreActive && (
+                    <motion.span
+                      layoutId="sos-nav-pill"
+                      className="sos-nav-pill"
+                      transition={{ type: "spring", stiffness: 520, damping: 38, mass: 0.7 }}
+                      aria-hidden="true"
+                    />
+                  )}
+                  <span className="sos-nav-label">More ▾</span>
+                </button>
+              );
+            })()}
             {navDropdown === "more" && (
               <div className="studio-popover" role="menu">
                 <div className="studio-popover-caption">Study &amp; Library</div>
@@ -1035,9 +1139,34 @@ export default function Home() {
           </button>
         ))}
       </nav>
-      <div className="page-scroll">
+      <div
+        className="page-scroll"
+        onScroll={(e) => {
+          const top = e.currentTarget.scrollTop;
+          const delta = top - lastScrollTopRef.current;
+          if (top < 24) setDockCompact(false);
+          else if (delta > 12) setDockCompact(true);
+          else if (delta < -10) setDockCompact(false);
+          lastScrollTopRef.current = top;
+        }}
+      >
+        {isOffline && (
+          <div className="sos-offline-banner" role="status">
+            <strong>You&apos;re offline</strong> — your Notes, Tasks, Flashcards, and Timetable still work on this device.
+          </div>
+        )}
         {status && <div className="status-toast"><Icon name="check" size={15}/>{status}<button onClick={() => setStatus("")} aria-label="Dismiss"><Icon name="close" size={14}/></button></div>}
-        <div className="sos-view-stage" key={view}>
+        <motion.div
+          className="sos-view-stage"
+          key={view}
+          initial={
+            navDirRef.current === 0
+              ? { opacity: 0, y: 12, scale: 0.988 }
+              : { opacity: 0, x: navDirRef.current * 22, scale: 0.992 }
+          }
+          animate={{ opacity: 1, x: 0, y: 0, scale: 1 }}
+          transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+        >
         {view === "Dashboard" && <GsapReveal className="page-content dashboard-page">
           <div className="dash-v2-header gsap-item">
             <div className="dash-v2-greeting">
@@ -1060,6 +1189,66 @@ export default function Home() {
 
           <div className="dash-v2-grid">
             <div className="dash-v2-main">
+              {localStateLoaded && !onboardingDismissed && tasks.length === 0 && focusTotal === 0 && (
+                <section className="surface sos-onboard-card" aria-label="Quick start setup">
+                  <div className="sos-onboard-head">
+                    <div>
+                      <div className="eyebrow">QUICK START · 2 STEPS</div>
+                      <b>Set up today in 20 seconds</b>
+                    </div>
+                    <button type="button" className="text-button" onClick={dismissOnboarding}>Skip</button>
+                  </div>
+                  <div className="sos-onboard-steps">
+                    <div className="sos-onboard-step">
+                      <small>1. Daily focus goal</small>
+                      <div className="sos-onboard-goals">
+                        {[30, 60, 120].map((mins) => (
+                          <button
+                            key={mins}
+                            type="button"
+                            className={dailyGoalMinutes === mins ? "active" : ""}
+                            onClick={() => {
+                              setDailyGoalMinutes(mins);
+                              try {
+                                localStorage.setItem("student-os-daily-goal-v1", String(mins));
+                              } catch {
+                                // Ignore storage errors.
+                              }
+                            }}
+                          >
+                            {mins === 120 ? "2h" : `${mins}m`}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                    <form
+                      className="sos-onboard-step"
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        const title = onboardTask.trim();
+                        if (!title) return;
+                        setTasks((curr) => [
+                          { id: `${Date.now()}`, title, subject: "General", priority: "Medium", completed: false, dueDate: new Date().toISOString().slice(0, 10) },
+                          ...curr,
+                        ]);
+                        setOnboardTask("");
+                        dismissOnboarding();
+                        setStatus("First task added — you're ready to study.");
+                      }}
+                    >
+                      <small>2. Add your first task</small>
+                      <div className="sos-onboard-input-row">
+                        <input
+                          value={onboardTask}
+                          onChange={(e) => setOnboardTask(e.target.value)}
+                          placeholder="e.g. Finish Chapter 4 notes"
+                        />
+                        <button type="submit" className="primary-btn" disabled={!onboardTask.trim()}>Add</button>
+                      </div>
+                    </form>
+                  </div>
+                </section>
+              )}
               <MagicSpotlight className="dashboard-hero-wrap gsap-item">
                 <DashboardHeroAnalytics
                   history={{
@@ -1272,7 +1461,7 @@ export default function Home() {
               <VoiceInput value={aiPrompt} onChange={setAiPrompt}/>
               <input ref={fileRef} type="file" accept="application/pdf,image/jpeg,image/png,image/webp,image/gif,.pdf,.jpg,.jpeg,.png,.webp,.gif" className="file-input" onChange={(e) => setAiFile(e.target.files?.[0] || null)}/>
               {aiFile ? <div className="attached-file"><span className="attached-icon"><Icon name={aiFile.type === "application/pdf" ? "file" : "upload"} size={17}/></span><span><b>{aiFile.name}</b><small>{(aiFile.size / 1024 / 1024).toFixed(2)} MB · ready to attach</small></span><button type="button" className="icon-btn" onClick={() => { setAiFile(null); if (fileRef.current) fileRef.current.value = ""; }} aria-label="Remove file"><Icon name="close" size={15}/></button></div> : <button type="button" className="upload-zone" onClick={() => fileRef.current?.click()} onDragOver={(e)=>e.preventDefault()} onDrop={(e)=>{e.preventDefault();const selected=e.dataTransfer.files[0];if(selected)setAiFile(selected);}}><span className="upload-zone-icon"><Icon name="upload" size={18}/></span><span><b>Drop in a page, photo or PDF</b><small>Click to browse · PDF or image · up to 15 MB</small></span><span className="browse-label">Browse</span></button>}
-              {aiError && <div className="inline-error">{aiError}</div>}<div className="ai-actions"><span><Icon name="settings" size={14}/> Files are used only for this request unless you save the output.</span><button className="primary-btn" disabled={aiBusy || (!aiPrompt.trim() && !aiFile)}>{aiBusy ? <><span className="spinner"/> Thinking…</> : <>Let’s work on it <Icon name="arrow" size={15}/></>}</button></div>
+              {aiError && <div className="inline-error">{aiError}</div>}<div className="ai-actions"><span><Icon name="settings" size={14}/> {!aiPrompt.trim() && !aiFile ? "Type a prompt or attach a file to enable AI." : "Files are used only for this request unless you save the output."}</span><button className="primary-btn" title={!aiPrompt.trim() && !aiFile ? "Type a prompt or attach a file first" : undefined} disabled={aiBusy || (!aiPrompt.trim() && !aiFile)}>{aiBusy ? <><span className="spinner"/> Thinking…</> : <>Let’s work on it <Icon name="arrow" size={15}/></>}</button></div>
             </form>
           </section><aside className="ai-side"><div className="surface ai-tip"><span className="tip-icon"><Icon name="spark" size={17}/></span><div className="section-kicker">A USEFUL LITTLE TIP</div><h3>Share what you’re looking at.</h3><p>A photo of a problem, a page from your notes, or a quick description all make a great starting point.</p><div className="tip-divider"/><div className="tip-trust"><Icon name="settings" size={15}/><span>AI responses can make mistakes. Double-check important details.</span></div>{view === "AI Personal Tutor" && <AotThemeStickers themeId={theme} placement="tutor-eren"/>}</div><div className="surface ai-mode-list"><div className="section-kicker">JUMP TO A TOOL</div>{[["tutor","Personal tutor","book"],["explain","Explain a page","book"],["summarize","Summarize notes","file"],["questions","Practice questions","brain"],["doubt","Solve a doubt","help"]].map(([id,label,icon])=><button key={id} className={aiFeature===id?"selected":""} onClick={()=>openAI(id, id==="tutor"||id==="explain"?"AI Personal Tutor":id==="summarize"?"AI Summarizer":id==="questions"?"AI Question Generator":"AI Doubt Solver")}><Icon name={icon} size={16}/>{label}<Icon name="arrow" size={14}/></button>)}</div></aside></div>
           {aiAnswer && <section className="surface answer-panel"><div className="section-head"><div><div className="section-kicker">YOUR STUDY NOTES</div><h3>Here’s a place to start</h3></div><button className="save-button" onClick={saveAnswer}><Icon name="folder" size={15}/> Save to library</button></div><div className="answer-content"><VisualStudyOutput content={aiAnswer} visualMode={aiVisualMode}/><AIAnswer content={aiAnswer}/></div><div className="answer-foot"><span><Icon name="spark" size={14}/> {answerProvider} · check important details</span><div className="tts-actions"><button className="text-button" onClick={listenToAnswer}>Listen</button>{ttsActive&&<button className="text-button" onClick={ttsPaused?resumeListening:pauseListening}>{ttsPaused?"Resume":"Pause"}</button>}<button className="text-button" onClick={ttsActive ? stopListening : listenToAnswer}>{ttsActive ? "Stop" : "Replay"}</button><button className="text-button" onClick={()=>openAI(aiFeature,view)}>Ask a follow-up <Icon name="arrow" size={13}/></button></div></div></section>}
@@ -1713,8 +1902,8 @@ export default function Home() {
           </div>
         )}
         {!["Dashboard","Notes Editor","Syllabus Tracker","Mistake Notebook","Vocabulary Builder","Student Community","Privacy Policy","Notifications","To-do List","Study Planner","Focus Mode","Smart Flashcards","Document Library","Performance Analytics","Profile and Settings",...Object.keys(featureFor),"Exam Mode","Revision Centre"].includes(view) && <div className="page-content tool-page"><div className="page-heading tool-heading"><div><div className="eyebrow">YOUR STUDENT SPACE</div><h1>{view}</h1><p>A thoughtful place to keep your academic life moving.</p></div></div><section className="surface module-placeholder"><span className="quick-icon qi-purple"><Icon name="users" size={20}/></span><div className="section-kicker">IN YOUR STUDENT OS</div><h2>Ready to study</h2><div className="placeholder-actions"><button className="primary-btn" onClick={()=>setView("Study Planner")}>Open your planner <Icon name="arrow" size={15}/></button><button className="subtle-button" onClick={()=>setView("Dashboard")}>Back to dashboard</button></div></section></div>}
-        </div>
-        <div className="mobile-bottom-nav" role="navigation" aria-label="Quick navigation">{[["Dashboard","grid"],["To-do List","check"],["Focus Mode","timer"],["Notes Editor","file"]].map(([v,icon])=><button className={view===v?"on":""} aria-current={view===v?"page":undefined} key={v} onClick={()=>setView(v as View)}><Icon name={icon} size={19}/><span>{v==="To-do List"?"Tasks":v==="Notes Editor"?"Notes":v}</span></button>)}<button onClick={()=>setMenuOpen(true)}><Icon name="menu" size={19}/><span>More</span></button></div>
+        </motion.div>
+        <div className={`mobile-bottom-nav${dockCompact ? " is-compact" : ""}`} role="navigation" aria-label="Quick navigation">{[["Dashboard","grid"],["To-do List","check"],["Focus Mode","timer"],["Notes Editor","file"]].map(([v,icon])=>{const active=view===v;return <button className={active?"on":""} aria-current={active?"page":undefined} key={v} onClick={()=>setView(v as View)}>{active&&<motion.span layoutId="sos-dock-pill" className="sos-dock-pill" transition={{type:"spring",stiffness:500,damping:36,mass:0.7}} aria-hidden="true"/>}<Icon name={icon} size={19}/><span>{v==="To-do List"?"Tasks":v==="Notes Editor"?"Notes":v}</span></button>;})}<button type="button" onClick={() => setCmdOpen(true)} aria-label="Search tools"><Icon name="search" size={19}/><span>Find</span></button><button onClick={()=>setMenuOpen(true)}><Icon name="menu" size={19}/><span>More</span></button></div>
       </div>
     </main>
     {flashcardImportOpen && view === "Smart Flashcards" && (

@@ -361,7 +361,26 @@ export default function BackupManager({ onStatus }: { onStatus: (message: string
           </span>
         </label>
       )}
-      {progress && <div className="backup-progress" role="status"><span className="spinner" />{progress}</div>}
+      {progress && (() => {
+        const pct = /verify/i.test(progress) ? 90
+          : /restor/i.test(progress) ? 78
+          : /writ/i.test(progress) ? 65
+          : /safety/i.test(progress) ? 50
+          : /validat|read|open/i.test(progress) ? 38
+          : 22;
+        return (
+          <div className="backup-progress-wrap" role="status">
+            <div className="backup-progress">
+              <span className="spinner" />
+              <span>{progress}</span>
+              <b className="backup-progress-pct">{pct}%</b>
+            </div>
+            <div className="backup-progress-track" aria-hidden="true">
+              <i style={{ width: `${pct}%` }} />
+            </div>
+          </div>
+        );
+      })()}
       {error && <div className="inline-error" role="alert">{error}</div>}
       {history.length > 0 && (
         <div className="backup-history">
@@ -398,7 +417,26 @@ export default function BackupManager({ onStatus }: { onStatus: (message: string
             <ul>{candidate.summary.categories.map((category) => <li key={category}>{category}{candidate.summary.counts[category as keyof typeof candidate.summary.counts] !== undefined ? ` · ${candidate.summary.counts[category as keyof typeof candidate.summary.counts]} records` : ""}</li>)}</ul>
             {candidate.summary.fileCount > 0 && <p>{candidate.summary.fileCount} imported file(s) are included.</p>}
             {error && <div className="inline-error" role="alert">{error}</div>}
-            {progress && <div className="backup-progress" role="status"><span className="spinner" />{progress}</div>}
+            {progress && (() => {
+        const pct = /verify/i.test(progress) ? 90
+          : /restor/i.test(progress) ? 78
+          : /writ/i.test(progress) ? 65
+          : /safety/i.test(progress) ? 50
+          : /validat|read|open/i.test(progress) ? 38
+          : 22;
+        return (
+          <div className="backup-progress-wrap" role="status">
+            <div className="backup-progress">
+              <span className="spinner" />
+              <span>{progress}</span>
+              <b className="backup-progress-pct">{pct}%</b>
+            </div>
+            <div className="backup-progress-track" aria-hidden="true">
+              <i style={{ width: `${pct}%` }} />
+            </div>
+          </div>
+        );
+      })()}
             <div className="backup-controls">
               <button className="subtle-button" type="button" onClick={() => setCandidate(null)} disabled={busy}>Cancel</button>
               <button className="primary-btn" type="button" onClick={() => void confirmRestore()} disabled={busy}>Create safety copy and restore</button>

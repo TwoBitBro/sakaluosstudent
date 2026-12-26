@@ -3,6 +3,17 @@ import { Capacitor } from "@capacitor/core";
 export const ANDROID_AUTH_CALLBACK = "app.vercel.sakaluosstudent://auth/callback";
 
 /**
+ * Strictly validates post-auth redirect paths to prevent open-redirect attacks
+ * (blocks `//evil.com`, `/\evil.com`, control characters, and external URLs).
+ */
+export function getSafeRedirectPath(raw: string | null | undefined, fallback = "/dashboard"): string {
+  if (!raw || typeof raw !== "string") return fallback;
+  const trimmed = raw.trim();
+  if (!/^\/(?![/\\])[^\r\n\t\\]*$/.test(trimmed)) return fallback;
+  return trimmed;
+}
+
+/**
  * Centralized redirect URL helper for Supabase OAuth and Email verification.
  * - On Capacitor Android APK: returns `app.vercel.sakaluosstudent://auth/callback`
  * - On web browser: uses current origin + path

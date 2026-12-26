@@ -1337,3 +1337,673 @@
 .focus-summary button:hover {
   filter: brightness(0.92);
 }
+
+/* ==========================================================================
+   Reels & Video Polish: 7 UI States, in-oklch Gradients, Scroll-Shrinking Dock
+   ========================================================================== */
+
+/* Offline status banner */
+.sos-offline-banner {
+  margin: 10px clamp(12px, 3vw, 28px) 0;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 1px solid #f59e0b66;
+  background: color-mix(in srgb, #f59e0b 12%, var(--panel));
+  color: var(--text);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+/* 2-step skippable onboarding card (Duolingo-inspired) */
+.sos-onboard-card {
+  padding: 16px 18px;
+  margin-bottom: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.sos-onboard-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.sos-onboard-head b {
+  display: block;
+  font-size: 16px;
+  color: var(--text);
+  margin-top: 2px;
+}
+
+.sos-onboard-steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+}
+
+.sos-onboard-step {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sos-onboard-step small {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.sos-onboard-goals {
+  display: flex;
+  gap: 6px;
+}
+
+.sos-onboard-goals button {
+  flex: 1;
+  min-height: 38px;
+  border-radius: 10px;
+  border: 1px solid var(--craft-hairline);
+  background: var(--craft-surface-subtle);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.sos-onboard-goals button.active {
+  background: var(--craft-accent);
+  color: var(--craft-accent-ink, #fff);
+  border-color: transparent;
+}
+
+.sos-onboard-input-row {
+  display: flex;
+  gap: 8px;
+}
+
+.sos-onboard-input-row input {
+  flex: 1;
+  min-height: 38px;
+  border-radius: 10px;
+  border: 1px solid var(--craft-hairline);
+  background: var(--panel);
+  color: var(--text);
+  padding: 0 11px;
+  font-size: 13px;
+}
+
+/* Honest % progress bar for backup/restore */
+.backup-progress-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.backup-progress-pct {
+  margin-left: auto;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--craft-accent);
+}
+
+.backup-progress-track {
+  height: 6px;
+  border-radius: 9999px;
+  background: var(--craft-surface-subtle);
+  overflow: hidden;
+}
+
+.backup-progress-track i {
+  display: block;
+  height: 100%;
+  border-radius: 9999px;
+  background: var(--craft-accent);
+  transition: width 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Vibrant in-oklch gradients (eliminates muddy RGB midpoints) */
+@supports (background: linear-gradient(in oklch, red, blue)) {
+  .backup-progress-track i {
+    background: linear-gradient(in oklch to right, var(--craft-accent), #f59e0b);
+  }
+  .sujo-voice-orb {
+    background: radial-gradient(in oklch circle at 32% 28%, color-mix(in oklch, var(--craft-accent) 45%, white 18%), color-mix(in oklch, var(--craft-accent) 82%, #0f172a 38%)) !important;
+  }
+}
+
+/* Scroll-shrinking mobile bottom dock + tap-pop icons */
+.mobile-bottom-nav {
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), padding 0.22s ease, opacity 0.22s ease;
+}
+
+.mobile-bottom-nav.is-compact {
+  padding-top: 4px !important;
+  padding-bottom: 4px !important;
+  transform: translateY(4px) scale(0.96);
+  opacity: 0.94;
+}
+
+.mobile-bottom-nav.is-compact span {
+  font-size: 9.5px !important;
+}
+
+@keyframes sos-tab-pop {
+  0% { transform: scale(1); }
+  45% { transform: scale(1.2); }
+  100% { transform: scale(1); }
+}
+
+.mobile-bottom-nav button:active svg {
+  animation: sos-tab-pop 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mobile-bottom-nav,
+  .backup-progress-track i,
+  .mobile-bottom-nav button:active svg {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+/* ==========================================================================
+   Signature Theme-Matched Dashboard KPI Strip for ALL non-Warm-Studio Themes
+   (Warm Studio / .edukids stays untouched in edukids-peak.css)
+   Designed per category so EVERY theme stays true to its own color theory:
+   - Light: theme's own deep ink anchor card + harmonious luminous tints
+   - Dark: elevated rich tinted gradient strip + theme-family bright hues
+   - Neutral: matte deep stone anchor + calm desaturated mineral tones
+   - Special: collector-grade gradient matching each edition's identity
+   ========================================================================== */
+
+.app-shell:not(.edukids) .dash-v2-kpis {
+  --kpi-bg: linear-gradient(145deg, color-mix(in srgb, var(--craft-accent, #6366f1) 16%, #181a24), #13151e);
+  --kpi-border: color-mix(in srgb, var(--craft-accent, #6366f1) 30%, rgba(255, 255, 255, 0.08));
+  --kpi-shadow: 0 12px 30px rgba(0, 0, 0, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  --kpi-divider: rgba(255, 255, 255, 0.09);
+  --kpi-label: rgba(255, 255, 255, 0.68);
+  --kpi-sub: rgba(255, 255, 255, 0.52);
+  --kpi-hover: rgba(255, 255, 255, 0.05);
+  --kpi-c1: var(--purple, #c4b5fd);
+  --kpi-c2: var(--teal, #5eead4);
+  --kpi-c3: var(--amber, #fcd34d);
+  --kpi-c4: var(--blue, #7dd3fc);
+
+  background: var(--kpi-bg) !important;
+  border: 1px solid var(--kpi-border) !important;
+  border-radius: 20px !important;
+  box-shadow: var(--kpi-shadow) !important;
+  gap: 0 !important;
+}
+
+.app-shell:not(.edukids) .dash-v2-kpi {
+  border-radius: 0 !important;
+  background: transparent !important;
+  transition: background 0.18s ease !important;
+}
+
+.app-shell:not(.edukids) .dash-v2-kpi + .dash-v2-kpi {
+  border-left: 1px solid var(--kpi-divider) !important;
+}
+
+.app-shell:not(.edukids) button.dash-v2-kpi:hover {
+  background: var(--kpi-hover) !important;
+  transform: none !important;
+  box-shadow: none !important;
+}
+
+.app-shell:not(.edukids) .dash-v2-kpi span {
+  color: var(--kpi-label) !important;
+  letter-spacing: 0.07em !important;
+}
+
+.app-shell:not(.edukids) .dash-v2-kpi strong {
+  color: #f8fafc !important;
+  font-weight: 700 !important;
+}
+
+.app-shell:not(.edukids) .dash-v2-kpi small {
+  color: var(--kpi-sub) !important;
+}
+
+.app-shell:not(.edukids) .dash-v2-kpi:nth-child(1) strong { color: var(--kpi-c1) !important; }
+.app-shell:not(.edukids) .dash-v2-kpi:nth-child(2) strong { color: var(--kpi-c2) !important; }
+.app-shell:not(.edukids) .dash-v2-kpi:nth-child(3) strong { color: var(--kpi-c3) !important; }
+.app-shell:not(.edukids) .dash-v2-kpi:nth-child(4) strong { color: var(--kpi-c4) !important; }
+
+@media (max-width: 780px) {
+  .app-shell:not(.edukids) .dash-v2-kpi:nth-child(3) {
+    border-left: 0 !important;
+    border-top: 1px solid var(--kpi-divider) !important;
+  }
+
+  .app-shell:not(.edukids) .dash-v2-kpi:nth-child(4) {
+    border-top: 1px solid var(--kpi-divider) !important;
+  }
+}
+
+/* --- Light Themes: Theme's Own Deep Ink Anchor + Analogous Harmonious Hues --- */
+/* Base Pure White (.light) MUST come first because StudentOS adds .light to all light-like themes */
+.app-shell.light .dash-v2-kpis {
+  --kpi-bg: linear-gradient(145deg, #212232, #171824);
+  --kpi-border: #33354c;
+  --kpi-shadow: 0 12px 28px rgba(32, 32, 42, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  --kpi-label: #c9cad8;
+  --kpi-sub: #9497ad;
+  --kpi-c1: #b4a4ff;
+  --kpi-c2: #8ec5fc;
+  --kpi-c3: #7edbc2;
+  --kpi-c4: #f2cf8d;
+}
+
+.app-shell.sage-glass .dash-v2-kpis {
+  --kpi-bg: linear-gradient(145deg, #17342c, #10241f);
+  --kpi-border: #244a3f;
+  --kpi-shadow: 0 12px 28px rgba(16, 36, 31, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  --kpi-label: #c8dcd5;
+  --kpi-sub: #94b2a8;
+  --kpi-c1: #6ee7c8;
+  --kpi-c2: #7dd3fc;
+  --kpi-c3: #f3d08a;
+  --kpi-c4: #a7f3d0;
+}
+
+.app-shell.sakura .dash-v2-kpis {
+  --kpi-bg: linear-gradient(145deg, #432234, #301725);
+  --kpi-border: #5c3148;
+  --kpi-shadow: 0 12px 28px rgba(53, 32, 46, 0.22), inset 0 1px 0 rgba(255, 240, 246, 0.08);
+  --kpi-label: #e7ccd8;
+  --kpi-sub: #bf9aaa;
+  --kpi-c1: #f9a8d4;
+  --kpi-c2: #fbcfe8;
+  --kpi-c3: #f5d0a9;
+  --kpi-c4: #d8b4fe;
+}
+
+.app-shell.lavender .dash-v2-kpis {
+  --kpi-bg: linear-gradient(145deg, #2d244b, #211a39);
+  --kpi-border: #43366e;
+  --kpi-shadow: 0 12px 28px rgba(46, 40, 64, 0.22), inset 0 1px 0 rgba(244, 240, 255, 0.08);
+  --kpi-label: #d5cde8;
+  --kpi-sub: #a59bc2;
+  --kpi-c1: #c4b5fd;
+  --kpi-c2: #a5b4fc;
+  --kpi-c3: #e9b8dc;
+  --kpi-c4: #99d8d0;
+}
+
+.app-shell.sunshine .dash-v2-kpis {
+  --kpi-bg: linear-gradient(145deg, #3c2e14, #2b200d);
+  --kpi-border: #56421d;
+  --kpi-shadow: 0 12px 28px rgba(52, 41, 15, 0.22), inset 0 1px 0 rgba(255, 248, 224, 0.08);
+  --kpi-label: #e2d5b7;
+  --kpi-sub: #b8a683;
+  --kpi-c1: #fcd34d;
+  --kpi-c2: #fdba74;
+  --kpi-c3: #bef264;
+  --kpi-c4: #a5d8dd;
+}
+
+.app-shell.ocean .dash-v2-kpis {
+  --kpi-bg: linear-gradient(145deg, #12334a, #0b2233);
+  --kpi-border: #1e4b6b;
+  --kpi-shadow: 0 12px 28px rgba(16, 43, 64, 0.24), inset 0 1px 0 rgba(224, 244, 255, 0.08);
+  --kpi-label: #c2dae8;
+  --kpi-sub: #8db0c4;
+  --kpi-c1: #7dd3fc;
+  --kpi-c2: #5eead4;
+  --kpi-c3: #a5b4fc;
+  --kpi-c4: #f3d59c;
+}
+
+.app-shell.mint .dash-v2-kpis {
+  --kpi-bg: linear-gradient(145deg, #173a29, #10281d);
+  --kpi-border: #24543d;
+  --kpi-shadow: 0 12px 28px rgba(21, 51, 35, 0.22), inset 0 1px 0 rgba(226, 252, 236, 0.08);
+  --kpi-label: #c5dfd0;
+  --kpi-sub: #8fb39e;
+  --kpi-c1: #86efac;
+  --kpi-c2: #5eead4;
+  --kpi-c3: #d9f99d;
+  --kpi-c4: #93c5fd;
+}
+
+.app-shell.peach .dash-v2-kpis {
+  --kpi-bg: linear-gradient(145deg, #42271e, #2f1b14);
+  --kpi-border: #5e382b;
+  --kpi-shadow: 0 12px 28px rgba(56, 39, 31, 0.22), inset 0 1px 0 rgba(255, 240, 232, 0.08);
+  --kpi-label: #e5d0c5;
+  --kpi-sub: #bba091;
+  --kpi-c1: #fdba74;
+  --kpi-c2: #fca5a5;
+  --kpi-c3: #f5d08a;
+  --kpi-c4: #99d8c9;
+}
+
+.app-shell.rosegold .dash-v2-kpis {
+  --kpi-bg: linear-gradient(145deg, #3a2b28, #281d1b);
+  --kpi-border: #543e3a;
+  --kpi-shadow: 0 12px 28px rgba(48, 40, 37, 0.22), inset 0 1px 0 rgba(255, 242, 238, 0.08);
+  --kpi-label: #dfd0cb;
+  --kpi-sub: #b09e98;
+  --kpi-c1: #f0b8ac;
+  --kpi-c2: #ebd0a0;
+  --kpi-c3: #d8c2e0;
+  --kpi-c4: #b5d6d6;
+}
+
+/* --- Dark Themes: Rich Elevated Tinted Strip (True to Theme Family) --- */
+.app-shell.purple .dash-v2-kpis {
+  --kpi-bg: linear-gradient(145deg, #262044, #19162e);
+  --kpi-border: #433975;
+  --kpi-shadow: 0 12px 30px rgba(8, 6, 22, 0.48), inset 0 1px 0 rgba(196, 181, 253, 0.14);
+  --kpi-label: #c8c1e3;
+  --kpi-sub: #938bb3;
+  --kpi-c1: #c4b5fd;
+  --kpi-c2: #93c5fd;
+  --kpi-c3: #7ee2d1;
+  --kpi-c4: #f5d393;
+}
+
+.app-shell.midnight .dash-v2-kpis {
+  --kpi-bg: linear-gradient(145deg, #132a47, #0d1e33);
+  --kpi-border: #254d7a;
+  --kpi-shadow: 0 12px 30px rgba(3, 10, 22, 0.5), inset 0 1px 0 rgba(112, 167, 255, 0.16);
+  --kpi-label: #bdd1ea;
+  --kpi-sub: #829fbf;
+  --kpi-c1: #7cb3ff;
+  --kpi-c2: #6ee2e8;
+  --kpi-c3: #b4c6ff;
+  --kpi-c4: #f0d399;
+}
+
+.app-shell.emerald .dash-v2-kpis {
+  --kpi-bg: linear-gradient(145deg, #143628, #0d241b);
+  --kpi-border: #256147;
+  --kpi-shadow: 0 12px 30px rgba(3, 16, 10, 0.5), inset 0 1px 0 rgba(99, 214, 162, 0.16);
+  --kpi-label: #bad9ca;
+  --kpi-sub: #81a895;
+  --kpi-c1: #6ee7b7;
+  --kpi-c2: #5eead4;
+  --kpi-c3: #a7e8a1;
+  --kpi-c4: #d8e28c;
+}
+
+.app-shell.amoled .dash-v2-kpis {
+  --kpi-bg: linear-gradient(145deg, #1b1826, #111017);
+  --kpi-border: #3a3454;
+  --kpi-shadow: 0 12px 30px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(179, 156, 255, 0.14);
+  --kpi-label: #c9c4d6;
+  --kpi-sub: #908ba0;
+  --kpi-c1: #c4b5fd;
+  --kpi-c2: #a5b4fc;
+  --kpi-c3: #d8d4e8;
+  --kpi-c4: #86d3c7;
+}
+
+.app-shell.sunset .dash-v2-kpis {
+  --kpi-bg: linear-gradient(145deg, #34251c, #231914);
+  --kpi-border: #5e4130;
+  --kpi-shadow: 0 12px 30px rgba(16, 10, 6, 0.52), inset 0 1px 0 rgba(242, 166, 90, 0.15);
+  --kpi-label: #dcc8b8;
+  --kpi-sub: #aa927e;
+  --kpi-c1: #f5b371;
+  --kpi-c2: #f7d08a;
+  --kpi-c3: #e89c88;
+  --kpi-c4: #f2c4a2;
+}
+
+/* --- Neutral Themes: Calm Matte Deep Stone + Desaturated Mineral Tones --- */
+.app-shell.warm-greige .dash-v2-kpis {
+  --kpi-bg: linear-gradient(145deg, #3d332b, #2f2720);
+  --kpi-border: #57493e;
+  --kpi-shadow: 0 10px 26px rgba(39, 34, 30, 0.28), inset 0 1px 0 rgba(255, 248, 240, 0.06);
+  --kpi-label: #d4cabf;
+  --kpi-sub: #a89d91;
+  --kpi-c1: #f2eadf;
+  --kpi-c2: #e0c9a8;
+  --kpi-c3: #c5d1c1;
+  --kpi-c4: #c8cfd4;
+}
+
+.app-shell.steel-grey .dash-v2-kpis {
+  --kpi-bg: linear-gradient(145deg, #283842, #1d2930);
+  --kpi-border: #3d5463;
+  --kpi-shadow: 0 10px 26px rgba(30, 39, 45, 0.28), inset 0 1px 0 rgba(232, 242, 248, 0.06);
+  --kpi-label: #c4cfd6;
+  --kpi-sub: #92a1ab;
+  --kpi-c1: #e4edf2;
+  --kpi-c2: #adc8d9;
+  --kpi-c3: #b0cdc6;
+  --kpi-c4: #d8ccb8;
+}
+
+.app-shell.sage-grey .dash-v2-kpis {
+  --kpi-bg: linear-gradient(145deg, #2a3a2f, #1f2b23);
+  --kpi-border: #3f5747;
+  --kpi-shadow: 0 10px 26px rgba(32, 41, 34, 0.28), inset 0 1px 0 rgba(234, 245, 236, 0.06);
+  --kpi-label: #c6d1c8;
+  --kpi-sub: #95a497;
+  --kpi-c1: #e5ede6;
+  --kpi-c2: #b4cfb8;
+  --kpi-c3: #d9d0b2;
+  --kpi-c4: #b5c9c8;
+}
+
+.app-shell.mauve-grey .dash-v2-kpis {
+  --kpi-bg: linear-gradient(145deg, #3c2d3c, #2d212d);
+  --kpi-border: #594359;
+  --kpi-shadow: 0 10px 26px rgba(42, 35, 42, 0.28), inset 0 1px 0 rgba(248, 238, 248, 0.06);
+  --kpi-label: #d4c8d4;
+  --kpi-sub: #a696a6;
+  --kpi-c1: #eee4ee;
+  --kpi-c2: #d8b8d6;
+  --kpi-c3: #dfc0c8;
+  --kpi-c4: #b8c9d4;
+}
+
+.app-shell.concrete-grey .dash-v2-kpis {
+  --kpi-bg: linear-gradient(145deg, #2c3538, #20272a);
+  --kpi-border: #435054;
+  --kpi-shadow: 0 10px 26px rgba(37, 43, 45, 0.28), inset 0 1px 0 rgba(236, 242, 244, 0.06);
+  --kpi-label: #c8cfd1;
+  --kpi-sub: #96a0a3;
+  --kpi-c1: #e6ebed;
+  --kpi-c2: #b8cfd4;
+  --kpi-c3: #bed0c4;
+  --kpi-c4: #d8cfc0;
+}
+
+/* --- Special Editions: Collector-Grade Edition Identity --- */
+.app-shell.army .dash-v2-kpis {
+  --kpi-bg: linear-gradient(145deg, #351c52, #221136);
+  --kpi-border: #663d94;
+  --kpi-shadow: 0 14px 34px rgba(24, 8, 46, 0.52), inset 0 1px 0 rgba(225, 202, 255, 0.16);
+  --kpi-label: #dccdf0;
+  --kpi-sub: #b098cc;
+  --kpi-c1: #d9c2ff;
+  --kpi-c2: #e8b5f5;
+  --kpi-c3: #c2d1ff;
+  --kpi-c4: #f2daa6;
+}
+
+.app-shell.army-love-yourself .dash-v2-kpis {
+  --kpi-bg: linear-gradient(145deg, #451e40, #2d122a);
+  --kpi-border: #783c6f;
+  --kpi-shadow: 0 14px 34px rgba(32, 8, 28, 0.52), inset 0 1px 0 rgba(255, 204, 232, 0.16);
+  --kpi-label: #e8cfe3;
+  --kpi-sub: #bf9cb8;
+  --kpi-c1: #f7add6;
+  --kpi-c2: #d4b8ff;
+  --kpi-c3: #a8dfd8;
+  --kpi-c4: #f5d6b3;
+}
+
+.app-shell.army-map-soul .dash-v2-kpis {
+  --kpi-bg: linear-gradient(145deg, #1d2854, #121a38);
+  --kpi-border: #3e5594;
+  --kpi-shadow: 0 14px 34px rgba(8, 12, 34, 0.54), inset 0 1px 0 rgba(157, 186, 255, 0.16);
+  --kpi-label: #cbd5f0;
+  --kpi-sub: #95a5cc;
+  --kpi-c1: #a8c4ff;
+  --kpi-c2: #cfb8ff;
+  --kpi-c3: #99e2ec;
+  --kpi-c4: #eed7a8;
+}
+
+.app-shell.army-spring-day .dash-v2-kpis {
+  --kpi-bg: linear-gradient(145deg, #243857, #18273e);
+  --kpi-border: #46658f;
+  --kpi-shadow: 0 14px 34px rgba(10, 18, 36, 0.5), inset 0 1px 0 rgba(183, 169, 239, 0.16);
+  --kpi-label: #ced9eb;
+  --kpi-sub: #99aec7;
+  --kpi-c1: #c5b8f5;
+  --kpi-c2: #9ad1e6;
+  --kpi-c3: #ebbfd3;
+  --kpi-c4: #9fdcd0;
+}
+
+.app-shell.army-dynamite .dash-v2-kpis {
+  --kpi-bg: linear-gradient(145deg, #432854, #2d1a3a);
+  --kpi-border: #784d91;
+  --kpi-shadow: 0 14px 34px rgba(28, 12, 42, 0.52), inset 0 1px 0 rgba(255, 195, 123, 0.16);
+  --kpi-label: #e6d7ec;
+  --kpi-sub: #baa2c4;
+  --kpi-c1: #ffc985;
+  --kpi-c2: #f5add1;
+  --kpi-c3: #b0ceff;
+  --kpi-c4: #9ce0c8;
+}
+
+.app-shell.demon-slayer-tanjiro .dash-v2-kpis {
+  --kpi-bg: linear-gradient(145deg, #16302a, #101f1c);
+  --kpi-border: #286659;
+  --kpi-shadow: 0 14px 34px rgba(4, 16, 14, 0.55), inset 0 1px 0 rgba(45, 212, 191, 0.16);
+  --kpi-label: #c2dbd5;
+  --kpi-sub: #88aca4;
+  --kpi-c1: #34d9c0;
+  --kpi-c2: #f27474;
+  --kpi-c3: #f5cf7d;
+  --kpi-c4: #98e8c8;
+}
+
+.app-shell.aot .dash-v2-kpis {
+  --kpi-bg: linear-gradient(145deg, #34231a, #211610);
+  --kpi-border: #784b30;
+  --kpi-shadow: 0 14px 34px rgba(16, 10, 6, 0.55), inset 0 1px 0 rgba(224, 159, 116, 0.14);
+  --kpi-label: #dcd0c4;
+  --kpi-sub: #ab9b8c;
+  --kpi-c1: #e09f74;
+  --kpi-c2: #8ab4cc;
+  --kpi-c3: #e8cfa0;
+  --kpi-c4: #b5cfc0;
+}
+
+/* ==========================================================================
+   Awwwards-Inspired Directional Slide-Fade & Sliding Active Nav Pill
+   (Inspired by Cyd Stumpel, Greg Lallé '24, & Petra Garmon — GPU-only)
+   ========================================================================== */
+
+.sos-view-stage {
+  animation: none !important;
+  will-change: transform, opacity;
+}
+
+.studio-nav-btn {
+  position: relative !important;
+  z-index: 0;
+}
+
+.app-shell .studio-nav-btn.active,
+.app-shell.edukids .studio-nav-btn.active {
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+.sos-nav-pill {
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  background: color-mix(in srgb, var(--craft-accent, #ea580c) 14%, transparent);
+  z-index: -1;
+  pointer-events: none;
+}
+
+.sos-nav-label {
+  position: relative;
+  z-index: 1;
+}
+
+.mobile-bottom-nav button {
+  position: relative;
+  z-index: 0;
+}
+
+.app-shell .mobile-bottom-nav button.on,
+.app-shell.edukids .mobile-bottom-nav button.on {
+  background: transparent !important;
+}
+
+.sos-dock-pill {
+  position: absolute;
+  inset: 4px 6px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--craft-accent, #ea580c) 14%, transparent);
+  z-index: -1;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sos-view-stage {
+    will-change: auto;
+  }
+}
+
+/* ==========================================================================
+   Always-available 3-line sidebar drawer toggle (Desktop + Mobile)
+   ========================================================================== */
+.studio-topbar .mobile-menu {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+@media (min-width: 781px) {
+  .app-shell > .sidebar {
+    display: flex !important;
+    position: fixed !important;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    height: 100dvh !important;
+    width: 280px !important;
+    transform: translateX(-104%);
+    transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.24s ease;
+    z-index: 60 !important;
+    box-shadow: none;
+  }
+
+  .app-shell > .sidebar.sidebar-open {
+    transform: translateX(0);
+    box-shadow: 0 18px 50px rgba(0, 0, 0, 0.28);
+  }
+
+  .app-shell > .sidebar .mobile-close {
+    display: inline-flex !important;
+  }
+
+  .app-shell .menu-scrim {
+    display: block !important;
+    position: fixed;
+    inset: 0;
+    z-index: 55;
+    border: 0;
+    background: rgba(0, 0, 0, 0.34);
+    backdrop-filter: blur(2px);
+    -webkit-backdrop-filter: blur(2px);
+    cursor: pointer;
+  }
+}
