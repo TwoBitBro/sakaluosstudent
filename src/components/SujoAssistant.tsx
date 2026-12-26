@@ -147,8 +147,19 @@ export default function SujoAssistant({
   const [error, setError] = useState("");
   const [renamingId, setRenamingId] = useState<string | null>(null);
   const [renameValue, setRenameValue] = useState("");
+  const [showJumpDown, setShowJumpDown] = useState(false);
+  const messagesScrollRef = useRef<HTMLDivElement>(null);
+  const composerRef = useRef<HTMLTextAreaElement>(null);
   const ageBitTimerRef = useRef<number | null>(null);
   const ageBitShownRef = useRef<boolean>(false);
+
+  // Auto-grow composer textarea smoothly between 1 and 4 lines.
+  useEffect(() => {
+    const el = composerRef.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${Math.min(el.scrollHeight, 108)}px`;
+  }, [composer]);
 
   // Clean up any pending two-step age gag timer on unmount.
   useEffect(() => {
@@ -665,9 +676,20 @@ export default function SujoAssistant({
               Chats ({conversations.length})
             </button>
             <div className="sujo-thread-meta">
-              <b>{activeConversation?.title || "New conversation"}</b>
+              <b>{activeConversation?.title || "New chat"}</b>
               <small>Saved locally on this device</small>
             </div>
+            <button
+              type="button"
+              className="subtle-button sujo-quick-new-btn"
+              onClick={startNewChat}
+              aria-label="Start new chat"
+              title="New chat"
+            >
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
+                <path d="M12 5v14M5 12h14" />
+              </svg>
+            </button>
           </div>
 
           {mode === "voice" ? (
@@ -741,13 +763,24 @@ export default function SujoAssistant({
               </div>
             </div>
           ) : (
-            <div className="sujo-messages">
+            <div
+              ref={messagesScrollRef}
+              className="sujo-messages"
+              onScroll={(e) => {
+                const el = e.currentTarget;
+                const distFromBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
+                setShowJumpDown(distFromBottom > 160);
+              }}
+            >
               {activeConversation?.messages.length ? activeConversation.messages.map((msg) => (
                 <article key={msg.id} className={`sujo-msg sujo-msg-${msg.role}`}>
-                  <div className="sujo-msg-meta">
-                    <b>{msg.role === "user" ? "You" : "Sujo"}</b>
-                    <span>{msg.mode === "voice" ? "Voice" : "Text"}{msg.visualMode && msg.visualMode !== "text" ? ` · ${msg.visualMode}` : ""}</span>
-                  </div>
+                  {msg.role === "assistant" && (
+                    <div className="sujo-msg-meta">
+                      <span className="sujo-avatar-dot" aria-hidden="true" />
+                      <b>Sujo</b>
+                      {msg.mode === "voice" && <span>Voice</span>}
+                    </div>
+                  )}
                   {msg.attachmentName && <div className="sujo-msg-attachment">📎 {msg.attachmentName}</div>}
                   <div className="sujo-msg-body">
                     {msg.role === "assistant" ? (
@@ -759,26 +792,95 @@ export default function SujoAssistant({
                   </div>
                   {msg.role === "assistant" && (
                     <div className="sujo-msg-actions">
-                      <button type="button" onClick={() => { void navigator.clipboard?.writeText(msg.content); onStatus?.("Copied Sujo's reply."); }}>Copy</button>
-                      {ttsSupported && <button type="button" onClick={() => speaking ? stopSpeech() : speakText(msg.content)}>{speaking ? "Stop audio" : "Listen"}</button>}
-                      {onSaveToLibrary && <button type="button" onClick={() => onSaveToLibrary(activeConversation.title, msg.content, "sujo-note")}>Save to library</button>}
+                      <button
+                        type="button"
+                        aria-label="Copy reply"
+                        title="Copy"
+                        onClick={() => { void navigator.clipboard?.writeText(msg.content); onStatus?.("Copied Sujo's reply."); }}
+                      >
+                        <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                          <rect x="9" y="9" width="13" height="13" rx="2" />
+                          <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+                        </svg>
+                        <span>Copy</span>
+                      </button>
+                      {ttsSupported && (
+                        <button
+                          type="button"
+                          aria-label={speaking ? "Stop audio" : "Listen"}
+                          title={speaking ? "Stop audio" : "Listen"}
+                          onClick={() => speaking ? stopSpeech() : speakText(msg.content)}
+                        >
+                          {speaking ? (
+                            <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2" /></svg>
+                          ) : (
+                            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+                              <path d="M15.5 8.5a5 5 0 0 1 0 7" />
+                            </svg>
+                          )}
+                          <span>{speaking ? "Stop" : "Listen"}</span>
+                        </button>
+                      )}
+                      {onSaveToLibrary && (
+                        <button
+                          type="button"
+                          aria-label="Save to library"
+                          title="Save to library"
+                          onClick={() => onSaveToLibrary(activeConversation.title, msg.content, "sujo-note")}
+                        >
+                          <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                            <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />
+                          </svg>
+                          <span>Save</span>
+                        </button>
+                      )}
                     </div>
                   )}
                 </article>
               )) : (
-                <div className="sujo-empty">
-                  <h3>Ask Sujo anything.</h3>
-                  <p>Ask for explanations, or type &ldquo;mind map of…&rdquo;, &ldquo;graph y = 2x + 1&rdquo;, or &ldquo;diagram of…&rdquo;.</p>
-                  <div className="command-chips">
-                    <button type="button" onClick={() => void sendMessage("Explain Newton's three laws with everyday examples.", "text")}>Newton&apos;s laws</button>
-                    <button type="button" onClick={() => void sendMessage("Make me a mind map of photosynthesis.", "text")}>Photosynthesis mind map</button>
-                    <button type="button" onClick={() => void sendMessage("Graph y = 2x + 1 with a value table.", "text")}>Graph y = 2x + 1</button>
+                <div className="sujo-empty sujo-empty-v2">
+                  <span className="sujo-empty-dot" aria-hidden="true" />
+                  <h3>Hey — what are we tackling?</h3>
+                  <p>Ask normally, or say &ldquo;mind map of…&rdquo; / &ldquo;graph y = …&rdquo;</p>
+                  <div className="sujo-starter-grid">
+                    <button type="button" onClick={() => void sendMessage("Explain Newton's three laws simply with everyday examples.", "text")}>
+                      <b>Explain a concept</b>
+                      <small>Simple step-by-step breakdown</small>
+                    </button>
+                    <button type="button" onClick={() => void sendMessage("Make me a mind map of photosynthesis.", "text")}>
+                      <b>Make a mind map</b>
+                      <small>Visual branches you can download</small>
+                    </button>
+                    <button type="button" onClick={() => void sendMessage("Quiz me with 5 quick practice questions on algebra basics.", "text")}>
+                      <b>Quiz me in 5 Qs</b>
+                      <small>Fast active-recall warm-up</small>
+                    </button>
                   </div>
                 </div>
               )}
-              {busy && <div className="sujo-thinking"><span className="spinner" /> Sujo is thinking…</div>}
+              {busy && (
+                <div className="sujo-thinking sujo-typing-dots" role="status" aria-label="Sujo is typing">
+                  <span className="sujo-avatar-dot" aria-hidden="true" />
+                  <i /><i /><i />
+                </div>
+              )}
               <div ref={scrollEndRef} />
             </div>
+          )}
+
+          {mode === "text" && showJumpDown && (
+            <button
+              type="button"
+              className="sujo-jump-latest"
+              aria-label="Jump to latest message"
+              title="Jump to latest"
+              onClick={() => scrollEndRef.current?.scrollIntoView({ behavior: "smooth" })}
+            >
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M12 5v14M6 13l6 6 6-6" />
+              </svg>
+            </button>
           )}
 
           {error && <div className="inline-error sujo-error">{error}</div>}
@@ -813,6 +915,7 @@ export default function SujoAssistant({
                     </svg>}
                 </button>
                 <textarea
+                  ref={composerRef}
                   rows={1}
                   value={composer}
                   onChange={(e) => setComposer(e.target.value)}
