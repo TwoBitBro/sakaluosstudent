@@ -1535,6 +1535,7 @@ export default function Home() {
         {view === "Privacy Policy" && <PrivacyPolicy onBack={() => setView("Dashboard")}/>}
         {view === "Student Community" && (
           <StudyDuel
+            authUser={authUser}
             myName={activeDisplayName || "Student"}
             focusMinutes={focusTotal}
             tasksDone={completeCount}
