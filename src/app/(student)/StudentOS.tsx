@@ -27,7 +27,8 @@ import NotesEditor from "@/components/NotesEditor";
 import MistakeNotebook from "@/components/MistakeNotebook";
 import VocabularyBuilder from "@/components/VocabularyBuilder";
 import DashboardHeroAnalytics from "@/components/DashboardHeroAnalytics";
-import StudentProfileModal from "@/components/StudentProfileModal";
+import StudentProfileModal, { type AuthUserSummary } from "@/components/StudentProfileModal";
+import { createSupabaseBrowserClient, isSupabaseConfigured } from "@/lib/supabase/client";
 import StudyDuel from "@/components/StudyDuel";
 import VisualStudyOutput from "@/components/VisualStudyOutput";
 import PrivacyPolicy from "@/components/PrivacyPolicy";
@@ -238,6 +239,7 @@ export default function Home() {
   const [cmdOpen, setCmdOpen] = useState(false);
   const [quickTaskTitle, setQuickTaskTitle] = useState("");
   const [studentProfile, setStudentProfile] = useState<StudentProfile | null>(null);
+  const [authUser, setAuthUser] = useState<AuthUserSummary | null>(null);
   const [profileModalOpen, setProfileModalOpen] = useState(false);
   const [theme, setTheme] = useState("edukids");
   const activeThemeRef = useRef(theme);
@@ -989,6 +991,58 @@ export default function Home() {
     </main>;
   }
 
+  useEffect(() => {
+    if (!isSupabaseConfigured()) return;
+    let active = true;
+    const supabase = createSupabaseBrowserClient();
+
+    async function hydrateUser(user: { id: string; email?: string | null; user_metadata?: Record<string, unknown> } | null) {
+      if (!active) return;
+      if (!user) {
+        setAuthUser(null);
+        return;
+      }
+      const metaName =
+        (typeof user.user_metadata?.display_name === "string" && user.user_metadata.display_name.trim()) ||
+        (typeof user.user_metadata?.full_name === "string" && user.user_metadata.full_name.trim()) ||
+        (user.email ? user.email.split("@")[0] : "Student");
+
+      setAuthUser({
+        id: user.id,
+        email: user.email || "",
+        displayName: metaName,
+      });
+
+      const { data: profileRow } = await supabase
+        .from("profiles")
+        .select("display_name")
+        .eq("id", user.id)
+        .maybeSingle();
+      if (active && profileRow?.display_name) {
+        setAuthUser((prev) =>
+          prev && prev.id === user.id ? { ...prev, displayName: profileRow.display_name } : prev,
+        );
+      }
+    }
+
+    void supabase.auth.getUser().then(({ data }) => {
+      void hydrateUser(data.user);
+    });
+
+    const { data: authSub } = supabase.auth.onAuthStateChange((_event, session) => {
+      void hydrateUser(session?.user ?? null);
+    });
+
+    return () => {
+      active = false;
+      authSub.subscription.unsubscribe();
+    };
+  }, []);
+
+  const activeDisplayName = authUser?.displayName || studentProfile?.username || "";
+  const activeFirstName = activeDisplayName.split(/\s+/)[0] || "";
+  const avatarInitial = (activeDisplayName || "S").slice(0, 1).toUpperCase();
+
   return <MotionConfig reducedMotion="user"><div className={`app-shell ${theme}${isLightLikeTheme ? " light" : ""}`} data-platform={platform}>
     <AmbientMotionBg />
     <aside className={`sidebar ${menuOpen ? "sidebar-open" : ""}${sidebarCollapsed ? " sidebar-collapsed" : ""}`}>
@@ -997,7 +1051,7 @@ export default function Home() {
       <label className="nav-search"><Icon name="search" size={16}/><input placeholder="Find a tool…" value={query} onChange={(e) => setQuery(e.target.value)}/><kbd>⌘ K</kbd></label>
       <nav className="main-nav" aria-label="Student OS navigation">{[...new Set(visibleNav.map((item) => item.group))].map((group) => <div className="nav-group" key={group}><div className="nav-caption">{group}</div>{visibleNav.filter((item) => item.group === group).map((item) => <button key={item.title} className={`nav-link ${view === item.title ? "active" : ""}`} data-tooltip={item.title} aria-label={item.title} aria-current={view === item.title ? "page" : undefined} onClick={() => { setView(item.title); const nextFeature=featureFor[item.title]; if(nextFeature)setAiFeature(nextFeature); if(item.title==="Exam Mode"||item.title==="Revision Centre")setAiFeature("questions"); setMenuOpen(false); setStatus(""); }}>{view === item.title && <i/>}<Icon name={item.icon}/><span>{item.title}</span>{["AI Question Generator", "Focus Mode"].includes(item.title) && <span className="nav-shortcut">↵</span>}</button>)}</div>)}</nav>
       <div className="sidebar-bottom">
-        <button className="profile-chip" onClick={() => setView("Profile and Settings")}><span className="avatar">{studentProfile?.username.slice(0, 1).toUpperCase() || "S"}</span><span className="profile-text"><b>{studentProfile?.username || "This device"}</b><small>Private workspace</small></span><Icon name="settings" size={16}/></button></div>
+        <button className="profile-chip" onClick={() => setView("Profile and Settings")}><span className="avatar">{avatarInitial}</span><span className="profile-text"><b>{activeDisplayName || "This device"}</b><small>{authUser ? authUser.email : "Private workspace"}</small></span><Icon name="settings" size={16}/></button></div>
     </aside>
     <main className="main-area">
       <header className="studio-topbar">
@@ -1093,10 +1147,16 @@ export default function Home() {
           </button>
           <button className="icon-btn theme-btn" onClick={openThemeStudio} aria-label="Open Theme Studio" title="Theme Studio"><Icon name="palette"/></button>
           <button className="icon-btn notification-btn" onClick={() => setView("Notifications")} aria-label="Notifications" title="Notifications"><Icon name="bell"/></button>
-          <Link href="/login" className="studio-login-btn" style={{ textDecoration: "none", display: "inline-flex", alignItems: "center" }}>
-            {studentProfile ? `@${studentProfile.username}` : "Sign in"}
-          </Link>
-          <button className="top-avatar" onClick={() => setProfileModalOpen(true)} aria-label={studentProfile ? `Student username @${studentProfile.username}` : "Set your username"} title={studentProfile ? `@${studentProfile.username}` : "Set your username"}>{studentProfile?.username.slice(0, 1).toUpperCase() || "S"}</button>
+          {authUser ? (
+            <button type="button" className="studio-login-btn" onClick={() => setProfileModalOpen(true)} title={`Signed in as ${authUser.email} — click to change name`}>
+              {authUser.displayName}
+            </button>
+          ) : (
+            <Link href="/login" className="studio-login-btn" style={{ textDecoration: "none", display: "inline-flex", alignItems: "center" }}>
+              {studentProfile ? `@${studentProfile.username}` : "Sign in"}
+            </Link>
+          )}
+          <button className="top-avatar" onClick={() => setProfileModalOpen(true)} aria-label={activeDisplayName ? `Account profile ${activeDisplayName}` : "Set your username"} title={authUser ? `${authUser.displayName} (${authUser.email})` : studentProfile ? `@${studentProfile.username}` : "Set your username"}>{avatarInitial}</button>
         </div>
       </header>
       {cmdOpen && (
@@ -1172,7 +1232,7 @@ export default function Home() {
             <div className="dash-v2-greeting">
               <div>
                 <div className="dash-v2-date">{dayLabel()}</div>
-                <h1>{isArmyTheme ? "Welcome, ARMY" : "Good morning"}</h1>
+                <h1>{isArmyTheme ? "Welcome, ARMY" : activeFirstName ? `Good morning, ${activeFirstName}` : "Good morning"}</h1>
                 <p>Your classes, notes, and focus timer in one place.</p>
               </div>
               {hasBtsStickers && (
@@ -1475,7 +1535,7 @@ export default function Home() {
         {view === "Privacy Policy" && <PrivacyPolicy onBack={() => setView("Dashboard")}/>}
         {view === "Student Community" && (
           <StudyDuel
-            myName={studentProfile?.username || "Student"}
+            myName={activeDisplayName || "Student"}
             focusMinutes={focusTotal}
             tasksDone={completeCount}
             cardsReviewed={Object.values(flashcardReviewHistory).reduce((sum, v) => sum + (Number.isFinite(v) ? Math.max(0, v) : 0), 0)}
@@ -1807,9 +1867,14 @@ export default function Home() {
                   <div><div className="section-kicker">DEVICE STORAGE</div><h3>Your private workspace</h3></div>
                 </div>
                   <div className="settings-profile">
-                    <span className="avatar large-avatar">{studentProfile?.username.slice(0, 1).toUpperCase() || "S"}</span>
-                    <div><b>{studentProfile ? `@${studentProfile.username}` : "No username set"}</b><small>Saved privately on this device · no login required</small></div>
-                    <button type="button" className="subtle-button" style={{ marginLeft: "auto" }} onClick={() => setProfileModalOpen(true)}>{studentProfile ? "Change username" : "Set username"}</button>
+                    <span className="avatar large-avatar">{avatarInitial}</span>
+                    <div>
+                      <b>{authUser ? authUser.displayName : studentProfile ? `@${studentProfile.username}` : "No username set"}</b>
+                      <small>{authUser ? `Signed in as ${authUser.email} · synced to your account` : "Saved privately on this device · no login required"}</small>
+                    </div>
+                    <button type="button" className="subtle-button" style={{ marginLeft: "auto" }} onClick={() => setProfileModalOpen(true)}>
+                      {authUser ? "Change name" : studentProfile ? "Change username" : "Set username"}
+                    </button>
                   </div>
                 <AotThemeStickers themeId={theme} placement="profile-eren"/>
                 <div className="settings-row">
@@ -1849,9 +1914,9 @@ export default function Home() {
                 />
                 <AotThemeStickers themeId={theme} placement="theme-eren"/>
                 <div className="settings-row">
-                  <span><b>Account &amp; Sessions</b><small>Sign in with Email OTP or Google, or end all active sessions across devices.</small></span>
+                  <span><b>Account &amp; Sessions</b><small>{authUser ? `Signed in as ${authUser.email}. Change your display name above or sign out across devices.` : "Sign in with Google or Email OTP, or end all active sessions across devices."}</small></span>
                   <div className="demon-slayer-alert-actions">
-                    <Link href="/login" className="subtle-button">Open login</Link>
+                    {!authUser && <Link href="/login" className="subtle-button">Open login</Link>}
                     <SignOutAllDevicesButton onStatus={setStatus} />
                   </div>
                 </div>
@@ -1932,10 +1997,19 @@ export default function Home() {
     {profileModalOpen && (
       <StudentProfileModal
         profile={studentProfile}
+        authUser={authUser}
         onClose={() => setProfileModalOpen(false)}
         onSave={(next) => {
           setStudentProfile(next);
           setStatus(`Username set to @${next.username}.`);
+        }}
+        onAuthNameSaved={(displayName) => {
+          setAuthUser((prev) => (prev ? { ...prev, displayName } : prev));
+          setStatus(`Display name updated to ${displayName}.`);
+        }}
+        onSignedOut={() => {
+          setAuthUser(null);
+          setStatus("Signed out of this device.");
         }}
       />
     )}
