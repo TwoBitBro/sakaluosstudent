@@ -3008,3 +3008,31 @@ html[data-sos-theme-vt="1"]::view-transition-old(root) {
 html[data-sos-theme-vt="1"]::view-transition-new(root) {
   z-index: 2;
 }
+
+/* Special Edition Subcategories (BTS / Anime) */
+.theme-subcat-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: -4px;
+  margin-bottom: 12px;
+}
+
+.theme-subcat-tabs button {
+  height: 30px;
+  padding: 0 13px;
+  border-radius: 9999px;
+  border: 1px solid var(--craft-hairline);
+  background: var(--panel-2);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+}
+
+.theme-subcat-tabs button.selected {
+  background: var(--craft-accent);
+  color: var(--craft-accent-ink, #ffffff);
+  border-color: transparent;
+}

@@ -1,6 +1,9 @@
 "use client";
 
+import { useState } from "react";
 import type { ThemeCategory, ThemeOption } from "@/lib/themes";
+
+type SpecialSubcategory = "all" | "bts" | "anime";
 
 const categories: { id: ThemeCategory; label: string }[] = [
   { id: "dark", label: "Dark Themes" },
@@ -8,6 +11,20 @@ const categories: { id: ThemeCategory; label: string }[] = [
   { id: "neutral", label: "Greyish & Neutral" },
   { id: "special", label: "Special Editions" },
 ];
+
+const specialSubcategories: { id: SpecialSubcategory; label: string }[] = [
+  { id: "all", label: "All Special" },
+  { id: "bts", label: "BTS" },
+  { id: "anime", label: "Anime" },
+];
+
+function isBtsTheme(id: string): boolean {
+  return id === "army" || id.startsWith("army-");
+}
+
+function isAnimeTheme(id: string): boolean {
+  return id === "demon-slayer-tanjiro" || id === "aot";
+}
 
 export default function ThemeStudio({
   themes,
@@ -22,7 +39,16 @@ export default function ThemeStudio({
   onCategoryChange: (category: ThemeCategory) => void;
   onSelect: (id: string) => void;
 }) {
-  const visibleThemes = themes.filter((theme) => theme.category === category);
+  const [specialSub, setSpecialSub] = useState<SpecialSubcategory>("all");
+
+  const visibleThemes = themes
+    .filter((theme) => theme.category === category)
+    .filter((theme) => {
+      if (category !== "special" || specialSub === "all") return true;
+      if (specialSub === "bts") return isBtsTheme(theme.id);
+      return isAnimeTheme(theme.id);
+    })
+    .sort((a, b) => a.name.localeCompare(b.name));
 
   return (
     <section id="theme-studio" className="theme-setting" aria-labelledby="theme-studio-title">
@@ -32,6 +58,7 @@ export default function ThemeStudio({
           <small>Choose a theme for your study space.</small>
         </div>
       </div>
+
       <div className="theme-category-tabs" role="tablist" aria-label="Theme categories">
         {categories.map((item) => (
           <button
@@ -40,12 +67,33 @@ export default function ThemeStudio({
             aria-selected={category === item.id}
             className={category === item.id ? "selected" : ""}
             key={item.id}
-            onClick={() => onCategoryChange(item.id)}
+            onClick={() => {
+              onCategoryChange(item.id);
+              if (item.id === "special") setSpecialSub("all");
+            }}
           >
             {item.label}
           </button>
         ))}
       </div>
+
+      {category === "special" && (
+        <div className="theme-subcat-tabs" role="tablist" aria-label="Special edition subcategories">
+          {specialSubcategories.map((sub) => (
+            <button
+              type="button"
+              role="tab"
+              aria-selected={specialSub === sub.id}
+              className={specialSub === sub.id ? "selected" : ""}
+              key={sub.id}
+              onClick={() => setSpecialSub(sub.id)}
+            >
+              {sub.label}
+            </button>
+          ))}
+        </div>
+      )}
+
       <div className="theme-grid">
         {visibleThemes.map((item) => (
           <button

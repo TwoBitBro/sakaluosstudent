@@ -1200,7 +1200,23 @@ export default function Home() {
           <button type="button" className="studio-search-trigger" onClick={() => setCmdOpen(true)} aria-label="Search tools">
             <Icon name="search" size={14}/> Find <kbd>⌘K</kbd>
           </button>
-          <button className="icon-btn theme-btn" onClick={openThemeStudio} aria-label="Open Theme Studio" title="Theme Studio"><Icon name="palette"/></button>
+          <button
+            className="icon-btn theme-btn"
+            onClick={() => selectTheme(theme === "sunset" ? "edukids" : "sunset")}
+            aria-label={theme === "sunset" ? "Switch to Warm Studio theme" : "Switch to Sunset theme"}
+            title={theme === "sunset" ? "Switch to Warm Studio" : "Switch to Sunset"}
+          >
+            {theme === "sunset" ? (
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="4" />
+                <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+              </svg>
+            ) : (
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+              </svg>
+            )}
+          </button>
           <button className="icon-btn notification-btn" onClick={() => setView("Notifications")} aria-label="Notifications" title="Notifications"><Icon name="bell"/></button>
           {authUser ? (
             <button type="button" className="studio-login-btn" onClick={() => setView("Profile and Settings")} title={`Signed in as ${authUser.email} — open Settings`}>
