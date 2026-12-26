@@ -3435,12 +3435,26 @@ html[data-sos-theme-vt="1"]::view-transition-new(root) {
   overflow: hidden;
 }
 
-.sujo-drawer-head {
+.sujo-drawer-header,
+.sujo-live-top {
   padding-top: max(12px, env(safe-area-inset-top, 12px)) !important;
   padding-left: max(14px, env(safe-area-inset-left, 14px)) !important;
   padding-right: max(14px, env(safe-area-inset-right, 14px)) !important;
   gap: 8px;
   flex-wrap: wrap;
+}
+
+@media (max-width: 780px) {
+  .sujo-drawer-header,
+  .sujo-live-top {
+    padding-top: max(42px, calc(env(safe-area-inset-top, 0px) + 12px)) !important;
+    padding-bottom: 10px !important;
+  }
+}
+
+.app-shell[data-platform="android"] .sujo-drawer-header,
+.app-shell[data-platform="android"] .sujo-live-top {
+  padding-top: max(44px, calc(env(safe-area-inset-top, 0px) + 14px)) !important;
 }
 
 .sujo-main {
@@ -3549,8 +3563,9 @@ html[data-sos-theme-vt="1"]::view-transition-new(root) {
   .sujo-workspace {
     grid-template-columns: 185px minmax(0, 1fr) !important;
   }
-  .sujo-drawer-head {
-    padding-top: max(8px, env(safe-area-inset-top, 8px)) !important;
+  .sujo-drawer-header,
+  .sujo-live-top {
+    padding-top: max(28px, calc(env(safe-area-inset-top, 0px) + 8px)) !important;
     padding-bottom: 8px !important;
   }
   .sujo-main-top {
@@ -3582,7 +3597,7 @@ html[data-sos-theme-vt="1"]::view-transition-new(root) {
   .studio-topbar,
   .topbar,
   .modal-backdrop,
-  .sujo-drawer-head,
+  .sujo-drawer-header,
   .menu-scrim,
   .status-toast,
   .visual-study-card,
@@ -3614,12 +3629,12 @@ html[data-sos-theme-vt="1"]::view-transition-new(root) {
     filter: none !important;
   }
 
-  /* Faster native touch momentum scrolling */
+  /* Ensure clean native momentum scrolling without scroll-lock chaining bugs */
   .page-scroll,
   .sujo-messages,
   .sujo-history-list {
+    overflow-y: auto;
     -webkit-overflow-scrolling: touch;
-    overscroll-behavior-y: contain;
   }
 
   /* Avoid extra Three.js canvas on tablets/touch laptops too */
